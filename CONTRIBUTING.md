@@ -5,7 +5,7 @@ This file is identical in every Lumio repository. What only one repository has (
 ## Roles
 
 - **Owner**: decides product questions, merges every pull request, decides when to release.
-- **Developer**: the person or Claude Code session that makes a change. The Android developer works in the Android repository. Claude Code sessions build the API repository.
+- **Developer**: the person or Claude Code session that makes a change. The Android developer works in the Android repository and the web developer in the web repository. Claude Code sessions build the API and desktop repositories.
 - **Reviewer**: whoever reviews a pull request before the owner merges it, the owner included.
 
 ## Branches
@@ -84,6 +84,8 @@ A release is an annotated tag plus a published GitHub Release. No automation cre
 |---|---|---|
 | API | `vX.Y.Z` | `vX.Y.Z` |
 | Android | `vX.Y.Z-N` | `vX.Y.Z (N)` |
+| Web | `vX.Y.Z` | `vX.Y.Z` |
+| Desktop | `vX.Y.Z` | `vX.Y.Z` |
 
 `N` is the Android version code.
 
@@ -98,7 +100,7 @@ A pushed tag is never moved or deleted. A broken release is fixed by the next pa
 
 ## Docs
 
-Research and open questions go in `docs/` of the repository whose stack they concern. Both repositories use this layout.
+Research and open questions go in `docs/` of the repository whose stack they concern. Every Lumio repository uses this layout.
 
 | Path | Holds |
 |---|---|

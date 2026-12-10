@@ -311,7 +311,7 @@ The Compose ports are third-party: com.composables icons-lucide-cmp 2.2.1 (Decem
 
 Recommended, pending T2 in [open-questions.md](open-questions.md): export only the icons the apps use into vector drawables and keep the ISC and MIT notices. Alternative: Material Symbols, which Meta's native experiment maps Android icons to. The Material Symbols licence was not checked. Which Lucide icons Neutral registers (icons.tsx) was not read.
 
-Consistency with the web back office and desktop is a reason to follow Neutral there only if those also adopt Astryx Neutral. No decision says that yet (O17 in [open-questions.md](open-questions.md)).
+Consistency with the web back office and desktop is a reason to follow Neutral there only if those also adopt Astryx Neutral. The web back office does: the owner decided that on 11 December 2026. For the desktop cashier no decision says that yet (O17 in [open-questions.md](open-questions.md)).
 
 ## Order of work
 
@@ -319,7 +319,7 @@ Steps 1 to 3 come before any component is built. Steps 4 to 15 are build rules. 
 
 1. Re-read the Neutral theme, its chromatic ramps, its component overrides (button, badge, card, switch, progress bar) and the Astryx components page at the 0.7.22 tag. Every value in this plan was read from main. Record the tag in the token file.
 2. Count the real token set. The token mapping above already holds well over 100 values (assessment). The estimate of 60 tokens from the earlier project research is dropped.
-3. After that count, decide between a hand-written Tokens.kt and a generator. Style Dictionary 5.8.0 only pays if a token file is shared (assessment). That depends on a separate owner decision about the design system of the web back office and desktop (O17 in [open-questions.md](open-questions.md)).
+3. After that count, decide between a hand-written Tokens.kt and a generator. Style Dictionary 5.8.0 only pays if a token file is shared (assessment). That depends on whether the clients share one token table. The web back office uses Astryx Neutral as the library itself, decided on 11 December 2026. The design system of the desktop cashier is not decided (O17 in [open-questions.md](open-questions.md)).
 4. Fill every ColorScheme role for light from the Neutral ramp. Fill the dark scheme only if the owner chooses dark mode (O18 in [open-questions.md](open-questions.md)). Set surfaceTint to Transparent, or disable tonal elevation in the wrappers.
 5. Set every Shapes slot.
 6. Pass shape, colours and text style explicitly in each wrapper.
@@ -364,7 +364,7 @@ Steps 1 to 3 come before any component is built. Steps 4 to 15 are build rules. 
 - The real cost of route B. Foundation-only kits such as Compose Unstyled were not researched.
 - Performance on Advan and Sunmi class hardware.
 - Whether dark mode ships. This is an open owner decision (O18).
-- Whether the web back office and desktop adopt Astryx Neutral. No decision exists yet (O17).
+- Whether the desktop cashier adopts Astryx Neutral, and whether the clients share one token table (O17). The web back office uses Astryx Neutral, decided on 11 December 2026.
 
 ## Sources
 
