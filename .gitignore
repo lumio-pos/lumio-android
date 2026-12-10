@@ -1,0 +1,26 @@
+# Personal Claude Code files, see CONTRIBUTING.md
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Gradle and build output
+.gradle/
+.kotlin/
+build/
+
+# Machine-specific settings
+local.properties
+
+# Android Studio and IntelliJ
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signing keys, never commit these
+*.jks
+*.keystore
+keystore.properties
+
+# OS files
+.DS_Store
