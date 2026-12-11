@@ -23,9 +23,10 @@ The letter in a question ID says who decides: O the owner, D the Android develop
 
 - **Options:**
   - The default list of actions that need a supervisor, set from the owner's interview with a cafe head bar.
+  - A short generic list shipped now (discounts above the role's ceiling, the employee discount, cash pay-outs, and a shift close with a cash difference) and tuned after the interview.
   - For each such action, an approval that works offline on the device, or an approval that needs a connection.
   - Also open: whether one staff member may work in several outlets at launch. In the proposed first slice of multiple outlets (F2), roles and staff are shared at tenant level and staff are assigned to outlets.
-- **Recommendation:** Assessment: set both from the head bar interview, which the owner said on 10 December 2026 comes first. The owner decided on 11 December 2026 on generic role templates (Owner, Manager, Cashier) that tenants clone and edit, with the cafe defaults tuned after the interview. That part is recorded in [CLAUDE.md](../CLAUDE.md), "Fixed". No recommendation exists yet for staff in several outlets.
+- **Recommendation:** Assessment: set both from the head bar interview, which the owner said on 10 December 2026 comes first. The owner decided on 11 December 2026 on generic role templates (Owner, Manager, Cashier) that tenants clone and edit, with the cafe defaults tuned after the interview. That part is recorded in [CLAUDE.md](../CLAUDE.md), "Fixed". No recommendation exists yet for staff in several outlets. The same question is open for the API and the web back office, where the recommendation is the short generic list if the interview comes after the roles work. The owner decides them together.
 - **Waits on it:** Role checks and supervisor override on the cashier (F9). Blind close and variance approval (F6). Discount ceilings (F17, F20). Refund approval. The role and permission snapshot synced to devices for offline checks. The staff screens (F19). Assessment: this is the most shared dependency in release 1.
 - **Read more:** [features.md](features.md)
 
@@ -35,7 +36,7 @@ The letter in a question ID says who decides: O the owner, D the Android develop
   - Read access to the API repository.
   - openapi.json attached to every API GitHub Release.
   - A copy of the file in this repository, updated by hand.
-- **Recommendation:** Assessment: read access now, because it always shows the current develop contract while the API is built, and the release attachment from the first API release, so each app version can name the contract version it targets. Today the Android developer is a collaborator on this repository only.
+- **Recommendation:** Assessment: read access now, because it always shows the current develop contract while the API is built, and the release attachment from the first API release, so each app version can name the contract version it targets. Today the Android developer is a collaborator on this repository only. The same question is open for the API, the web back office and the desktop cashier, and the owner decides them together.
 - **Waits on it:** The API client generator spike (D3). Every request and response model and the thin Ktor client around them.
 - **Read more:** [research/network-and-auth.md](research/network-and-auth.md), [stack.md](stack.md)
 
@@ -77,7 +78,7 @@ The letter in a question ID says who decides: O the owner, D the Android develop
   - Confirm the rule decided by the owner on 10 December 2026: nationwide, the tenant enters its own PBJT rate, and there is no default cash rounding. The owner added the note "samar", meaning not yet confirmed.
   - The PBJT rate set once per tenant, or per outlet.
   - Also open: whether PBJT or the service charge is applied first. The sources conflict.
-- **Recommendation:** Assessment: the tenant enters the PBJT rate per outlet, because outlets in different regions can have different rates. No recommendation exists yet on the order of PBJT and service charge.
+- **Recommendation:** Assessment: the tenant enters the PBJT rate per outlet, because outlets in different regions can have different rates. No recommendation exists yet on the order of PBJT and service charge. The same question is open for the API, the web back office and the desktop cashier, and the owner decides them together.
 - **Waits on it:** Receipt totals and content (F10). The in-house rupiah formatter and the shared test vectors for money and tax rounding. The PBJT setting in the device configuration. Discounts in promotions (F17). The day-close report (F7).
 - **Read more:** [features.md](features.md), [stack.md](stack.md)
 
@@ -86,7 +87,8 @@ The letter in a question ID says who decides: O the owner, D the Android develop
 - **Options:**
   - Indonesian only.
   - Indonesian by default, with English as a second locale.
-- **Recommendation:** Assessment: Indonesian only, as the default resource set, since the apps serve shops across Indonesia and adding English later stays cheap. The team's existing apps use Indonesian UI text. Every UI string lives in string resources either way. The research does not cover the language question.
+  - English by default, with Indonesian as a second locale.
+- **Recommendation:** Assessment: Indonesian only, as the default resource set, since the apps serve shops across Indonesia and adding English later stays cheap. The team's existing apps use Indonesian UI text. Every UI string lives in string resources either way. The research does not cover the language question. The same question is open for the web back office, where the recommendation is Indonesian by default with English second, and for the desktop cashier. The owner decides them together.
 - **Waits on it:** The default string resource set.
 - **Read more:** [stack.md](stack.md)
 
@@ -102,10 +104,10 @@ The letter in a question ID says who decides: O the owner, D the Android develop
 ### O18. Do the cashier and owner apps get a dark mode?
 
 - **Options:**
-  - Off.
+  - Light only.
   - Follow the system setting.
-  - A per-device toggle.
-- **Recommendation:** Assessment: light only for the first release, revisit later. Dark Neutral uses the same colour for card and body, so product cards separate only by a border or an inset ring. That adds card and shadow work and doubles the screenshot gallery.
+  - Follow the system setting by default, with a per-device switch for light, dark or system.
+- **Recommendation:** Assessment: light only for the first release, revisit later. Dark Neutral uses the same colour for card and body, so product cards separate only by a border or an inset ring. That adds card and shadow work and doubles the screenshot gallery. The same question is open for the web back office, where the recommendation is to follow the system with a switch, and for the desktop cashier, where it is light first. The owner decides them together.
 - **Waits on it:** The dark colour scheme of the theme, the dark product card and the dark half of the screenshot gallery.
 - **Read more:** [design-system.md](design-system.md), [research/astryx-and-compose-theming.md](research/astryx-and-compose-theming.md)
 
@@ -173,7 +175,7 @@ The letter in a question ID says who decides: O the owner, D the Android develop
   - Nothing. The Android apps are written fresh.
   - The receipt layout and the ESC/POS printing logic.
   - That, plus support for the printers the existing app already drives.
-- **Recommendation:** Assessment: put the question to the owner before the printing work (F10) starts, and share any part chosen for porting with the Android developer as code or a written description.
+- **Recommendation:** Assessment: put the question to the owner before the printing work (F10) starts, and share any part chosen for porting with the Android developer as code or a written description. The same question is open for the API and the desktop cashier, and the owner decides them together.
 - **Waits on it:** Receipt printing (F10), which lists this question as a dependency in [features.md](features.md).
 - **Read more:** [features.md](features.md)
 

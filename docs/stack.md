@@ -10,7 +10,7 @@ A sentence marked "assessment" is a judgement, not a sourced fact. Nothing here 
 
 Every layer has a status. When the parts of a layer differ, the Status bullet names the status of each part.
 
-- **Fixed.** Set by a decision of the owner or forced by the platform.
+- **Fixed.** Set by a decision of the owner, with its date. A requirement that the platform, Google Play or a Fixed pick forces is called a constraint in the Status bullet. It is not a decision.
 - **Default.** The recommended pick. The Android developer may change it and states the reason in the pull request.
 - **Open.** Waits on a question in [open-questions.md](open-questions.md). The pick shown is the recommendation until that question is answered. Do not build feature code on an Open layer before then (see [CONTRIBUTING.md](../CONTRIBUTING.md#docs)), and ask the person who decides it.
 
@@ -18,18 +18,18 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 | # | Layer | Pick in a few words | Version checked | Status |
 |---|---|---|---|---|
-| 1 | Language and build toolchain | Kotlin on AGP 9 built-in Kotlin, JDK 17, KSP, R8 | Kotlin 2.5.0 (2026-12-02), AGP 9.5.3 (date not shown), Gradle 9.9.4 is current, KSP 2.3.15 (2026-12-03), JDK 17 | Fixed, KSP, catalogue and exact versions Default (D1) |
-| 2 | SDK levels and device floor | compileSdk 37.1, targetSdk 36, 16 KB check, proposed minSdk 29, 3 GB, arm64-v8a | API levels 29 / 37.1 / 36 (platform levels, not library versions) | Open (O2), parts Fixed and Default (D5) |
+| 1 | Language and build toolchain | Kotlin on AGP 9 built-in Kotlin, JDK 17, KSP, R8 | Kotlin 2.5.0 (2026-12-02), AGP 9.5.3 (date not shown), Gradle 9.9.4 is current, KSP 2.3.15 (2026-12-03), JDK 17 | Fixed for Kotlin. AGP 9 and the JDK 17 floor are constraints. R8, KSP, catalogue and exact versions Default (D1) |
+| 2 | SDK levels and device floor | compileSdk 37.1, targetSdk 36, 16 KB check, proposed minSdk 29, 3 GB, arm64-v8a | API levels 29 / 37.1 / 36 (platform levels, not library versions) | Open (O2), compileSdk and the 16 KB check are constraints, targetSdk Default (D5) |
 | 3 | UI toolkit | Jetpack Compose through the BOM, wrapped Material 3 | Compose BOM 2026.12.00 (ui, foundation, runtime, animation 1.13.1, material3 1.5.0) | Fixed, parts Default (D4) |
 | 4 | Design system implementation | Astryx Neutral re-created in a core-designsystem module | Astryx Neutral values read from main (0.7.23 unreleased), not yet verified against the 0.7.22 tag (latest release, 2026-12-09), Material 3 1.5.0, Roborazzi 1.81.0 | Fixed, parts Default (D1, D4) and Open (T1, T2, O18, T4, O17) |
 | 5 | Navigation and adaptive layout | Navigation 3, window size classes, no orientation lock | navigation3 1.2.2 (2026-11-18), material3-adaptive 1.3.0, androidx.window 1.5.1 | Default (D1) |
-| 6 | App architecture and state | Layered, local database as source of truth, five coarse modules | Lifecycle 2.11.1 (2026-11-18), kotlinx-coroutines 1.11.0 (2026-05-07 or 2026-05-08) | Fixed for the database as source of truth, rest Default (D1) |
+| 6 | App architecture and state | Layered, local database as source of truth, five coarse modules | Lifecycle 2.11.1 (2026-11-18), kotlinx-coroutines 1.11.0 (2026-05-07 or 2026-05-08) | The database as source of truth is a constraint of the offline-first decision, rest Default (D1) |
 | 7 | Sync contract | Custom operation log: client ids, per-device sequence, ack before delete, server quarantine | not a versioned component | Fixed for the custom operation log, contract details Default |
 | 8 | Dependency injection | Hilt with KSP | Dagger/Hilt 2.61 (2026-12-02), androidx.hilt 1.4.0 (2026-07-01) | Default (D1) |
 | 9 | Local database | Room 3 with the bundled SQLite driver and FTS5 | Room 3.0.3 (2026-09-09), androidx.sqlite 2.7.1 (2026-09-09), Paging 3.5.3 (2026-10-12), sqlcipher-android 4.21.0 (2026-12-01) if chosen | Default (D2), SQLCipher Open (O14) |
 | 10 | Settings and key-value storage | Preferences DataStore for small settings | DataStore 1.3.0 (2026-10-21) | Default |
 | 11 | Background work and sync scheduling | One unique WorkManager drainer | WorkManager 2.12.0 (2026-09-23), androidx.hilt hilt-work 1.4.0 | Default |
-| 12 | Networking and serialisation | Ktor client on OkHttp, kotlinx.serialization, cleartext off | Ktor 3.6.2 (2026-11-25), kotlinx-serialization-json 1.13.0 (2026-11-11), OkHttp 5.5.1 (2026-10-22) as the standalone line | Default (D1), cleartext off Fixed |
+| 12 | Networking and serialisation | Ktor client on OkHttp, kotlinx.serialization, cleartext off | Ktor 3.6.2 (2026-11-25), kotlinx-serialization-json 1.13.0 (2026-11-11), OkHttp 5.5.1 (2026-10-22) as the standalone line | Default (D1), cleartext off Default |
 | 13 | API client generation from the OpenAPI document | Generated models, thin hand-written Ktor client | Fabrikt 30.0.0 (Maven 2026-12-09, GitHub 2026-12-08), OpenAPI Generator 7.28.0 (2026-11-26) | Default (D3) |
 | 14 | Live updates for the owner app | Ktor SSE plugin while the dashboard is on screen | Ktor 3.6.2 (2026-11-25) | Default |
 | 15 | Token storage and device key | Android Keystore signing key and wrapping key | platform API (no library), optional Tink 1.24.0 | Default |
@@ -41,9 +41,9 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 | 21 | Barcode scanning | Keyboard wedge, vendor broadcasts, then CameraX with ML Kit | CameraX 1.7.0 (2026-11-18), ML Kit barcode-scanning 17.3.0 (Maven 2024-08-07) | Default, vendor broadcasts Open (O2) |
 | 22 | Testing | JUnit 4, fakes, Robolectric, Roborazzi, Macrobenchmark | JUnit 4.13.2, kotlinx-coroutines-test 1.11.0, MockK 1.14.13, Turbine 1.2.1, Robolectric 4.18.1, Compose ui-test-junit4 1.13.1, AndroidX Test runner 1.7.0, ext.junit 1.3.0, espresso 3.7.0, Roborazzi 1.81.0, benchmark-macro-junit4 1.5.0, profileinstaller 1.4.1 minimum (latest not checked) | Default (D1) |
 | 23 | Static analysis and formatting | Android Lint, Spotless with ktfmt, no detekt | AGP 9.5.3 lint, Spotless 8.12.0 (Gradle plugin repository 2026-11-21), ktfmt 0.64 (2026-06-24), ktlint not verified (1.8.0, Maven 2025-12-15, or 2.0.0, GitHub 2026-12-07, confirm before use), detekt 1.23.8 stable, 2.0.0-alpha.7 pre-release | Default (D1) |
-| 24 | Continuous integration | GitHub Actions if T3 chooses CI, R8 release build with 16 KB check | gradle/actions setup-gradle v6.4.1 (28 Oct, year not shown), android-emulator-runner v2.38.0 (alternative) | Open (T3, O8), parts Fixed and Default |
+| 24 | Continuous integration | GitHub Actions if T3 chooses CI, R8 release build with 16 KB check | gradle/actions setup-gradle v6.4.1 (28 Oct, year not shown), android-emulator-runner v2.38.0 (alternative) | Open (T3, O8), the 16 KB check is a constraint, rest Default |
 | 25 | Crash reporting and logging | Sentry Android 8.x, small logging facade | Sentry Android 8.68.0 (2026-12-10) | Open (O20) |
-| 26 | Distribution and updates | Play for the owner app, Play plus one fallback for the cashier | Play in-app updates com.google.android.play:app-update 2.1.0 (Maven 2023-05-22) | Open (O8), parts Fixed |
+| 26 | Distribution and updates | Play for the owner app, Play plus one fallback for the cashier | Play in-app updates com.google.android.play:app-update 2.1.0 (Maven 2023-05-22) | Open (O8), no prices or purchase links Fixed, developer verification a constraint |
 | 27 | Code shared with the Windows and Linux cashier | Contracts and test vectors only | not a versioned component | Default, token table Open (O17) |
 | 28 | Push alerts for the owner app | Firebase Cloud Messaging, owner app only | not checked | Default |
 | 29 | Owner sign-in | Email and password, Sign in with Google through Credential Manager | androidx.credentials 1.6.0 (2026-04-08), googleid 1.2.1 (Google Maven 2026-09-16) | Default |
@@ -52,7 +52,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 1. Language and build toolchain
 
-- **Status.** Fixed for Kotlin, decided by the owner on 11 December 2026. Fixed for AGP 9 with built-in Kotlin support, JDK 17 as the minimum and the Compose compiler plugin on the Kotlin version ref, which the platform forces. Fixed for R8 on release builds, because only R8-built artefacts count as tested. Default (D1) for KSP instead of kapt, JDK 17 as the exact version on every machine, one version catalogue and the exact Kotlin, AGP, Gradle wrapper and KSP versions.
+- **Status.** Fixed for Kotlin, decided by the owner on 11 December 2026. AGP 9 with built-in Kotlin support, JDK 17 as the minimum and the Compose compiler plugin on the Kotlin version ref are constraints, which the platform forces. Default for R8 on release builds, because only R8-built artefacts count as tested. Default (D1) for KSP instead of kapt, JDK 17 as the exact version on every machine, one version catalogue and the exact Kotlin, AGP, Gradle wrapper and KSP versions.
 - **Pick.** Kotlin with AGP 9 built-in Kotlin support (no kotlin-android plugin), JDK 17 on every machine and in CI, KSP (no kapt), Compose compiler plugin on the same Kotlin version ref, one gradle/libs.versions.toml, R8 on from the first release build. Versions: Kotlin 2.5.0, AGP 9.5.3, Gradle wrapper inside 9.6.0 to 9.8.1, KSP 2.3.15.
 - **Version.** Kotlin 2.5.0 (2026-12-02), AGP 9.5.3 (date not shown), Gradle 9.9.4 is current, KSP 2.3.15 (2026-12-03), JDK 17
 - **Maturity.** stable. Kotlin 2.5.0 was 9 days old on 11 December 2026.
@@ -63,7 +63,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 2. SDK levels and device floor
 
-- **Status.** Open (O2) for minSdk, the RAM floor and the ABI set. All three wait on O2 in [open-questions.md](open-questions.md). Fixed for compileSdk 37.1, which Compose 1.13 forces, and for the 16 KB alignment check, because Play blocks misaligned updates from 1 February 2027. Default (D5) for targetSdk 36.
+- **Status.** Open (O2) for minSdk, the RAM floor and the ABI set. All three wait on O2 in [open-questions.md](open-questions.md). compileSdk 37.1, which Compose 1.13 forces, and the 16 KB alignment check, because Play blocks misaligned updates from 1 February 2027, are constraints. Default (D5) for targetSdk 36.
 - **Pick.** compileSdk 37.1 (forced by Compose 1.13), targetSdk 36 for the first release with a tested move to 37 inside the first year, a CI check that every native .so is 16 KB aligned. minSdk, RAM floor and ABI set are three owner decisions, all inside O2, which is open. Proposed default if the owner accepts the excluded devices: minSdk 29, 3 GB RAM, arm64-v8a only (plus x86_64 for emulators).
 - **Version.** API levels 29 / 37.1 / 36 (platform levels, not library versions)
 - **Maturity.** stable platform levels. Android 17 stable status was not verified.
@@ -107,7 +107,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 6. App architecture and state
 
-- **Status.** Fixed for the local database as the source of truth, which follows from the offline-first cashier decided by the owner on 10 December 2026. Default for the layered architecture and the open cart as a draft order row. Default (D1) for the module split.
+- **Status.** The local database as the source of truth is a constraint. It only follows from the offline-first cashier decided by the owner on 10 December 2026. Default for the layered architecture and the open cart as a draft order row. Default (D1) for the module split.
 - **Pick.** Google's layered architecture with the local database as the source of truth, unidirectional data flow, ViewModel state holders, a thin domain layer for sale, tender and lock rules, and the open cart as a draft order row written on every change (SavedStateHandle keeps only its id and route). Coarse modules: app-cashier, app-owner, core-model, core-data, core-designsystem.
 - **Version.** Lifecycle 2.11.1 (2026-11-18), kotlinx-coroutines 1.11.0 (2026-05-07 or 2026-05-08)
 - **Maturity.** stable
@@ -173,7 +173,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 12. Networking and serialisation
 
-- **Status.** Default (D1) for Ktor with the OkHttp engine and kotlinx.serialization. Fixed for the Network Security Configuration with cleartext off, the platform default from Android 9 (API 28). Default for the pinning policy: no leaf-certificate pinning, and either CA or intermediate SPKI pins with spare pins or no pinning, agreed with the backend.
+- **Status.** Default (D1) for Ktor with the OkHttp engine and kotlinx.serialization. Default for the Network Security Configuration with cleartext off, the platform default from Android 9 (API 28). Default for the pinning policy: no leaf-certificate pinning, and either CA or intermediate SPKI pins with spare pins or no pinning, agreed with the backend.
 - **Pick.** Ktor client with the OkHttp engine and kotlinx.serialization content negotiation. Network Security Configuration with cleartext off. No leaf-certificate pinning. Pin the CA or intermediate SPKI with spare pins, or do not pin.
 - **Version.** Ktor 3.6.2 (2026-11-25), kotlinx-serialization-json 1.13.0 (2026-11-11), OkHttp 5.5.1 (2026-10-22) as the standalone line
 - **Maturity.** stable
@@ -305,7 +305,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 24. Continuous integration
 
-- **Status.** Open (T3) for whether this repository gets CI and on which system. Fixed for the R8 release build with the 16 KB alignment check, which runs locally if T3 chooses no CI. Fixed for the repository setup: a private GitHub repository with main and develop branches, and releases as tags and GitHub Releases. Open (O8) for what a GitHub Release carries and for the signing key. Default for the job list if T3 chooses GitHub Actions.
+- **Status.** Open (T3) for whether this repository gets CI and on which system. Default for the R8 release build, and the 16 KB alignment check is a constraint of Play. Both run locally if T3 chooses no CI. The repository setup follows [CONTRIBUTING.md](../CONTRIBUTING.md): a private GitHub repository with main and develop branches, and releases as tags and GitHub Releases. Open (O8) for what a GitHub Release carries and for the signing key. Default for the job list if T3 chooses GitHub Actions.
 - **Pick.** If T3 chooses GitHub Actions: setup-gradle with JDK 17, jobs on pull requests to develop and main for spotlessCheck, lintRelease, unit, Robolectric, Room migration and Roborazzi verification, an R8 release build with a 16 KB alignment check (APK Analyzer or zipalign -P 16), optional emulator smoke tests via Gradle Managed Devices with swiftshader_indirect. A release is an annotated tag plus a GitHub Release created by hand, as set out in [CONTRIBUTING.md](../CONTRIBUTING.md). Which files a release carries, whether CI builds and signs them, and where the signing key is kept wait on O8. O8 recommends one app signing key per app for all channels (assessment).
 - **Version.** gradle/actions setup-gradle v6.4.1 (28 Oct, year not shown), android-emulator-runner v2.38.0 (alternative)
 - **Maturity.** stable
@@ -327,7 +327,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 26. Distribution and updates
 
-- **Status.** Open (O8) for the channels and the signing key. Fixed that the organisation must register with Android developer verification, because it is live in Indonesia and unregistered apps cannot be newly installed on certified devices. The registration names the package names and the signing key, so it waits on O8. Fixed for no prices or purchase links in either app, decided by the owner on 10 December 2026.
+- **Status.** Open (O8) for the channels and the signing key. It is a constraint that the organisation must register with Android developer verification, because it is live in Indonesia and unregistered apps cannot be newly installed on certified devices. The registration names the package names and the signing key, so it waits on O8. Fixed for no prices or purchase links in either app, decided by the owner on 10 December 2026.
 - **Pick.** Register the organisation, both package names and the signing key for Android developer verification before any pilot. Choose one app signing key per app that works across every channel before the first release. A Google-generated Play App Signing key would stop a device moving between Play and other channels (assessment). Owner app through Google Play (internal and closed tracks, in-app updates). Cashier app: start with Google Play plus one fallback channel, add the iMin AppStore or Sunmi partner store only when a customer's devices need it. Build flavours per channel, with PackageInstaller self-update code only in non-Play builds after checking Play policy. A device below the minimum client version may still push its outbox before it must update. No prices or purchase links in either app.
 - **Version.** Play in-app updates com.google.android.play:app-update 2.1.0 (Maven 2023-05-22)
 - **Maturity.** stable store channels. Developer verification has been live in Indonesia since 30 September 2026.
@@ -482,7 +482,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 - The OpenAPI Generator 8.x line, mentioned once and not verified.
 - Which OpenAPI version utoipa 6.0.0 declares, and whether any Kotlin generator handles the real spec.
 - Whether Meta will publish an Android Astryx package, and when. Whether drafts #14615 and #14685 merge as written.
-- The Astryx component catalogue, the Neutral component overrides (button, badge, card, switch, progress bar), the chromatic ramps, the lg breakpoint value, the registered Lucide icons and the Figtree files shipped, including whether they carry tabular figures.
+- The Astryx component catalogue, the Neutral component overrides (button, badge, card, switch, progress bar), the chromatic ramps, the lg breakpoint value, the registered Lucide icons, whether the Figtree files shipped carry tabular figures, and whether Compose loads those woff2 files.
 - Whether the Neutral values on main match the 0.7.22 tag, and the real token count.
 - Which radius Astryx dialogs and sheets use, and which M3 component defaults (shape, colour role, type role) each wrapped component reads.
 - Stability and exact names of M3 AlertDialog, ModalBottomSheet, tab rows and SnackbarHost in material3 1.5.0 (only SearchBar was confirmed stable).

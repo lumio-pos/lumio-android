@@ -137,7 +137,7 @@ Alpha borders over photos also look different from opaque ones.
 | Weights | normal 400, medium 500, semibold 600, bold 700 | `FontWeight` W400, W500, W600, W700 |
 | Amounts | not an Astryx token | `AstryxType.amount` with `fontFeatureSettings "tnum"` if the files carry tabular figures |
 
-Which Figtree files Neutral ships was not read. Whether they include tabular figures was not checked. Tabular figures are needed so Rupiah columns align (assessment). If they are absent, pick a numeric fallback and record it as a deviation from Neutral.
+Neutral ships Figtree as woff2 files for Latin and Latin Extended at weights 400, 500, 600 and 700, with the font licence file, in `@astryxdesign/theme-neutral` 0.7.22 (package file list read on 11 December 2026: <https://data.jsdelivr.com/v1/packages/npm/@astryxdesign/theme-neutral@0.7.22>). Whether Compose loads woff2 files was not checked. Whether the files include tabular figures was not checked. Tabular figures are needed so Rupiah columns align (assessment). If they are absent, pick a numeric fallback and record it as a deviation from Neutral.
 
 ### Type: scale and roles
 
@@ -354,7 +354,7 @@ Steps 1 to 3 come before any component is built. Steps 4 to 15 are build rules. 
 - The value of the lg breakpoint and the web line heights.
 - What the motion ratio 0.75 controls.
 - The text colours on the status fills.
-- Which Figtree files Neutral ships, and whether they carry tabular figures.
+- Whether the Figtree files Neutral ships carry tabular figures, and whether Compose loads those woff2 files.
 - Whether Figtree is on the Google Fonts provider.
 - Which Lucide icons Neutral registers (icons.tsx).
 - The licence of Material Symbols.
