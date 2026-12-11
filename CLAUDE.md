@@ -49,3 +49,4 @@ Where `versionName` and `versionCode` are set is not set up yet. Which files the
 
 - Always loaded: `.claude/rules/git-workflow.md`, `code-quality.md`, `subagents.md`.
 - No path rules yet. A path rule is added when the code it governs exists.
+- Agents: researcher, research-lead, implementer, designer, reviewer. When to use each is in `.claude/rules/subagents.md`.
