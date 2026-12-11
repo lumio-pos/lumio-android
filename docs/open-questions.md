@@ -33,10 +33,12 @@ The letter in a question ID says who decides: O the owner, D the Android develop
 ### O6. How does the Android developer get the API contract (openapi.json)?
 
 - **Options:**
-  - Read access to the API repository.
+  - Read access to the API repository, with a copy of openapi.json committed here and refreshed by a script.
   - openapi.json attached to every API GitHub Release.
   - A copy of the file in this repository, updated by hand.
-- **Recommendation:** Assessment: read access now, because it always shows the current develop contract while the API is built, and the release attachment from the first API release, so each app version can name the contract version it targets. Today the Android developer is a collaborator on this repository only. The same question is open for the API, the web back office and the desktop cashier, and the owner decides them together.
+  - Fetch GET /openapi.json from a running API, local or on a test server.
+  - The owner sends each new version of the file.
+- **Recommendation:** Assessment: read access now, with a copy committed here and refreshed by a script, because it always shows the current develop contract while the API is built, and the release attachment from the first API release, so each app version can name the contract version it targets. Today the Android developer is a collaborator on this repository only. The same question is open for the API, the web back office and the desktop cashier, and the owner decides them together. It is O8 in the API repository.
 - **Waits on it:** The API client generator spike (D3). Every request and response model and the thin Ktor client around them.
 - **Read more:** [research/network-and-auth.md](research/network-and-auth.md), [stack.md](stack.md)
 
