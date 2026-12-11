@@ -42,7 +42,7 @@ Not decided yet. It is O16 in [docs/open-questions.md](docs/open-questions.md).
 Run from the repository root. Gradle runs on JDK 25, set in `gradle/gradle-daemon-jvm.properties`.
 
 ```
-./gradlew assembleDebug assembleRelease lint test
+./gradlew build
 ```
 
 The gates in `CONTRIBUTING.md` use this command. Whether CI runs them is T3 in [docs/open-questions.md](docs/open-questions.md).
