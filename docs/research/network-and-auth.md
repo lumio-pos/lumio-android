@@ -12,7 +12,7 @@ Checked on 11 December 2026 for the Lumio Android apps. Each fact links to the p
 - Play Integrity and key attestation depend on whether the target tablets and handhelds are Google-certified. That is not established for Sunmi, iMin or Advan units.
 - Offline selling for up to 7 days makes certificate pinning risky. A tablet that misses a pin rotation cannot sync. Backup and device transfer must exclude the sales database, token store and PIN table.
 - Real kiosk lock needs a device policy controller. Without one, only screen pinning is possible, and the user can leave it.
-- The apps are Kotlin with Compose, so UI-stack wrappers for Credential Manager are not needed. Everything in this file is Android only. The Windows and Linux cashier stack is not decided, so Keystore, StrongBox and Android attestation findings do not carry over to it.
+- The apps are Kotlin with Compose, so UI-stack wrappers for Credential Manager are not needed. Everything in this file is Android only. The Windows and Linux cashier stack is not decided, so Keystore, StrongBox and Android attestation findings do not carry over to it. On 11 December 2026 the owner chose GPUI, a Rust UI framework, for that cashier. The findings still do not carry over.
 
 ## Versions checked
 

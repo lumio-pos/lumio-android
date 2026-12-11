@@ -95,7 +95,7 @@ The letter in a question ID says who decides: O the owner, D the Android develop
 - **Options:**
   - Share one token table and icon set between the Android apps and the web back office, and the desktop cashier if it follows Neutral.
   - The Android apps keep their own token file and icons.
-- **Recommendation:** Assessment: decide before a token generator is chosen. The owner decided on 11 December 2026 that the web back office uses Astryx with the Neutral theme, as the library itself. The design system of the desktop cashier is not decided. Token-file sharing, Style Dictionary and the argument for icons that match web and desktop all depend on this.
+- **Recommendation:** Assessment: decide before a token generator is chosen. The owner decided on 11 December 2026 that the web back office uses Astryx with the Neutral theme, as the library itself. The design system of the desktop cashier is not decided. That cashier is written in Rust and Astryx is a React library, so a Neutral look there would be re-created in Rust, as the Android apps re-create it in Compose. Token-file sharing, Style Dictionary and the argument for icons that match web and desktop all depend on this.
 - **Waits on it:** The choice between a hand-written token file and a generator such as Style Dictionary. The icon set (T2). A shared token table in the code-sharing layer (layer 27 in [stack.md](stack.md)).
 - **Read more:** [design-system.md](design-system.md), [research/astryx-and-compose-theming.md](research/astryx-and-compose-theming.md), [research/cross-platform.md](research/cross-platform.md)
 
