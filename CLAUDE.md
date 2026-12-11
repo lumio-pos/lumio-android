@@ -39,11 +39,17 @@ Not decided yet. It is O16 in [docs/open-questions.md](docs/open-questions.md).
 
 ## Checks
 
-Not set up yet. The change that creates the Gradle project adds the commands here, and the gates in `CONTRIBUTING.md` use them. Whether CI runs them is T3 in [docs/open-questions.md](docs/open-questions.md).
+Run from the repository root. Gradle runs on JDK 25, set in `gradle/gradle-daemon-jvm.properties`.
+
+```
+./gradlew build
+```
+
+The gates in `CONTRIBUTING.md` use this command. Whether CI runs them is T3 in [docs/open-questions.md](docs/open-questions.md).
 
 ## Releases
 
-Where `versionName` and `versionCode` are set is not set up yet. Which files the GitHub Release carries, the version code scheme and the signing key are O8 in [docs/open-questions.md](docs/open-questions.md).
+`versionName` and `versionCode` are set in `defaultConfig` of `app/build.gradle.kts`. Which files the GitHub Release carries, the version code scheme and the signing key are O8 in [docs/open-questions.md](docs/open-questions.md).
 
 ## Claude Code
 

@@ -26,7 +26,7 @@ The letter in a question ID says who decides: O the owner, D the Android develop
   - ABI: arm64-v8a only, or arm64-v8a plus armeabi-v7a.
   - Day-one hardware: one Sunmi family, one Bluetooth printer and one USB printer. Or that list plus iMin devices. Or a broader list per first customer.
 - **Recommendation:** Assessment: minSdk 29, 3 GB RAM after the real RAM of the Sunmi test handheld is confirmed, arm64-v8a only if the owner accepts that 32-bit units such as the iMin Swift 2 cannot install the app, and a short hardware list (one Sunmi family, one Bluetooth printer, one USB printer) fixed before the Android work starts. Sunmi's own V2s Plus page gives 2 GB RAM, while seller listings claim 3 GB. Bitmap memory and lmkd kills are the main failure on small devices. Play does not require dropping 32-bit. Adding armeabi-v7a means every native library (bundled SQLite, SQLCipher, ML Kit, printer SDKs) must ship an armv7 build, which was checked only for SQLCipher. No minSdk above 24 was found in the pages read, but the minSdk of Compose, Material 3, Hilt, Navigation 3 and Ktor was not established.
-- **Waits on it:** minSdk and the ABI filter in the build files, and the 16 KB check of each native library. Memory cache sizing for product photos. Which printer and scanner drivers are built and tested first: Sunmi built-in, iMin built-in, and generic ESC/POS over Bluetooth and USB (F10). The real-device runs in [stack.md](stack.md) and the per-model checks of RAM, ABI, GMS, file-based encryption, isLowRamDevice and Keystore security level. Database encryption (O14) and distribution (O8) also depend on what the floor devices support.
+- **Waits on it:** minSdk (the build uses 28 from the project template until then) and the ABI filter in the build files, and the 16 KB check of each native library. Memory cache sizing for product photos. Which printer and scanner drivers are built and tested first: Sunmi built-in, iMin built-in, and generic ESC/POS over Bluetooth and USB (F10). The real-device runs in [stack.md](stack.md) and the per-model checks of RAM, ABI, GMS, file-based encryption, isLowRamDevice and Keystore security level. Database encryption (O14) and distribution (O8) also depend on what the floor devices support.
 - **Read more:** [research/toolchain-and-ui.md](research/toolchain-and-ui.md), [research/hardware-and-media.md](research/hardware-and-media.md), [stack.md](stack.md)
 
 ### O3. Which roles and supervisor-approved actions do a cafe and a retail shop get by default, and which approvals must work offline?
@@ -363,9 +363,9 @@ The letter in a question ID says who decides: O the owner, D the Android develop
 
 ### D1. Which developer defaults does the Android developer keep?
 
-- **Options:** Each of these can change: exact Kotlin, AGP and Gradle-wrapper versions. Navigation 3. Coil. The five-module split (app-cashier, app-owner, core-model, core-data, core-designsystem). Theme internals. JUnit 4, MockK and Turbine. Hilt, versus Koin 4.2.2 or manual DI. Ktor, versus Retrofit 3.0.0. ktfmt and no detekt.
+- **Options:** Each of these can change: Navigation 3. Coil. The five-module split (app-cashier, app-owner, core-model, core-data, core-designsystem). Theme internals. JUnit 4, MockK and Turbine. Hilt, versus Koin 4.2.2 or manual DI. Ktor, versus Retrofit 3.0.0. ktfmt and no detekt.
 - **Recommendation:** Assessment: keep the defaults unless the Android developer has a reason to change them. They are working preferences, not constraints. The owner decided Kotlin and Compose on 11 December 2026. The owner decided an offline-first cashier on a local database, and no prices or links in the apps, on 10 December 2026. Google Play forces the 16 KB check, because it blocks updates with misaligned native libraries from 1 February 2027. Assessment: the device fleet adds two more constraints, no GMS-only dependency on the till and R8-tested builds. Many all-in-one point-of-sale devices ship without Play. R8 can strip reflection used by printer SDKs.
-- **Waits on it:** The first Gradle project: the version catalog, the module layout, and whether both apps live in one Gradle project. No page states that KSP 2.3.15 works with Kotlin 2.5.0, so the first build tests the pair.
+- **Waits on it:** The module layout and whether both apps live in one Gradle project. No page states that KSP 2.3.15 works with Kotlin 2.5.0, so the first build tests the pair.
 - **Read more:** [stack.md](stack.md), [research/architecture-quality-and-delivery.md](research/architecture-quality-and-delivery.md), [research/toolchain-and-ui.md](research/toolchain-and-ui.md)
 
 ### D2. Which database library line: Room 3, Room 2 or SQLDelight?
@@ -396,15 +396,6 @@ The letter in a question ID says who decides: O the owner, D the Android develop
 - **Recommendation:** Assessment: wrapped Material 3, which is less code for one developer. Foundation-only avoids Material leaks but needs its own Indication, selection colours and semantics. Unstyled kits were not researched.
 - **Waits on it:** Every shared component in core-designsystem and the screenshot gallery.
 - **Read more:** [design-system.md](design-system.md), [research/astryx-and-compose-theming.md](research/astryx-and-compose-theming.md)
-
-### D5. Which targetSdk does the first release use?
-
-- **Options:**
-  - 36.
-  - 37.
-- **Recommendation:** Assessment: 36, then a tested move to 37 within the first year. 36 is Play's current minimum. 37 changes Bluetooth RFCOMM reads, large-screen orientation and local network access. The exact day of Play's API 37 target requirement in 2027 is known only from a press report.
-- **Waits on it:** Printer code that reads Bluetooth sockets, and the printer tests at target 36 and again at 37.
-- **Read more:** [research/toolchain-and-ui.md](research/toolchain-and-ui.md), [stack.md](stack.md)
 
 ## The team decides
 
