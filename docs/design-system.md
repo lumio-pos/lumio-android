@@ -24,8 +24,8 @@ The design owner runs the design system. Light mode and the UI language are reco
 
 - The tokens are in [`LumioTokens.kt`](../app/src/main/java/com/app/lumio/ui/theme/LumioTokens.kt), generated from the Figma variables.
 - Never edit the file by hand. A change comes from the design owner as a new file.
-- Two gaps in the current file wait for a new one: the text style `Title/S` is missing, and a single line of text is up to 4 dp lower than its line height in Figma.
-- Product code uses the semantic names (`LumioColors`), never the raw palette (`LumioPalette`).
+- [LUM-131](https://kerkom.youtrack.cloud/issue/LUM-131) changed the current file by hand, because the generator is in no Lumio repository. Until the generator has the same changes, the next file it generates undoes them.
+- Product code uses the semantic names (`LumioColors`).
 - The names match Figma Dev Mode. The Android developer agreed on them on 23 December 2026 ([LUM-81](https://kerkom.youtrack.cloud/issue/LUM-81)).
 - The font files are in `app/src/main/res/font`. Their license is [PlusJakartaSans-OFL.txt](../licenses/PlusJakartaSans-OFL.txt).
 
