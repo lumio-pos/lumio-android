@@ -3,7 +3,7 @@
 ## Start here
 
 - [stack.md](stack.md): the stack of the cashier app and the owner app, layer by layer. Each pick has its version as checked, a status (Fixed, Default or Open), risks and sources. The file also lists what the apps need from the API, what to measure on a real device and what is not established.
-- [design-system.md](design-system.md): the plan for re-creating the Astryx Neutral theme in Jetpack Compose. It covers the routes considered, every token value read with its Compose target, computed contrast, the components a point of sale needs, fonts, icons, the order of work and the risks.
+- [design-system.md](design-system.md): the Lumio Design System. It links the Figma library and says how the tokens reach the code and which rules components follow.
 - [features.md](features.md): the proposed feature scope. It sorts the owner's suggestions F1 to F22 into releases, details release 1 and lists the release 1 screens of both apps. The owner confirmed the release split on 11 December 2026. A first slice is confirmed only where the file names a decision.
 - [open-questions.md](open-questions.md): every point not decided yet, grouped by who decides it (the owner, the Android developer, the team). Each question has options, a recommendation and the work that waits on it.
 
@@ -13,7 +13,7 @@ Assessment: the order below starts with the work that no open question holds bac
 
 1. Read the Fixed list in [CLAUDE.md](../CLAUDE.md). It holds the decisions of the owner.
 2. Create the Gradle project with the toolchain of layer 1 in [stack.md](stack.md): its Fixed parts, plus KSP and the Default versions unless the Android developer changes them (D1). No page states that KSP 2.3.15 works with Kotlin 2.5.0, so test that pair in the first build.
-3. Start the design-system module in the order of work in [design-system.md](design-system.md). The Neutral values there were read from main, so re-read them at the 0.7.22 tag first. Steps 1 and 2 there wait on no question. The token generator waits on O17, the component base on D4, the type scale on T1, the icon set on T2 and the dark theme on O18.
+3. Add the design tokens and the font (LUM-81). They wait on no question. The components after them wait on D4 (component base). See [design-system.md](design-system.md).
 
 Work that waits on an open question:
 
@@ -29,7 +29,7 @@ These docs do not name who registers the organisation for Android developer veri
 ## Research
 
 - [research/toolchain-and-ui.md](research/toolchain-and-ui.md): Kotlin, the Android Gradle plugin, Gradle, JDK and KSP, API levels and Google Play rules, R8 and baseline profiles, Jetpack Compose, Material 3, adaptive layouts, navigation, and platform behaviour at target SDK 36 and 37.
-- [research/astryx-and-compose-theming.md](research/astryx-and-compose-theming.md): what Astryx ships, Meta's native package and its Android drafts, the Neutral theme tokens, Figtree, Lucide icons, the Compose design system pattern, screenshot testing and the WebView route.
+- [research/astryx-and-compose-theming.md](research/astryx-and-compose-theming.md): superseded by the Lumio Design System and kept as a record. Its findings on the Compose design system pattern and screenshot testing still apply.
 - [research/local-data-and-sync.md](research/local-data-and-sync.md): Room 3 and Room 2, SQLite drivers and full-text search, SQLDelight, Paging, DataStore, SQLCipher and file-based encryption, WorkManager, Doze and foreground services, trustworthy time for the 7-day offline lock, the open cart, kotlinx-datetime and the 16 KB page-size rule.
 - [research/network-and-auth.md](research/network-and-auth.md): Ktor, OkHttp, Retrofit and kotlinx.serialization, OpenAPI client generators and the utoipa document, token storage, Android Keystore and key attestation, Play Integrity, Sign in with Google, staff PIN hashing, kiosk mode, backup and certificate pinning.
 - [research/hardware-and-media.md](research/hardware-and-media.md): Sunmi and iMin printer SDKs and scanners, generic ESC/POS over Bluetooth and USB, the cash drawer, barcode scanning with ML Kit and CameraX, Google Play services on point-of-sale devices, Coil and Glide, the photo picker and photo resizing.

@@ -16,7 +16,7 @@ The letter in a question ID says who decides: O the owner, D the Android develop
   - ABI: arm64-v8a only, or arm64-v8a plus armeabi-v7a.
   - Day-one hardware: one Sunmi family, one Bluetooth printer and one USB printer. Or that list plus iMin devices. Or a broader list per first customer.
 - **Recommendation:** Assessment: minSdk 29, 3 GB RAM after the real RAM of the Sunmi test handheld is confirmed, arm64-v8a only if the owner accepts that 32-bit units such as the iMin Swift 2 cannot install the app, and a short hardware list (one Sunmi family, one Bluetooth printer, one USB printer) fixed before the Android work starts. Sunmi's own V2s Plus page gives 2 GB RAM, while seller listings claim 3 GB. Bitmap memory and lmkd kills are the main failure on small devices. Play does not require dropping 32-bit. Adding armeabi-v7a means every native library (bundled SQLite, SQLCipher, ML Kit, printer SDKs) must ship an armv7 build, which was checked only for SQLCipher. No minSdk above 24 was found in the pages read, but the minSdk of Compose, Material 3, Hilt, Navigation 3 and Ktor was not established. On 11 December 2026 the owner said the day-one hardware is not known yet: a plain Android tablet with a separate Bluetooth printer, or an all-in-one point-of-sale device with a built-in printer. The owner will ask the first prospective customers.
-- **Waits on it:** minSdk and the ABI filter in the build files, and the 16 KB check of each native library. Memory cache sizing for product photos. Which printer and scanner drivers are built and tested first: Sunmi built-in, iMin built-in, and generic ESC/POS over Bluetooth and USB (F10). The real-device runs in [stack.md](stack.md) and the per-model checks of RAM, ABI, GMS, file-based encryption, isLowRamDevice and Keystore security level. Database encryption (O14) and distribution (O8) also depend on what the floor devices support.
+- **Waits on it:** minSdk (the build uses 28 from the project template until then) and the ABI filter in the build files, and the 16 KB check of each native library. Memory cache sizing for product photos. Which printer and scanner drivers are built and tested first: Sunmi built-in, iMin built-in, and generic ESC/POS over Bluetooth and USB (F10). The real-device runs in [stack.md](stack.md) and the per-model checks of RAM, ABI, GMS, file-based encryption, isLowRamDevice and Keystore security level. Database encryption (O14) and distribution (O8) also depend on what the floor devices support.
 - **Read more:** [research/toolchain-and-ui.md](research/toolchain-and-ui.md), [research/hardware-and-media.md](research/hardware-and-media.md), [stack.md](stack.md)
 
 ### O3. Which actions need a supervisor by default, and which approvals must work offline?
@@ -83,35 +83,6 @@ The letter in a question ID says who decides: O the owner, D the Android develop
 - **Recommendation:** Assessment: the tenant enters the PBJT rate per outlet, because outlets in different regions can have different rates. No recommendation exists yet on the order of PBJT and service charge. The same question is open for the API, the web back office and the desktop cashier, and the owner decides them together.
 - **Waits on it:** Receipt totals and content (F10). The in-house rupiah formatter and the shared test vectors for money and tax rounding. The PBJT setting in the device configuration. Discounts in promotions (F17). The day-close report (F7).
 - **Read more:** [features.md](features.md), [stack.md](stack.md)
-
-### O16. Which languages does the app UI use at launch?
-
-- **Options:**
-  - Indonesian only.
-  - Indonesian by default, with English as a second locale.
-  - English by default, with Indonesian as a second locale.
-- **Recommendation:** Assessment: Indonesian only, as the default resource set, since the apps serve shops across Indonesia and adding English later stays cheap. The team's existing apps use Indonesian UI text. Every UI string lives in string resources either way. The research does not cover the language question. The same question is open for the web back office, where the recommendation is Indonesian by default with English second, and for the desktop cashier. The owner decides them together.
-- **Waits on it:** The default string resource set.
-- **Read more:** [stack.md](stack.md)
-
-### O17. Does the desktop cashier also follow Astryx Neutral, and do the clients share one token table and icon set?
-
-- **Options:**
-  - Share one token table and icon set between the Android apps and the web back office, and the desktop cashier if it follows Neutral.
-  - The Android apps keep their own token file and icons.
-- **Recommendation:** Assessment: decide before a token generator is chosen. The owner decided on 11 December 2026 that the web back office uses Astryx with the Neutral theme, as the library itself. The design system of the desktop cashier is not decided. That cashier is written in Rust and Astryx is a React library, so a Neutral look there would be re-created in Rust, as the Android apps re-create it in Compose. Token-file sharing, Style Dictionary and the argument for icons that match web and desktop all depend on this.
-- **Waits on it:** The choice between a hand-written token file and a generator such as Style Dictionary. The icon set (T2). A shared token table in the code-sharing layer (layer 27 in [stack.md](stack.md)).
-- **Read more:** [design-system.md](design-system.md), [research/astryx-and-compose-theming.md](research/astryx-and-compose-theming.md), [research/cross-platform.md](research/cross-platform.md)
-
-### O18. Do the cashier and owner apps get a dark mode?
-
-- **Options:**
-  - Light only.
-  - Follow the system setting.
-  - Follow the system setting by default, with a per-device switch for light, dark or system.
-- **Recommendation:** Assessment: light only for the first release, revisit later. Dark Neutral uses the same colour for card and body, so product cards separate only by a border or an inset ring. That adds card and shadow work and doubles the screenshot gallery. The same question is open for the web back office, where the recommendation is to follow the system with a switch, and for the desktop cashier, where it is light first. The owner decides them together.
-- **Waits on it:** The dark colour scheme of the theme, the dark product card and the dark half of the screenshot gallery.
-- **Read more:** [design-system.md](design-system.md), [research/astryx-and-compose-theming.md](research/astryx-and-compose-theming.md)
 
 ### O19. How do shared tablets stay in the cashier app, and how does the app come back after a reboot?
 
@@ -279,9 +250,9 @@ The letter in a question ID says who decides: O the owner, D the Android develop
 
 ### D1. Which developer defaults does the Android developer keep?
 
-- **Options:** Each of these can change: exact Kotlin, AGP and Gradle-wrapper versions. Navigation 3. Coil. The five-module split (app-cashier, app-owner, core-model, core-data, core-designsystem). Theme internals. JUnit 4, MockK and Turbine. Hilt, versus Koin 4.2.2 or manual DI. Ktor, versus Retrofit 3.0.0. ktfmt and no detekt.
+- **Options:** Each of these can change: Navigation 3. Coil. The five-module split (app-cashier, app-owner, core-model, core-data, core-designsystem). Theme internals. JUnit 4, MockK and Turbine. Hilt, versus Koin 4.2.2 or manual DI. Ktor, versus Retrofit 3.0.0. ktfmt and no detekt.
 - **Recommendation:** Assessment: keep the defaults unless the Android developer has a reason to change them. They are working preferences, not constraints. The owner decided Kotlin and Compose on 11 December 2026. The owner decided an offline-first cashier on a local database, and no prices or links in the apps, on 10 December 2026. Google Play forces the 16 KB check, because it blocks updates with misaligned native libraries from 1 February 2027. Assessment: the device fleet adds two more constraints, no GMS-only dependency on the till and R8-tested builds. Many all-in-one point-of-sale devices ship without Play. R8 can strip reflection used by printer SDKs.
-- **Waits on it:** The first Gradle project: the version catalog, the module layout, and whether both apps live in one Gradle project. No page states that KSP 2.3.15 works with Kotlin 2.5.0, so the first build tests the pair.
+- **Waits on it:** The module layout and whether both apps live in one Gradle project. No page states that KSP 2.3.15 works with Kotlin 2.5.0, so the first build tests the pair.
 - **Read more:** [stack.md](stack.md), [research/architecture-quality-and-delivery.md](research/architecture-quality-and-delivery.md), [research/toolchain-and-ui.md](research/toolchain-and-ui.md)
 
 ### D2. Which database library line: Room 3, Room 2 or SQLDelight?
@@ -309,38 +280,11 @@ The letter in a question ID says who decides: O the owner, D the Android develop
 - **Options:**
   - Wrapped Material 3 components.
   - Foundation-only custom components.
-- **Recommendation:** Assessment: wrapped Material 3, which is less code for one developer. Foundation-only avoids Material leaks but needs its own Indication, selection colours and semantics. Unstyled kits were not researched.
+- **Recommendation:** Assessment: wrapped Material 3, which is less code for one developer. Foundation-only avoids Material leaks but needs its own Indication, selection colours and semantics. Unstyled kits were not researched. The "No outside libraries" rule of the Lumio Design System ([Get Started](https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System?node-id=7-2)) builds every component from Lumio tokens and allows only the Phosphor icons from outside. Ask the design owner whether wrapped Material 3 fits it before choosing.
 - **Waits on it:** Every shared component in core-designsystem and the screenshot gallery.
-- **Read more:** [design-system.md](design-system.md), [research/astryx-and-compose-theming.md](research/astryx-and-compose-theming.md)
-
-### D5. Which targetSdk does the first release use?
-
-- **Options:**
-  - 36.
-  - 37.
-- **Recommendation:** Assessment: 36, then a tested move to 37 within the first year. 36 is Play's current minimum. 37 changes Bluetooth RFCOMM reads, large-screen orientation and local network access. The exact day of Play's API 37 target requirement in 2027 is known only from a press report.
-- **Waits on it:** Printer code that reads Bluetooth sockets, and the printer tests at target 36 and again at 37.
-- **Read more:** [research/toolchain-and-ui.md](research/toolchain-and-ui.md), [stack.md](stack.md)
+- **Read more:** [design-system.md](design-system.md), [stack.md](stack.md)
 
 ## The team decides
-
-### T1. Which type scale does the Android theme use?
-
-- **Options:**
-  - The Neutral touch scale (base 16, ratio 1.1736, applied only on coarse pointers below lg).
-  - The draft Android Material 3 roles from Astryx PR #14615.
-- **Recommendation:** Assessment: the draft Android roles as the sourced sp values now, revisited if PR #14615 changes or merges. The draft roles give concrete sp sizes and line heights. The touch-scale steps and the lg value are not in the evidence.
-- **Waits on it:** The Typography of the theme and the text style of every wrapped component. The screenshot baselines.
-- **Read more:** [design-system.md](design-system.md), [research/astryx-and-compose-theming.md](research/astryx-and-compose-theming.md)
-
-### T2. Which icon set do the apps use?
-
-- **Options:**
-  - Lucide, as Astryx Neutral uses on the web.
-  - Material Symbols, as Meta's native experiment maps Android icons.
-- **Recommendation:** Assessment: Lucide, exported as vector drawables, because it follows the Neutral theme the owner chose. The owner decided on 11 December 2026 that the web back office uses Astryx Neutral, so Lucide also matches the web. Assessment: matching the desktop matters only if it adopts Neutral too (O17). The Material Symbols licence was not checked.
-- **Waits on it:** The icon assets in core-designsystem.
-- **Read more:** [design-system.md](design-system.md), [research/astryx-and-compose-theming.md](research/astryx-and-compose-theming.md)
 
 ### T3. Does this repository get CI once the Gradle project exists?
 
@@ -351,16 +295,6 @@ The letter in a question ID says who decides: O the owner, D the Android develop
 - **Recommendation:** Assessment: GitHub Actions. Without CI the develop ruleset can require no status check, and the gates rest on the Android developer alone. Two scopes remain open for publishing. In the first, CI runs only the checks and has no publishing step. In the second, tagged builds on main also attach signed artefacts to a GitHub Release, with the signing key in CI secrets. [stack.md](stack.md) leaves which files a release carries and where the signing key is kept to O8.
 - **Waits on it:** Required status checks on develop. The jobs listed in [stack.md](stack.md): spotlessCheck, lintRelease, unit, Robolectric, Room migration and Roborazzi checks, and an R8 release build with a 16 KB alignment check. Signed release builds (O8).
 - **Read more:** [stack.md](stack.md), [research/architecture-quality-and-delivery.md](research/architecture-quality-and-delivery.md)
-
-### T4. Who re-syncs the theme with new Astryx releases, and how often?
-
-- **Options:**
-  - On every Astryx release.
-  - On a fixed cadence.
-  - Only on minor versions.
-- **Recommendation:** Assessment: one named person, a fixed cadence, and a script that diffs neutralTheme.ts between tags. Astryx shipped 0.7.18 to 0.7.22 in five days, and 0.8.0 already announces a break.
-- **Waits on it:** The Astryx tag recorded in the token file and every later token update.
-- **Read more:** [design-system.md](design-system.md), [research/astryx-and-compose-theming.md](research/astryx-and-compose-theming.md)
 
 ### T5. What does a contributor without Claude Code do for the `/simplify` and `/code-review high` gates?
 

@@ -1,5 +1,7 @@
 # Sharing code with other platforms: Kotlin Multiplatform, Compose Multiplatform and a shared Rust core
 
+**Partly superseded.** The owner replaced Astryx with the Lumio Design System on 18 December 2026 ([design-system.md](../design-system.md)). The parts of this file about Astryx no longer apply. The rest stands.
+
 Checked on 11 December 2026 for the Lumio Android apps. Each fact links to the page it comes from. A sentence marked "assessment" is a judgement, not a sourced fact.
 
 ## Takeaway
