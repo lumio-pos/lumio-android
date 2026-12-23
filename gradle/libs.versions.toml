@@ -4,6 +4,7 @@ activityCompose = "1.13.0"
 kotlin = "2.5.0"
 composeBom = "2026.12.00"
 hilt = "2.61"
+kover = "0.9.11"
 ksp = "2.3.16"
 ktor = "3.6.3"
 kotlinxSerialization = "1.13.0"
@@ -30,4 +31,5 @@ android-library = { id = "com.android.library", version.ref = "agp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
