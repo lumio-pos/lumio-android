@@ -19,17 +19,6 @@ The letter in a question ID says who decides: O the owner, D the Android develop
 - **Waits on it:** minSdk (the build uses 28 from the project template until then) and the ABI filter in the build files, and the 16 KB check of each native library. Memory cache sizing for product photos. Which printer and scanner drivers are built and tested first: Sunmi built-in, iMin built-in, and generic ESC/POS over Bluetooth and USB (F10). The real-device runs in [stack.md](stack.md) and the per-model checks of RAM, ABI, GMS, file-based encryption, isLowRamDevice and Keystore security level. Database encryption (O14) and distribution (O8) also depend on what the floor devices support.
 - **Read more:** [research/toolchain-and-ui.md](research/toolchain-and-ui.md), [research/hardware-and-media.md](research/hardware-and-media.md), [stack.md](stack.md)
 
-### O3. Which actions need a supervisor by default, and which approvals must work offline?
-
-- **Options:**
-  - The default list of actions that need a supervisor, set from the owner's interview with a cafe head bar.
-  - A short generic list shipped now (discounts above the role's ceiling, the employee discount, cash pay-outs, and a shift close with a cash difference) and tuned after the interview.
-  - For each such action, an approval that works offline on the device, or an approval that needs a connection.
-  - Also open: whether one staff member may work in several outlets at launch. In the proposed first slice of multiple outlets (F2), roles and staff are shared at tenant level and staff are assigned to outlets.
-- **Recommendation:** Assessment: set both from the head bar interview, which the owner said on 10 December 2026 comes first. The owner decided on 11 December 2026 on generic role templates (Owner, Manager, Cashier) that tenants clone and edit, with the cafe defaults tuned after the interview. That part is recorded in [CLAUDE.md](../CLAUDE.md), "Fixed". No recommendation exists yet for staff in several outlets. The same question is open for the API and the web back office, where the recommendation is the short generic list if the interview comes after the roles work. The owner decides them together.
-- **Waits on it:** Role checks and supervisor override on the cashier (F9). Blind close and variance approval (F6). Discount ceilings (F17, F20). Refund approval. The role and permission snapshot synced to devices for offline checks. The staff screens (F19). Assessment: this is the most shared dependency in release 1.
-- **Read more:** [features.md](features.md)
-
 ### O6. How does the Android developer get the API contract (openapi.json)?
 
 - **Options:**
@@ -74,14 +63,13 @@ The letter in a question ID says who decides: O the owner, D the Android develop
 - **Waits on it:** The database driver setup and the Room 3 spike (D2). FTS5 product search. The native library list for the ABI and 16 KB checks (O2).
 - **Read more:** [research/local-data-and-sync.md](research/local-data-and-sync.md), [stack.md](stack.md)
 
-### O15. Is the tax rule final, and is the PBJT rate set per outlet or once per tenant?
+### O15. Is there no cash rounding at launch, and is a service charge part of release 1?
 
 - **Options:**
-  - Confirm the rule decided by the owner on 10 December 2026: nationwide, the tenant enters its own PBJT rate, and there is no default cash rounding. The owner added the note "samar", meaning not yet confirmed.
-  - The PBJT rate set once per tenant, or per outlet.
-  - Also open: whether PBJT or the service charge is applied first. The sources conflict.
-- **Recommendation:** Assessment: the tenant enters the PBJT rate per outlet, because outlets in different regions can have different rates. No recommendation exists yet on the order of PBJT and service charge. The same question is open for the API, the web back office and the desktop cashier, and the owner decides them together.
-- **Waits on it:** Receipt totals and content (F10). The in-house rupiah formatter and the shared test vectors for money and tax rounding. The PBJT setting in the device configuration. Discounts in promotions (F17). The day-close report (F7).
+  - No cash rounding, as the owner answered on 10 December 2026 with the note "samar", meaning not yet confirmed. Or a rounding step the tenant sets.
+  - No service charge in release 1. Or a service charge, applied before or after PBJT. The sources conflict on the order.
+- **Recommendation:** Assessment: no cash rounding and no service charge in release 1, with PBJT on the amount after discounts. The API contract proposes the same (Q21, C5 and C6 in `docs/contract/questions.md` of `lumio-api`), and on 19 December 2026 the owner made its proposed answers the basis to build the API on. Where the PBJT rate is held was decided on 17 December 2026 and is in [CLAUDE.md](../CLAUDE.md), "Fixed".
+- **Waits on it:** Receipt totals and content (F10). The in-house rupiah formatter and the shared test vectors for money and tax rounding. The day-close report (F7).
 - **Read more:** [features.md](features.md), [stack.md](stack.md)
 
 ### O19. How do shared tablets stay in the cashier app, and how does the app come back after a reboot?
@@ -103,25 +91,15 @@ The letter in a question ID says who decides: O the owner, D the Android develop
 - **Waits on it:** The crash reporting layer and the R8 mapping upload. The logging facade that adds breadcrumbs.
 - **Read more:** [research/architecture-quality-and-delivery.md](research/architecture-quality-and-delivery.md), [stack.md](stack.md)
 
-### O21. Which promotions run today that must work at launch?
+### O22. What are the rules for an employee discount: which staff, how much, and how often?
 
 - **Options:**
-  - Manual discounts per line and per cart, in percent or rupiah, with a ceiling per role and supervisor override above it.
-  - Named preset discounts, set up in the back office and picked by the cashier.
-  - The full engine (automatic rules, buy X get Y, bundle price, happy hour, minimum spend, member price), which is phase 2.
-- **Recommendation:** Assessment: manual and preset discounts in release 1, the full engine in phase 2. The owner's head bar interview asks this too.
-- **Waits on it:** Promotions on the cashier (F17). The discount data on the sale line: list price, applied price, discount and approver. Presets synced to devices (F11). Discount ceilings per role (O3).
-- **Read more:** [features.md](features.md)
-
-### O22. What are the rules for an employee discount: which staff, how much, how often, and who approves?
-
-- **Options:**
-  - A preset discount for staff, with the staff member picked from the staff list and the usual permission or supervisor PIN.
+  - A preset discount for staff, with the staff member picked from the staff list and the usual role permission.
   - Caps per person per day or month.
   - A staff price level.
   - Payroll deduction.
 - **Recommendation:** Assessment: a preset discount in release 1, with a free staff meal logged as waste with the staff-meal reason, and caps, a staff price level and payroll deduction later.
-- **Waits on it:** The employee discount (F20), built on preset discounts (F17) and the staff list (F19). Approvals (O3).
+- **Waits on it:** The employee discount (F20), built on preset discounts (F17) and the staff list (F19).
 - **Read more:** [features.md](features.md)
 
 ### O23. Is drink size a modifier or a separate variant item?

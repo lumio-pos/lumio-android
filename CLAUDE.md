@@ -16,7 +16,7 @@ Decided by the owner on 10 December 2026, unless a line says otherwise.
 - Tenant model: tenant, optional legal entity, outlet, device. No brand level.
 - Payments are manual tenders only: cash, plus configurable non-cash tenders (EDC card, EDC QRIS, static QRIS, bank transfer) that the cashier confirms, with an optional reference number. No payment gateway at launch. Dynamic QRIS and ECR-linked EDC are phase 2.
 - F&B stock: deduct at payment, allow and flag negative stock, moving-average cost, recipes versioned from the first release.
-- Tax: the tenant enters its own PBJT rate and there is no default cash rounding. The owner marked this answer as not yet confirmed. See O15 in [docs/open-questions.md](docs/open-questions.md).
+- Tax: the tenant enters its own PBJT rate and there is no default cash rounding. The owner marked the rounding answer as not yet confirmed. See O15 in [docs/open-questions.md](docs/open-questions.md).
 - No prices or purchase links in the apps. Billing is web-only.
 - UI: Jetpack Compose, minimalist, shows product photos. No WebView. Decided on 11 December 2026.
 - Design system: the Lumio Design System, built in this repository from its [Figma library](https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System). Decided on 18 December 2026. The apps are light mode only, decided by the design owner on 19 December 2026.
@@ -35,6 +35,14 @@ Decided by the owner on 11 December 2026:
 - Retail is simple: single items, one unit and one barcode per item, no customer debt (kasbon). No variants, several units or price levels in release 1.
 - Roles: generic templates (Owner, Manager, Cashier) that a tenant clones and edits. The cafe defaults are tuned after the head bar interview.
 - The payment gateway and digital receipts are switched on for a tenant by Lumio customer service on request. A tenant cannot switch them on alone.
+
+Decided by the owner on 17 and 18 December 2026, for every Lumio client:
+
+- No action needs a supervisor approval. An action the staff member's role lacks is refused.
+- A staff member can work in several outlets.
+- PBJT: the rate is set per tenant, and an outlet can override it. One switch per tenant says whether item prices include PBJT or PBJT is added on top. Each item has a PBJT flag, on by default.
+- Discounts have no ceiling. A manager creates the discounts and a cashier picks from them. A manual discount is a permission in the role, and the Cashier template does not have it. These discounts are the promotions of release 1. Automatic promotions wait for a later phase.
+- A refund is made in the web back office, or in the cashier app while it is online, by a staff member whose role has the refund permission.
 
 ## Docs
 
