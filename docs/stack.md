@@ -1,6 +1,6 @@
 # Android stack, checked on 11 December 2026
 
-This file records the stack of the two Android apps: the cashier app for tablets and all-in-one point-of-sale devices, and the read-only owner app for phones. The owner decided on 11 December 2026 that both apps are written in Kotlin with Jetpack Compose, and that the UI re-creates the Neutral theme of the Astryx design system in Compose instead of running the React components in a WebView. The versions below were looked up on 11 December 2026. Items marked "not verified", "not checked" or "not shown" were not confirmed. The gaps are listed under [Not established](#not-established).
+This file records the stack of the two Android apps: the cashier app for tablets and all-in-one point-of-sale devices, and the read-only owner app for phones. The owner decided on 11 December 2026 that both apps are written in Kotlin with Jetpack Compose, with no WebView. The owner decided on 18 December 2026 that the UI follows the Lumio Design System. The versions below were looked up on 11 December 2026. Items marked "not verified", "not checked" or "not shown" were not confirmed. The gaps are listed under [Not established](#not-established).
 
 The stack of the API was fixed by the owner on 10 December 2026. A few backend choices, such as the live dashboard transport, are still working defaults that the owner has not confirmed. The API is written in Rust. This file names axum (its web framework), Caddy (the server in front of it, which renews its certificates) and utoipa (the library that generates its OpenAPI document). SSE means server-sent events, the one-way live stream the API offers to the owner app. What the apps need from the API is listed after the layer notes. The questions that hold back a pick are in [open-questions.md](open-questions.md), and the status lines name them by ID.
 
@@ -10,7 +10,7 @@ A sentence marked "assessment" is a judgement, not a sourced fact. Nothing here 
 
 Every layer has a status. When the parts of a layer differ, the Status bullet names the status of each part.
 
-- **Fixed.** Set by a decision of the owner or forced by the platform.
+- **Fixed.** Set by a decision of the owner or the design owner, or forced by the platform.
 - **Default.** The recommended pick. The Android developer may change it and states the reason in the pull request.
 - **Open.** Waits on a question in [open-questions.md](open-questions.md). The pick shown is the recommendation until that question is answered. Do not build feature code on an Open layer before then (see [CONTRIBUTING.md](../CONTRIBUTING.md#docs)), and ask the person who decides it.
 
@@ -20,8 +20,8 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 |---|---|---|---|---|
 | 1 | Language and build toolchain | Kotlin on AGP 9 built-in Kotlin, JDK 25, KSP, R8 | Kotlin 2.5.0 (2026-12-02), AGP 9.4.1 (9.5.3 is current), Gradle 9.9.4, KSP 2.3.15 (2026-12-03), JDK 25 | Fixed, exact versions and JDK Default (chosen), KSP and catalogue Default (D1) |
 | 2 | SDK levels and device floor | compileSdk 37.1, targetSdk 37, 16 KB check, minSdk 28 until O2, 3 GB, arm64-v8a | API levels 28 / 37.1 / 37 (platform levels, not library versions) | Open (O2), parts Fixed and Default |
-| 3 | UI toolkit | Jetpack Compose through the BOM, wrapped Material 3 | Compose BOM 2026.12.00 (ui, foundation, runtime, animation 1.13.1, material3 1.5.0) | Fixed, parts Default (D4) |
-| 4 | Design system implementation | Astryx Neutral re-created in a core-designsystem module | Astryx Neutral values read from main (0.7.23 unreleased), not yet verified against the 0.7.22 tag (latest release, 2026-12-09), Material 3 1.5.0, Roborazzi 1.81.0 | Fixed, parts Default (D1, D4) and Open (T1, T2, O18, T4, O17) |
+| 3 | UI toolkit | Jetpack Compose through the BOM, wrapped Material 3 | Compose BOM 2026.12.00 (ui, foundation, runtime, animation 1.13.1, material3 1.5.0) | Fixed, component base Open (D4) |
+| 4 | Design system implementation | Lumio Design System: tokens generated from Figma, Plus Jakarta Sans, Phosphor icons | Lumio Design System 0.1 (2026-12-19), Material 3 1.5.0, Roborazzi 1.81.0 | Fixed, component base Open (D4), theme internals Default (D1) |
 | 5 | Navigation and adaptive layout | Navigation 3, window size classes, no orientation lock | navigation3 1.2.2 (2026-11-18), material3-adaptive 1.3.0, androidx.window 1.5.1 | Default (D1) |
 | 6 | App architecture and state | Layered, local database as source of truth, five coarse modules | Lifecycle 2.11.1 (2026-11-18), kotlinx-coroutines 1.11.0 (2026-05-07 or 2026-05-08) | Fixed for the database as source of truth, rest Default (D1) |
 | 7 | Sync contract (independent of the sync engine choice) | Client ids, per-device sequence, ack before delete, server quarantine | not a versioned component | Default |
@@ -35,7 +35,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 | 15 | Token storage and device key | Android Keystore signing key and wrapping key | platform API (no library), optional Tink 1.24.0 | Default |
 | 16 | Staff PIN and the 7-day offline lock | Device checks server-made PIN verifiers, lock on powered-on time | platform APIs (PBKDF2WithHmacSHA256 since API 26, elapsedRealtime) | Open (O4, O13), 7-day limit Fixed |
 | 17 | Kiosk and shift operation | Screen pinning, lock task only on managed devices | platform APIs | Open (O19) |
-| 18 | Localisation, money and time | Indonesian strings, Long rupiah, outlet time zone | kotlinx-datetime 0.8.0 (Maven 2026-05-07) | Open (O16), tax rule Fixed pending O15 |
+| 18 | Localisation, money and time | Indonesian strings, Long rupiah, outlet time zone | kotlinx-datetime 0.8.0 (Maven 2026-05-07) | UI language Fixed, tax rule Fixed pending O15, rest Default |
 | 19 | Images and product photos | Coil 3 with sized caches and offline thumbnails in app storage | Coil 3.7.0 (2026-12-08) | Default (D1) |
 | 20 | Receipt printing | One Printer interface, Sunmi and ESC/POS drivers, iMin if O2 adds it | com.sunmi:printerx 1.0.20 (2026-06-24), com.sunmi:printerlibrary 1.0.24 (2025-05-06), com.github.iminsoftware:IminPrinterLibrary V2.0.0.18 and V1.0.0.15 (dates not shown) | Default, vendor drivers Open (O2) |
 | 21 | Barcode scanning | Keyboard wedge, vendor broadcasts, then CameraX with ML Kit | CameraX 1.7.0 (2026-11-18), ML Kit barcode-scanning 17.3.0 (Maven 2024-08-07) | Default, vendor broadcasts Open (O2) |
@@ -44,7 +44,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 | 24 | Continuous integration | GitHub Actions if T3 chooses CI, R8 release build with 16 KB check | gradle/actions setup-gradle v6.4.1 (28 Oct, year not shown), android-emulator-runner v2.38.0 (alternative) | Open (T3, O8), parts Fixed and Default |
 | 25 | Crash reporting and logging | Sentry Android 8.x, small logging facade | Sentry Android 8.68.0 (2026-12-10) | Open (O20) |
 | 26 | Distribution and updates | Play for the owner app, Play plus one fallback for the cashier | Play in-app updates com.google.android.play:app-update 2.1.0 (Maven 2023-05-22) | Open (O8), parts Fixed |
-| 27 | Code shared with the Windows and Linux cashier | Contracts and test vectors only | not a versioned component | Open (O5, O17) |
+| 27 | Code shared with the Windows and Linux cashier | Contracts and test vectors only | not a versioned component | Open (O5) |
 | 28 | Push alerts for the owner app | Firebase Cloud Messaging, owner app only | not checked | Default |
 | 29 | Owner sign-in | Email and password, Sign in with Google through Credential Manager | androidx.credentials 1.6.0 (2026-04-08), googleid 1.2.1 (Google Maven 2026-09-16) | Default |
 
@@ -74,7 +74,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 3. UI toolkit
 
-- **Status.** Fixed. The owner decided on Jetpack Compose on 11 December 2026. Material 3 as the wrapped component base is Default (D4). The accessibility baseline is Default.
+- **Status.** Fixed. The owner decided on Jetpack Compose on 11 December 2026. Material 3 as the wrapped component base is Open (D4 in [open-questions.md](open-questions.md)). The accessibility baseline is Default.
 - **Pick.** Jetpack Compose through the BOM, Material 3 as the wrapped component base, edge-to-edge from day one, BackHandler or PredictiveBackHandler for back, strong skipping at its default, the lazy-layout rules (stable keys, contentType, cache window). Accessibility baseline (assessment): 48 dp touch targets, semantics on custom components, layouts checked at large font scale.
 - **Version.** Compose BOM 2026.12.00 (ui, foundation, runtime, animation 1.13.1, material3 1.5.0)
 - **Maturity.** stable
@@ -85,14 +85,14 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 4. Design system implementation
 
-- **Status.** Fixed for re-creating the Astryx Neutral theme in Compose, decided by the owner on 11 December 2026. Default (D1) for the theme internals. Default (D4) for the wrapped Material 3 base. Open for the type scale (T1), the icon set (T2), dark mode (O18), the Astryx re-sync cadence (T4) and whether the web back office and the desktop cashier share the token table (O17), all in [open-questions.md](open-questions.md). The plan is in [design-system.md](design-system.md).
-- **Pick.** A core-designsystem module: Kotlin tokens from Astryx Neutral pinned to a recorded tag, an @Immutable theme object via staticCompositionLocalOf, every ColorScheme role, Typography style and Shapes slot set, wrapped Material 3 components with explicit shape, colours and text style, a few custom components, Figtree bundled in res/font, Lucide icons as vector drawables, a contrast table asserted in a unit test, and a Roborazzi gallery (light, large font scale and photo states, with dark variants only if O18 chooses dark mode).
-- **Version.** Astryx Neutral values read from main (0.7.23 unreleased), not yet verified against the 0.7.22 tag (latest release, 2026-12-09), Material 3 1.5.0, Roborazzi 1.81.0
-- **Maturity.** Astryx is Beta and pre-1.0. The Compose theme pattern is documented and stable.
-- **Why.** Astryx ships no Android code and Meta's native package is not production-supported, so the Neutral look must be re-created. Hand-written versus generated tokens is decided after a real token count. The count is well over 100 values already (assessment).
-- **Risk.** Manual upkeep: Astryx shipped 0.7.18 to 0.7.22 in five days, 0.8.0 already announces a break, and Meta's draft Android rules (PR #14615) may change sizes and type roles. Unmapped colour roles, default shapes and tonal elevation leak Material looks unless wrapped (assessment). shadowElevation probably cannot reproduce the two-layer shadows exactly (assessment). Other Compose shadow APIs were not checked. Component overrides and the components page were not read, so building components before reading them risks rework.
-- **Alternative.** Fully custom foundation-only components. Style Dictionary 5.8.0 only if the web back office shares a token file.
-- **Sources.** <https://github.com/meta/astryx>, <https://raw.githubusercontent.com/meta/astryx/main/packages/native/README.md>, <https://github.com/meta/astryx/pull/14615>, <https://raw.githubusercontent.com/meta/astryx/main/packages/themes/neutral/src/neutralTheme.ts>, <https://api.github.com/repos/meta/astryx/releases?per_page=5>, <https://developer.android.com/develop/ui/compose/designsystems/custom>, <https://developer.android.com/develop/ui/compose/designsystems/anatomy>, <https://repo1.maven.org/maven2/io/github/takahirom/roborazzi/roborazzi/maven-metadata.xml>, decided by the owner on 11 December 2026
+- **Status.** Fixed for the Lumio Design System, decided by the owner on 18 December 2026. Fixed for the type scale, the icon set and light mode only, decided by the design owner on 19 December 2026. Default (D1) for the theme internals. Open (D4 in [open-questions.md](open-questions.md)) for the wrapped Material 3 base. Where the design system lives is in [design-system.md](design-system.md).
+- **Pick.** The Lumio tokens as `LumioTokens.kt`, generated from the Figma variables and never edited by hand (LUM-81). The eight Lumio text styles as the type scale, in Plus Jakarta Sans bundled in res/font. Phosphor icons (MIT) as vector drawables, Regular style, with Fill for the active navigation destination. A core-designsystem module with an @Immutable theme object via staticCompositionLocalOf, every ColorScheme role, Typography style and Shapes slot set from the Lumio tokens, wrapped Material 3 components with explicit shape, colours and text style, a few custom components, a contrast table asserted in a unit test, and a Roborazzi gallery (light, large font scale and photo states).
+- **Version.** Lumio Design System 0.1 (2026-12-19), Material 3 1.5.0, Roborazzi 1.81.0. The Phosphor version was not checked.
+- **Maturity.** The Lumio Design System is version 0.1 and work in progress. The Compose theme pattern is documented and stable.
+- **Why.** Every Lumio app has one visual style. Generated tokens keep the names and values in the code the same as in Figma. Bundled fonts work offline and on devices without Google Play services.
+- **Risk.** The "No outside libraries" rule of the design system may exclude wrapped Material 3 (D4). The components have not been tested on a real app screen, so sizes and variants may still change. The token names are provisional until the developers agree on them (LUM-81). Unmapped colour roles, default shapes and tonal elevation leak Material looks unless wrapped (assessment). shadowElevation probably cannot reproduce the two-layer shadows exactly (assessment). Other Compose shadow APIs were not checked.
+- **Alternative.** Fully custom foundation-only components (D4).
+- **Sources.** <https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System>, <https://kerkom.youtrack.cloud/articles/LUM-A-31>, <https://developer.android.com/develop/ui/compose/designsystems/custom>, <https://developer.android.com/develop/ui/compose/designsystems/anatomy>, <https://repo1.maven.org/maven2/io/github/takahirom/roborazzi/roborazzi/maven-metadata.xml>, decided by the owner on 18 December 2026 and by the design owner on 19 December 2026
 
 ### 5. Navigation and adaptive layout
 
@@ -239,8 +239,8 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 18. Localisation, money and time
 
-- **Status.** Open (O16) for the UI languages at launch. Fixed as decided by the owner on 10 December 2026, pending confirmation (O15), for the tax and rounding rule: the tenant enters its own PBJT rate and there is no default cash rounding. The owner marked that answer as not yet confirmed. Whether the PBJT rate is set per tenant or per outlet is also part of O15. Default for the rest.
-- **Pick.** The pick is an assessment, apart from the PBJT rule. Indonesian UI strings as the default resource set. Amounts as Long whole rupiah in core-model. One in-house formatter for screen and receipt covered by the shared test vectors. PBJT rate and rounding from the tenant or outlet setting (O15), as decided by the owner on 10 December 2026. Business day and receipt time in the outlet time zone from device configuration, not the device time zone. Date arithmetic with kotlinx-datetime or java.time.
+- **Status.** Fixed for the UI language: Indonesian, decided by the design owner on 19 December 2026. Fixed as decided by the owner on 10 December 2026, pending confirmation (O15), for the tax and rounding rule: the tenant enters its own PBJT rate and there is no default cash rounding. The owner marked that answer as not yet confirmed. Whether the PBJT rate is set per tenant or per outlet is also part of O15. Default for the rest.
+- **Pick.** The pick is an assessment, apart from the PBJT rule and the UI language. Indonesian UI strings as the default resource set. Amounts as Long whole rupiah in core-model. One in-house formatter for screen and receipt covered by the shared test vectors. PBJT rate and rounding from the tenant or outlet setting (O15), as decided by the owner on 10 December 2026. Business day and receipt time in the outlet time zone from device configuration, not the device time zone. Date arithmetic with kotlinx-datetime or java.time.
 - **Version.** kotlinx-datetime 0.8.0 (Maven 2026-05-07)
 - **Maturity.** stable but pre-1.0 (0.x)
 - **Why.** Shops span WIB, WITA and WIT, and the tenant enters its own PBJT rate with no default cash rounding. A fixed formatter avoids differences in platform id-ID locale output across Android 10 to 17 (not checked, assessment).
@@ -338,8 +338,8 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 27. Code shared with the Windows and Linux cashier
 
-- **Status.** Open. It waits on O5, what the Android apps share with the Windows and Linux cashier, and on O17, whether the web back office and the desktop cashier also follow Astryx Neutral. Both are in [open-questions.md](open-questions.md).
-- **Pick.** Contract-only sharing: the utoipa OpenAPI document and shared JSON test vectors (money and tax rounding, receipt bytes, sync ordering) that both clients must pass. No shared runtime code. A shared design-token table and icon set only if the owner decides the web back office and desktop also follow Astryx Neutral. Keep core-model and core-data free of Android-only APIs so a Kotlin Multiplatform move stays possible (assessment).
+- **Status.** Open. It waits on O5 in [open-questions.md](open-questions.md), what the Android apps share with the Windows and Linux cashier.
+- **Pick.** Contract-only sharing: the utoipa OpenAPI document and shared JSON test vectors (money and tax rounding, receipt bytes, sync ordering) that both clients must pass. No shared runtime code. The look is shared through the Lumio Design System, not through code: the token files are generated from the same Figma variables. Keep core-model and core-data free of Android-only APIs so a Kotlin Multiplatform move stays possible (assessment).
 - **Version.** not a versioned component
 - **Maturity.** not a versioned component
 - **Why.** The desktop UI stack is not decided and the existing desktop is Tauri and React, which cannot reuse Kotlin. The owner decision of 11 December 2026 covers only the Android apps. A Rust core via UniFFI adds a Rust and NDK chain and a 0.x generator with breaking changes in 0.32 and 0.33, and Gobley has not released since October 2025.
@@ -462,9 +462,9 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 22. **Self-update prompts on Android 10 devices.**
     - Why. Silent update depends on Android version and target API, and Play Protect may prompt.
     - How. Push an update through PackageInstaller on each Android version in the fleet.
-23. **Visual match between the Compose theme and Astryx Neutral on the web.**
+23. **Visual match between the Compose components and the Lumio Design System.**
     - Why. Material roles, shapes and shadows can drift.
-    - How. Compare Roborazzi screenshots side by side with the same screens rendered in Astryx on the web.
+    - How. Compare Roborazzi screenshots side by side with the same components in the Figma library.
 24. **Offline thumbnails under low storage.**
     - Why. Thumbnails needed offline must stay on the till while it is offline, also when storage runs low (assessment).
     - How. Prefetch the catalogue, go offline, fill the device storage until the system reports low storage, and check that the grid still shows every thumbnail.
@@ -478,14 +478,10 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 - ktlint's current version: 1.8.0 or 2.0.0.
 - The OpenAPI Generator 8.x line, mentioned once and not verified.
 - Which OpenAPI version utoipa 6.0.0 declares, and whether any Kotlin generator handles the real spec.
-- Whether Meta will publish an Android Astryx package, and when. Whether drafts #14615 and #14685 merge as written.
-- The Astryx component catalogue, the Neutral component overrides (button, badge, card, switch, progress bar), the chromatic ramps, the lg breakpoint value, the registered Lucide icons and the Figtree files shipped, including whether they carry tabular figures.
-- Whether the Neutral values on main match the 0.7.22 tag, and the real token count.
-- Which radius Astryx dialogs and sheets use, and which M3 component defaults (shape, colour role, type role) each wrapped component reads.
+- Which M3 component defaults (shape, colour role, type role) each wrapped component reads.
 - Stability and exact names of M3 AlertDialog, ModalBottomSheet, tab rows and SnackbarHost in material3 1.5.0 (only SearchBar was confirmed stable).
-- Whether Compose drawing or shadow APIs other than shadowElevation can reproduce the two-layer Neutral shadows.
-- The Astryx Figma library's publisher, version and licence (HTTP 403).
-- Whether Figtree is available through the Google Fonts downloadable provider, and the Material Symbols licence.
+- Whether Compose drawing or shadow APIs other than shadowElevation can reproduce the two-layer shadows of the Lumio elevation tokens.
+- The current Phosphor version.
 - Real RAM and ABI of the Sunmi handheld that will be tested (vendor page says 2 GB, sellers say 3 GB).
 - GMS, FBE, TEE or StrongBox, attestation root, isLowRamDevice and certified-device status of the Sunmi, iMin and Advan floor devices.
 - Coil's default memory and disk cache sizes.
