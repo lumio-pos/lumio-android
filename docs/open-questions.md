@@ -28,7 +28,7 @@ The letter in a question ID says who decides: O the owner, D the Android develop
   - Fetch GET /openapi.json from a running API, local or on a test server.
   - The owner sends each new version of the file.
 - **Recommendation:** Assessment: read access now, with a copy committed here and refreshed by a script, because it always shows the current develop contract while the API is built, and the release attachment from the first API release, so each app version can name the contract version it targets. Today the Android developer is a collaborator on this repository only. The same question is open for the API, the web back office and the desktop cashier, and the owner decides them together. It is O8 in the API repository.
-- **Waits on it:** The API client generator spike (D3). Every request and response model and the thin Ktor client around them.
+- **Waits on it:** The API client generator spike (D3). The sign-in call in `core-network` was written from the released file, <https://api.lumiopos.com/openapi.json>.
 - **Read more:** [research/network-and-auth.md](research/network-and-auth.md), [stack.md](stack.md)
 
 ### O8. How do builds reach devices, what does a GitHub Release carry, and which signing key is used?
@@ -228,7 +228,7 @@ The letter in a question ID says who decides: O the owner, D the Android develop
 
 ### D1. Which developer defaults does the Android developer keep?
 
-- **Options:** Each of these can change: Navigation 3. Coil. Theme internals. JUnit 4, MockK and Turbine. Hilt, versus Koin 4.2.2 or manual DI. Ktor, versus Retrofit 3.0.0. ktfmt and no detekt.
+- **Options:** Each of these can change: Navigation 3. Coil. Theme internals. JUnit 4, MockK and Turbine. Hilt, versus Koin 4.2.2 or manual DI. ktfmt and no detekt.
 - **Recommendation:** Assessment: keep the defaults unless the Android developer has a reason to change them. They are working preferences, not constraints. The owner decided Kotlin and Compose on 11 December 2026. The owner decided an offline-first cashier on a local database, and no prices or links in the apps, on 10 December 2026. Google Play forces the 16 KB check, because it blocks updates with misaligned native libraries from 1 February 2027. Assessment: the device fleet adds two more constraints, no GMS-only dependency on the till and R8-tested builds. Many all-in-one point-of-sale devices ship without Play. R8 can strip reflection used by printer SDKs.
 - **Waits on it:** The first code that uses one of these libraries. No page states that KSP 2.3.15 works with Kotlin 2.5.0, so the first build tests the pair.
 - **Read more:** [stack.md](stack.md), [research/architecture-quality-and-delivery.md](research/architecture-quality-and-delivery.md), [research/toolchain-and-ui.md](research/toolchain-and-ui.md)
@@ -250,7 +250,7 @@ The letter in a question ID says who decides: O the owner, D the Android develop
   - OpenAPI Generator 7.28.0 kotlin.
   - Hand-written DTOs.
 - **Recommendation:** Assessment: run both generators on the real utoipa spec and keep whichever produces correct models. Neither has been tested on the spec, and their 3.1 and polymorphism support is weak or unstated. Which OpenAPI version utoipa 6.0.0 declares is not settled.
-- **Waits on it:** Every request and response model and the thin Ktor client around them. The spike needs the real spec first (O6).
+- **Waits on it:** The models after sign-in. The few models of sign-in are written by hand in `core-network` ([LUM-147](https://kerkom.youtrack.cloud/issue/LUM-147)). The spike needs the real spec first (O6).
 - **Read more:** [research/network-and-auth.md](research/network-and-auth.md), [stack.md](stack.md)
 
 ### D4. Is the design system built on wrapped Material 3 components or on foundation-only custom components?

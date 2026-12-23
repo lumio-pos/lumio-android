@@ -4,18 +4,6 @@ plugins {
 
 android {
     namespace = "com.app.lumio.designsystem"
-    compileSdk {
-        version = release(37) { minorApiLevel = 1 }
-    }
-
-    defaultConfig {
-        minSdk = 28
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_25
-        targetCompatibility = JavaVersion.VERSION_25
-    }
 }
 
 dependencies {

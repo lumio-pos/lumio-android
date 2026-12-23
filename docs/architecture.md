@@ -18,7 +18,7 @@ Both apps live in this one Gradle project.
 
 The package of a module is `com.app.lumio` plus the module name without `app-` or `core-`, for example `com.app.lumio.designsystem`.
 
-Code goes into a `core-*` module only when both apps use it. The database, the outbox and the sync worker stay in `app-cashier`, because the owner app is read-only and needs none of them. Each app stores its own tokens and gives them to `core-network` through an interface, because the cashier keeps them in its database ([stack.md](stack.md), layer 15).
+Code goes into a `core-*` module only when both apps use it. `core-network` also holds the API calls that only one app makes, so that every call shares one client and one way to report errors. The database, the outbox and the sync worker stay in `app-cashier`, because the owner app is read-only and needs none of them. Each app stores its own tokens and gives them to `core-network` through an interface, because the cashier keeps them in its database ([stack.md](stack.md), layer 15).
 
 ## Folders
 
