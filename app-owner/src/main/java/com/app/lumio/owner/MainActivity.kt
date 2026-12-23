@@ -1,4 +1,4 @@
-package com.app.lumio
+package com.app.lumio.owner
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity

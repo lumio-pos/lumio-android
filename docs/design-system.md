@@ -22,12 +22,12 @@ The design owner runs the design system. Light mode and the UI language are reco
 
 ## Tokens
 
-- The tokens are in [`LumioTokens.kt`](../app/src/main/java/com/app/lumio/ui/theme/LumioTokens.kt), generated from the Figma variables.
+- The tokens are in [`LumioTokens.kt`](../core-designsystem/src/main/java/com/app/lumio/designsystem/LumioTokens.kt), generated from the Figma variables.
 - Never edit the file by hand. A change comes from the design owner as a new file.
-- [LUM-131](https://kerkom.youtrack.cloud/issue/LUM-131) changed the current file by hand, because the generator is in no Lumio repository. Until the generator has the same changes, the next file it generates undoes them.
+- [LUM-131](https://kerkom.youtrack.cloud/issue/LUM-131) and [LUM-146](https://kerkom.youtrack.cloud/issue/LUM-146) changed the current file by hand, because the generator is in no Lumio repository. LUM-146 changed the package to `com.app.lumio.designsystem` and removed the import of `R`. Until the generator has the same changes, the next file it generates undoes those of LUM-131 and does not compile.
 - Product code uses the semantic names (`LumioColors`).
 - The names match Figma Dev Mode. The Android developer agreed on them on 23 December 2026 ([LUM-81](https://kerkom.youtrack.cloud/issue/LUM-81)).
-- The font files are in `app/src/main/res/font`. Their license is [PlusJakartaSans-OFL.txt](../licenses/PlusJakartaSans-OFL.txt).
+- The font files are in `core-designsystem/src/main/res/font`. Their license is [PlusJakartaSans-OFL.txt](../licenses/PlusJakartaSans-OFL.txt).
 
 ## Components
 
