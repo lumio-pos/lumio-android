@@ -40,8 +40,8 @@ The letter in a question ID says who decides: O the owner, D the Android develop
   - Vendor stores (Sunmi, iMin).
   - A self-hosted APK with self-update.
   - A mix of these.
-- **Recommendation:** Assessment: Google Play for the owner app, Google Play plus one fallback channel for the cashier, vendor stores only when a customer's devices need them, and one signing key per app for all channels, chosen before the first release. Android developer verification now covers Indonesia. GMS presence differs by model, and many all-in-one point-of-sale devices ship without Play. Assessment: each extra channel is release work for one developer, a private GitHub repository cannot serve APKs to shop devices without credentials, and a Google-generated Play App Signing key would stop a device moving between Play and other channels.
-- **Waits on it:** The version code scheme and the files a GitHub Release carries. Build flavours per channel, with PackageInstaller self-update code only in non-Play builds after checking Play policy. A download host for APKs if self-update is used. Registration of the organisation, both package names and the signing key for Android developer verification before any pilot. The signing step in CI (T3).
+- **Recommendation:** Assessment: Google Play for the owner app, Google Play plus one fallback channel for the cashier, vendor stores only when a customer's devices need them, and one signing key per app for all channels, chosen before the first release. Android developer verification now covers Indonesia. GMS presence differs by model, and many all-in-one point-of-sale devices ship without Play. Assessment: each extra channel is release work for one developer, a private GitHub repository cannot serve APKs to shop devices without credentials, and a Google-generated Play App Signing key would stop a device moving between Play and other channels. Also to decide: whether CI builds and signs the release files of a tag on main, with the signing key in the CI secrets, or they are built and signed by hand.
+- **Waits on it:** The version code scheme and the files a GitHub Release carries. Build flavours per channel, with PackageInstaller self-update code only in non-Play builds after checking Play policy. A download host for APKs if self-update is used. Registration of the organisation, both package names and the signing key for Android developer verification before any pilot. The signing step in CI, if CI signs.
 - **Read more:** [research/architecture-quality-and-delivery.md](research/architecture-quality-and-delivery.md), [stack.md](stack.md)
 
 ### O13. How does the 7-day offline lock treat time across a reboot?
@@ -263,16 +263,6 @@ The letter in a question ID says who decides: O the owner, D the Android develop
 - **Read more:** [design-system.md](design-system.md), [stack.md](stack.md)
 
 ## The team decides
-
-### T3. Does this repository get CI once the Gradle project exists?
-
-- **Options:**
-  - None. The checks run locally before `/open-pr`.
-  - A GitHub Actions workflow that runs the checks and is required on develop.
-  - Jenkins.
-- **Recommendation:** Assessment: GitHub Actions. Without CI the develop ruleset can require no status check, and the gates rest on the Android developer alone. Two scopes remain open for publishing. In the first, CI runs only the checks and has no publishing step. In the second, tagged builds on main also attach signed artefacts to a GitHub Release, with the signing key in CI secrets. [stack.md](stack.md) leaves which files a release carries and where the signing key is kept to O8.
-- **Waits on it:** Required status checks on develop. The jobs listed in [stack.md](stack.md): spotlessCheck, lintRelease, unit, Robolectric, Room migration and Roborazzi checks, and an R8 release build with a 16 KB alignment check. Signed release builds (O8).
-- **Read more:** [stack.md](stack.md), [research/architecture-quality-and-delivery.md](research/architecture-quality-and-delivery.md)
 
 ### T5. What does a contributor without Claude Code do for the `/simplify` and `/code-review high` gates?
 
