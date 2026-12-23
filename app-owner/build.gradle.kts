@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.hilt)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -31,7 +33,15 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.hilt.android)
     implementation(libs.kotlinx.serialization.json)
+
+    ksp(libs.hilt.compiler)
+    constraints {
+        ksp(libs.kotlin.metadata.jvm) {
+            because("Hilt 2.61 brings the version for Kotlin 2.4: https://github.com/google/dagger/issues/5415")
+        }
+    }
 
     androidTestImplementation(libs.androidx.test.runner)
 }

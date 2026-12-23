@@ -14,7 +14,7 @@ Both apps live in this one Gradle project.
 | `app-owner` | The owner app |
 | `core-designsystem` | Design tokens, fonts, icons and shared components |
 | `core-model` | Pure Kotlin: money, business date, tender type |
-| `core-network` | The Ktor client, the models from `openapi.json` and the token refresh |
+| `core-network` | The Ktor client, the models from `openapi.json`, and the session with its token refresh |
 
 The package of a module is `com.app.lumio` plus the module name without `app-` or `core-`, for example `com.app.lumio.designsystem`.
 
