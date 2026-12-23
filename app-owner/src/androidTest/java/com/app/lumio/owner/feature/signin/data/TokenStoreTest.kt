@@ -30,7 +30,7 @@ class TokenStoreTest {
 
     @Test
     fun aNewInstanceReadsTheStoredTokens() = runBlocking {
-        assertTrue(store.save(TOKENS))
+        store.save(TOKENS)
 
         val read = TokenStore(context).read()!!
 
@@ -103,10 +103,12 @@ class TokenStoreTest {
     }
 
     @Test
-    fun aFailedSaveIsReported() = runBlocking {
+    fun aFailedSaveLeavesNothing() = runBlocking {
+        store.save(TOKENS)
         context.noBackupFilesDir.setWritable(false)
 
-        assertFalse(store.save(TOKENS))
+        store.save(TOKENS)
+
         assertNull(store.read())
     }
 

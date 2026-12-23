@@ -32,16 +32,16 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LumioApiTest {
     @Test
-    fun `sign-in sends the credentials and returns the tokens`() = runBlocking {
+    fun `sign-in sends the credentials and stores the tokens`() = runBlocking {
         val engine = answer(HttpStatusCode.OK, TOKENS)
+        val storage = FakeStorage()
 
-        val result = LumioApi(engine).createAppSession("siti@warungsiti.example", "kopi-tubruk-pagi")
+        val result = LumioApi(engine, storage).createAppSession("siti@warungsiti.example", "kopi-tubruk-pagi")
 
         val request = engine.requestHistory.single()
         assertEquals(HttpMethod.Post, request.method)
@@ -51,18 +51,12 @@ class LumioApiTest {
             Json.parseToJsonElement("""{"email":"siti@warungsiti.example","password":"kopi-tubruk-pagi"}"""),
             Json.parseToJsonElement(request.body.toByteArray().decodeToString()),
         )
-        val tokens = (result as ApiResult.Success).value
+        assertEquals(ApiResult.Success(Unit), result)
+        val tokens = storage.tokens!!
         assertEquals("access", tokens.accessToken)
         assertEquals(Instant.parse("2026-12-19T09:15:00Z"), tokens.accessExpiresAt)
         assertEquals("refresh", tokens.refreshToken)
         assertEquals(Instant.parse("2027-01-18T09:00:00Z"), tokens.refreshExpiresAt)
-    }
-
-    @Test
-    fun `printing a result does not show the tokens`() = runBlocking {
-        val result = signIn(answer(HttpStatusCode.OK, TOKENS))
-
-        assertFalse(result.toString().contains("access"))
     }
 
     @Test
@@ -112,7 +106,7 @@ class LumioApiTest {
     fun `the read timeout of OkHttp ends a silent call before the request timeout`() = runBlocking {
         val engine = OkHttp.create { config { readTimeout(200, TimeUnit.MILLISECONDS) } }
         localServer().use {
-            val api = LumioApi(engine, "http://127.0.0.1:${it.localPort}")
+            val api = LumioApi(engine, FakeStorage(), "http://127.0.0.1:${it.localPort}")
             assertEquals(ApiResult.NoAnswer, withTimeout(5.seconds) { api.createAppSession("", "") })
         }
     }
@@ -151,7 +145,7 @@ class LumioApiTest {
     @Test
     fun `a cancelled call returns nothing`() = runBlocking(Dispatchers.Default) {
         val sent = CompletableDeferred<Unit>()
-        var result: ApiResult<AppTokens>? = null
+        var result: ApiResult<Unit>? = null
         val call = launch {
             result = signIn(MockEngine {
                 sent.complete(Unit)
@@ -165,10 +159,10 @@ class LumioApiTest {
         assertEquals(null, result)
     }
 
-    private suspend fun signIn(engine: MockEngine) = LumioApi(engine).createAppSession("", "")
+    private suspend fun signIn(engine: MockEngine) = LumioApi(engine, FakeStorage()).createAppSession("", "")
 
     private fun api(port: Int, timeout: Duration = 5.seconds) =
-        LumioApi(OkHttp.create(), "http://127.0.0.1:$port", timeout)
+        LumioApi(OkHttp.create(), FakeStorage(), "http://127.0.0.1:$port", timeout)
 
     private fun answer(status: HttpStatusCode, body: String, type: String = "application/json") =
         MockEngine { respond(body, status, headersOf(HttpHeaders.ContentType, type)) }

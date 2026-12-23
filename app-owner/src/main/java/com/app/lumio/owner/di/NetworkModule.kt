@@ -1,0 +1,19 @@
+package com.app.lumio.owner.di
+
+import android.content.Context
+import com.app.lumio.network.LumioApi
+import com.app.lumio.owner.feature.signin.data.TokenStore
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object NetworkModule {
+    @Provides
+    @Singleton
+    fun lumioApi(@ApplicationContext context: Context) = LumioApi(TokenStore(context))
+}

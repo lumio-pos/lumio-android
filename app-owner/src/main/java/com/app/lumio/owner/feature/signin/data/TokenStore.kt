@@ -6,6 +6,7 @@ import android.security.keystore.KeyProperties
 import android.util.AtomicFile
 import androidx.core.util.writeBytes
 import com.app.lumio.network.AppTokens
+import com.app.lumio.network.TokenStorage
 import java.io.File
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -22,7 +23,7 @@ import kotlinx.serialization.json.Json
  *
  * The app keeps one instance, because it runs one operation at a time on the file and the key.
  */
-class TokenStore(context: Context) {
+class TokenStore(context: Context) : TokenStorage {
     // Android never copies this folder to a cloud backup or to a new device.
     private val file by lazy { AtomicFile(File(context.noBackupFilesDir, "tokens")) }
     private val keyStore by lazy { KeyStore.getInstance(KEYSTORE).apply { load(null) } }
@@ -30,26 +31,18 @@ class TokenStore(context: Context) {
     // Keystore calls and file access block, so they stay off the main thread.
     private val oneAtATime = Dispatchers.IO.limitedParallelism(1)
 
-    /**
-     * Replaces the stored tokens. Returns false when the device cannot store the new ones. Then
-     * nothing stays stored and the user signs in again after the app restarts. The old refresh token
-     * is spent, and using it again after 60 seconds ends the session.
-     */
-    suspend fun save(tokens: AppTokens): Boolean = withContext(NonCancellable + oneAtATime) {
+    override suspend fun save(tokens: AppTokens) = withContext(NonCancellable + oneAtATime) {
         val json = Json.encodeToString(AppTokens.serializer(), tokens).encodeToByteArray()
         try {
             file.writeBytes(encrypt(json))
             // AtomicFile only logs a failed rename, so what counts is what can be read back.
             check(decrypt(file.readFully()).contentEquals(json))
-            true
         } catch (_: Exception) {
             erase()
-            false
         }
     }
 
-    /** Returns null when no tokens are stored or when they cannot be read. The user is signed out then. */
-    suspend fun read(): AppTokens? = withContext(oneAtATime) {
+    override suspend fun read(): AppTokens? = withContext(oneAtATime) {
         try {
             Json.decodeFromString(AppTokens.serializer(), decrypt(file.readFully()).decodeToString())
         } catch (_: Exception) {
@@ -58,11 +51,7 @@ class TokenStore(context: Context) {
         }
     }
 
-    /**
-     * Runs to the end when the caller is cancelled, as [save] does. A [save] that comes later stores
-     * tokens again, so the caller waits for a running refresh before it signs out.
-     */
-    suspend fun clear() = withContext(NonCancellable + oneAtATime) { erase() }
+    override suspend fun clear() = withContext(NonCancellable + oneAtATime) { erase() }
 
     private fun erase() {
         file.delete()

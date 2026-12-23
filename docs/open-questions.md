@@ -228,9 +228,9 @@ The letter in a question ID says who decides: O the owner, D the Android develop
 
 ### D1. Which developer defaults does the Android developer keep?
 
-- **Options:** Each of these can change: Navigation 3. Coil. Theme internals. JUnit 4, MockK and Turbine. Hilt, versus Koin 4.2.2 or manual DI. ktfmt and no detekt.
+- **Options:** Each of these can change: Navigation 3. Coil. Theme internals. JUnit 4, MockK and Turbine. ktfmt and no detekt.
 - **Recommendation:** Assessment: keep the defaults unless the Android developer has a reason to change them. They are working preferences, not constraints. The owner decided Kotlin and Compose on 11 December 2026. The owner decided an offline-first cashier on a local database, and no prices or links in the apps, on 10 December 2026. Google Play forces the 16 KB check, because it blocks updates with misaligned native libraries from 1 February 2027. Assessment: the device fleet adds two more constraints, no GMS-only dependency on the till and R8-tested builds. Many all-in-one point-of-sale devices ship without Play. R8 can strip reflection used by printer SDKs.
-- **Waits on it:** The first code that uses one of these libraries. No page states that KSP 2.3.15 works with Kotlin 2.5.0, so the first build tests the pair.
+- **Waits on it:** The first code that uses one of these libraries.
 - **Read more:** [stack.md](stack.md), [research/architecture-quality-and-delivery.md](research/architecture-quality-and-delivery.md), [research/toolchain-and-ui.md](research/toolchain-and-ui.md)
 
 ### D2. Which database library line: Room 3, Room 2 or SQLDelight?

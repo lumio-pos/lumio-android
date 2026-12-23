@@ -18,14 +18,14 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 | # | Layer | Pick in a few words | Version checked | Status |
 |---|---|---|---|---|
-| 1 | Language and build toolchain | Kotlin on AGP 9 built-in Kotlin, JDK 25, KSP, R8 | Kotlin 2.5.0 (2026-12-02), AGP 9.4.1 (9.5.3 is current), Gradle 9.9.4, KSP 2.3.15 (2026-12-03), JDK 25 | Fixed for Kotlin. AGP 9 and the JDK 17 floor are constraints. R8, exact versions and JDK Default (chosen), KSP and catalogue Default (D1) |
+| 1 | Language and build toolchain | Kotlin on AGP 9 built-in Kotlin, JDK 25, KSP, R8 | Kotlin 2.5.0 (2026-12-02), AGP 9.4.1 (9.5.3 is current), Gradle 9.9.4, KSP 2.3.16 (2026-12-16), JDK 25 | Fixed for Kotlin. AGP 9 and the JDK 17 floor are constraints. R8, exact versions and JDK Default (chosen), KSP and catalogue Default (D1) |
 | 2 | SDK levels and device floor | compileSdk 37.1, targetSdk 37, 16 KB check, minSdk 28 until O2, 3 GB, arm64-v8a | API levels 28 / 37.1 / 37 (platform levels, not library versions) | Open (O2), compileSdk and the 16 KB check are constraints, targetSdk Default |
 | 3 | UI toolkit | Jetpack Compose through the BOM, wrapped Material 3 | Compose BOM 2026.12.00 (ui, foundation, runtime, animation 1.13.1, material3 1.5.0) | Fixed, component base Open (D4) |
 | 4 | Design system implementation | Lumio Design System: tokens generated from Figma, Plus Jakarta Sans, Phosphor icons | Lumio Design System 0.1 (2026-12-19), Plus Jakarta Sans 2.071, Material 3 1.5.0, Roborazzi 1.81.0 | Fixed, component base Open (D4), theme internals Default (D1) |
 | 5 | Navigation and adaptive layout | Navigation 3, window size classes, no orientation lock | navigation3 1.2.2 (2026-11-18), material3-adaptive 1.3.0, androidx.window 1.5.1 | Default (D1) |
 | 6 | App architecture and state | Layered, local database as source of truth, five coarse modules | Lifecycle 2.11.1 (2026-11-18), kotlinx-coroutines 1.11.0 (2026-05-07 or 2026-05-08) | The database as source of truth is a constraint of the offline-first decision. Modules and folders Default (chosen), rest Default |
 | 7 | Sync contract | Custom operation log: client ids, per-device sequence, ack before delete, server quarantine | not a versioned component | Fixed for the custom operation log, contract details Default |
-| 8 | Dependency injection | Hilt with KSP | Dagger/Hilt 2.61 (2026-12-02), androidx.hilt 1.4.0 (2026-07-01) | Default (D1) |
+| 8 | Dependency injection | Hilt with KSP | Dagger/Hilt 2.61 (2026-12-02), androidx.hilt 1.4.0 (2026-07-01) | Default (chosen) |
 | 9 | Local database | Room 3 with the bundled SQLite driver and FTS5 | Room 3.0.3 (2026-09-09), androidx.sqlite 2.7.1 (2026-09-09), Paging 3.5.3 (2026-10-12), sqlcipher-android 4.21.0 (2026-12-01) if chosen | Room line Default (D2), driver, encryption and FTS5 search Open (O14) |
 | 10 | Settings and key-value storage | Preferences DataStore for small settings | DataStore 1.3.0 (2026-10-21) | Default |
 | 11 | Background work and sync scheduling | One unique WorkManager drainer | WorkManager 2.12.0 (2026-09-23), androidx.hilt hilt-work 1.4.0 | Default |
@@ -53,11 +53,11 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 ### 1. Language and build toolchain
 
 - **Status.** Fixed for Kotlin, decided by the owner on 11 December 2026. AGP 9 with built-in Kotlin support, JDK 17 as the minimum that AGP 9.5, Kotlin 2.5 and Hilt need (this project builds with JDK 25) and the Compose compiler plugin on the Kotlin version ref are constraints, which the platform forces. Default for R8 on release builds, because only R8-built artefacts count as tested. Default, chosen by the Android developer on 11 December 2026, for the latest stable releases: JDK 25 on every machine, Java 25 source and target, and the exact Kotlin, AGP and Gradle wrapper versions. Default (D1) for KSP instead of kapt, the KSP version and one version catalogue.
-- **Pick.** Kotlin with AGP 9 built-in Kotlin support (no kotlin-android plugin), JDK 25 (the latest LTS) on every machine and in CI as the Gradle daemon JVM, Java 25 source and target, KSP (no kapt), Compose compiler plugin on the same Kotlin version ref, one gradle/libs.versions.toml, R8 on from the first release build. Versions: Kotlin 2.5.0, AGP 9.4.1, Gradle wrapper 9.9.4, KSP 2.3.15.
-- **Version.** Kotlin 2.5.0 (2026-12-02), AGP 9.4.1 (9.5.3 is current, date not shown), Gradle 9.9.4 (current), KSP 2.3.15 (2026-12-03), JDK 25 (the latest LTS. JDK 27 is the latest feature release and is not LTS)
+- **Pick.** Kotlin with AGP 9 built-in Kotlin support (no kotlin-android plugin), JDK 25 (the latest LTS) on every machine and in CI as the Gradle daemon JVM, Java 25 source and target, KSP (no kapt), Compose compiler plugin on the same Kotlin version ref, one gradle/libs.versions.toml, R8 on from the first release build. Versions: Kotlin 2.5.0, AGP 9.4.1, Gradle wrapper 9.9.4, KSP 2.3.16.
+- **Version.** Kotlin 2.5.0 (2026-12-02), AGP 9.4.1 (9.5.3 is current, date not shown), Gradle 9.9.4 (current), KSP 2.3.16 (2026-12-16), JDK 25 (the latest LTS. JDK 27 is the latest feature release and is not LTS)
 - **Maturity.** stable. Kotlin 2.5.0 was 9 days old on 11 December 2026.
 - **Why.** Compose 1.12+ requires AGP 9, Kotlin 2.5.0 deprecates the old kotlin-android integration, and JDK 17 is the floor for AGP 9.5, Kotlin 2.5 and Hilt. Room 3 and Dagger need KSP. Kotlin 2.5.0 is fully compatible with Gradle 8.14 through 9.8.1. Newer Gradle is allowed but may give deprecation warnings. The first build on Gradle 9.9.4 (assembleDebug, assembleRelease, lint and test with `--warning-mode=all`) printed one deprecation from AGP 9.4.1 (`Configuration.setVisible`, removed in Gradle 11) on 11 December 2026. AGP stays on 9.4.1 because Android Studio Rabbit 1 (2026.2.1) supports AGP up to 9.4, and AGP 9.5 needs Rabbit 2 (2026.2.2) or later. Move to the current AGP once every machine runs Rabbit 2 or later. OSV listed no advisory for any library version in that build.
-- **Risk.** No page states KSP 2.3.15 works with Kotlin 2.5.0, so test the pair in the first build. Hilt, androidx.hilt, Coil 3.7.0 (built with Kotlin 2.5.0, minimum language 2.3) and the Compose BOM all couple to this toolchain, so upgrades move as a set. R8 can strip reflection used by printer SDKs, so only R8-built artefacts count as tested.
+- **Risk.** Hilt, androidx.hilt, Coil 3.7.0 (built with Kotlin 2.5.0, minimum language 2.3) and the Compose BOM all couple to this toolchain, so upgrades move as a set. R8 can strip reflection used by printer SDKs, so only R8-built artefacts count as tested.
 - **Alternative.** Kotlin 2.4.21 if KSP or a library lags behind 2.5.0
 - **Sources.** <https://kotlinlang.org/docs/whatsnew25.html>, <https://api.adoptium.net/v3/info/available_releases>, <https://developer.android.com/studio/releases>, <https://osv.dev>, <https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/maven-metadata.xml>, <https://developer.android.com/build/releases/gradle-plugin>, <https://developer.android.com/build/releases/about-agp>, <https://services.gradle.org/versions/current>, <https://api.github.com/repos/google/ksp/releases?per_page=5>, <https://docs.gradle.org/current/userguide/version_catalogs.html>, <https://developer.android.com/develop/ui/compose/setup-compose-dependencies-and-compiler>, <https://developer.android.com/topic/performance/app-optimization/enable-app-optimization>
 
@@ -129,12 +129,12 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 8. Dependency injection
 
-- **Status.** Default (D1)
+- **Status.** Default, chosen by the Android developer on 23 December 2026
 - **Pick.** Hilt with KSP, plus androidx.hilt for hiltViewModel in Compose (hilt-lifecycle-viewmodel-compose) and HiltWorker (hilt-work)
 - **Version.** Dagger/Hilt 2.61 (2026-12-02), androidx.hilt 1.4.0 (2026-07-01)
 - **Maturity.** stable. Dagger KSP has been stable since 2.60 with KSP 2.3.9+.
 - **Why.** Google's recommended DI for Android with compile-time graph checks, so a missing binding fails the build instead of a till that has been offline for days.
-- **Risk.** The Hilt Gradle plugin needs AGP 9.0+ (since 2.59.1) and androidx.hilt 1.4 needs AGP 9.2+ with Compose, so versions move together. 2.61 rejects private Kotlin classes in validation. Build time cost on one developer's machine. No APK size or memory comparison with Koin was found in the pages read.
+- **Risk.** Hilt can lag behind Kotlin: 2.61 reads the metadata of Kotlin up to 2.4, so `app-owner` raises `kotlin-metadata-jvm` to the Kotlin version for the annotation processor ([dagger#5415](https://github.com/google/dagger/issues/5415)). The Hilt Gradle plugin needs AGP 9.0+ (since 2.59.1) and androidx.hilt 1.4 needs AGP 9.2+ with Compose, so versions move together. 2.61 rejects private Kotlin classes in validation. Build time cost on one developer's machine. No APK size or memory comparison with Koin was found in the pages read.
 - **Alternative.** Koin 4.2.2 (runtime DI, simpler) or manual DI
 - **Sources.** <https://api.github.com/repos/google/dagger/releases?per_page=5>, <https://dagger.dev/dev-guide/ksp.html>, <https://developer.android.com/training/dependency-injection/hilt-android>, <https://developer.android.com/jetpack/androidx/releases/hilt>, <https://api.github.com/repos/InsertKoinIO/koin/releases?per_page=6>
 
@@ -474,7 +474,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ## Not established
 
-- Whether KSP 2.3.15 works with Kotlin 2.5.0, and whether Gradle 9.9.x works cleanly with Kotlin 2.5.0.
+- Whether Gradle 9.9.x works cleanly with Kotlin 2.5.0.
 - Android 17 stable status and date. Neither could be verified, although the OkHttp changelog says API 37 was released in June 2026.
 - The exact day of Google Play's API 37 target requirement in 2027 (press report only).
 - Compose, Material 3, Hilt, Navigation 3 and Ktor minSdk values.
