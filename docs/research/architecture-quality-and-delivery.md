@@ -468,7 +468,7 @@ Concerns:
 - Timber has had no release since 2021 and the README states no maintenance commitment.
 - Kermit's Android behaviour is not documented on the landing page read.
 
-Assessment: Timber is tiny and works, and a 20-line wrapper is the alternative if an unreleased-for-years dependency is not wanted. Kermit helps only if shared Kotlin logging across platforms is wanted. The stack of the Windows and Linux cashier is not decided, so that benefit is open.
+Assessment: Timber is tiny and works, and a 20-line wrapper is the alternative if an unreleased-for-years dependency is not wanted. Kermit helps only if shared Kotlin logging across platforms is wanted. The stack of the Windows and Linux cashier is not decided, so that benefit is open. On 11 December 2026 the owner chose GPUI, a Rust UI framework, for that cashier, so no Kotlin code is shared with it and that benefit does not apply.
 
 Alternatives: Kermit or Timber, whichever the apps do not pick.
 

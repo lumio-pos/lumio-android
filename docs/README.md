@@ -4,7 +4,7 @@
 
 - [stack.md](stack.md): the stack of the cashier app and the owner app, layer by layer. Each pick has its version as checked, a status (Fixed, Default or Open), risks and sources. The file also lists what the apps need from the API, what to measure on a real device and what is not established.
 - [design-system.md](design-system.md): the Lumio Design System. It links the Figma library and says how the tokens reach the code and which rules components follow.
-- [features.md](features.md): the proposed feature scope. It sorts the owner's suggestions F1 to F22 into releases, details release 1 and lists the release 1 screens of both apps. It is a proposal the owner has not confirmed.
+- [features.md](features.md): the proposed feature scope. It sorts the owner's suggestions F1 to F22 into releases, details release 1 and lists the release 1 screens of both apps. The owner confirmed the release split on 11 December 2026. A first slice is confirmed only where the file names a decision.
 - [open-questions.md](open-questions.md): every point not decided yet, grouped by who decides it (the owner, the Android developer, the team). Each question has options, a recommendation and the work that waits on it.
 
 ## First steps
@@ -17,7 +17,8 @@ Assessment: the order below starts with the work that no open question holds bac
 
 Work that waits on an open question:
 
-- The local database and sync code wait on O1 (sync approach) and O14 (database encryption), then on the database library line (D2).
+- The database driver setup waits on O14 (database encryption) and the database library line (D2). The sync approach is fixed as a custom operation log in [CLAUDE.md](../CLAUDE.md).
+- The PIN failure lock waits on T6 (threshold and release).
 - minSdk, the ABI filter and the first printer and scanner drivers wait on O2 (device floor and day-one hardware).
 - The generated API client waits on O6 (how the Android developer gets openapi.json), then on the generator spike (D3).
 - The signing key, the distribution channels and the registration for Android developer verification wait on O8.
@@ -41,4 +42,5 @@ These docs do not name who registers the organisation for Android developer veri
 - The stack and its sources were checked on 11 December 2026. The feature suggestions of the owner were sorted on the same day.
 - In [open-questions.md](open-questions.md), the team means the owner and the Android developer together.
 - Phrases such as "the earlier project research", "the earlier project research on the backend" and "the stack of the API" point to planning notes that this repository does not hold. Read the sentence as context. If it blocks your work, ask the owner.
-- The Windows/Linux cashier is a possible desktop cashier for Windows and Linux PCs (O5). The team's existing cashier app is a desktop app built with Tauri and React, which this repository does not hold (O25).
+- The Windows/Linux cashier is the desktop cashier for Windows and Linux PCs. It is not in release 1 and is released after it. The team's existing cashier app is a desktop app built with Tauri and React, which this repository does not hold (O25).
+- The web back office and the desktop cashier are separate repositories, `lumio-web` and `lumio-desktop`. This repository holds neither.

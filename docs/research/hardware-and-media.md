@@ -132,7 +132,7 @@ Concerns:
 - No release for over three years. The "unmaintained" label is a judgement from release and commit age, not a statement from the project.
 - The library is Java, and its docs cover the classic Bluetooth serial profile. Nothing read covers BLE printers.
 
-Assessment: good as a starting point or a reference for ESC/POS commands. With a three-year-old release and the newest commit from October 2023, the team should be ready to fork it or write a small own encoder. Sharing an encoder with the Windows and Linux cashier depends on a stack that is not decided.
+Assessment: good as a starting point or a reference for ESC/POS commands. With a three-year-old release and the newest commit from October 2023, the team should be ready to fork it or write a small own encoder. Sharing an encoder with the Windows and Linux cashier depends on a stack that is not decided. On 11 December 2026 the owner chose GPUI, a Rust UI framework, for that cashier, so a Kotlin encoder is not shared with it.
 
 Alternatives: escpos4k (Kotlin, release 0.3.0 marked Latest with the date "06 Apr" and no year, so its age is unknown), escpos-coffee (Java, 4.1.0 last updated 2021-06-21, no Android transports), or an own ESC/POS encoder plus Android transports. Assessment: the own encoder is probably a few hundred lines of Kotlin.
 

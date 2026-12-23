@@ -49,7 +49,7 @@ What it is for: the local SQLite layer for catalogue, carts, sales and the sync 
 - Patch releases fixed transaction bugs: a deadlock with AndroidSQLiteDriver in 3.0.2 (26 Aug 2026) and an IllegalMonitorStateException regression in 3.0.3 (09 Sep 2026) ([release notes](https://developer.android.com/jetpack/androidx/releases/room3)).
 - The Room KMP guide recommends the bundled driver and lists Android, iOS and JVM desktop targets in its examples ([Room KMP guide](https://developer.android.com/kotlin/multiplatform/room)). Google recommends bundling SQLite instead of using the platform copy ([Room KMP guide](https://developer.android.com/kotlin/multiplatform/room)).
 - The 3.1 alpha line raises the toolchain floor to Kotlin 2.2 ([release notes](https://developer.android.com/jetpack/androidx/releases/room3)).
-- Room 3 also targets JS and WasmJS ([release notes](https://developer.android.com/jetpack/androidx/releases/room3)). The stack of the Windows and Linux cashier is not decided, so this is context only.
+- Room 3 also targets JS and WasmJS ([release notes](https://developer.android.com/jetpack/androidx/releases/room3)). The stack of the Windows and Linux cashier is not decided, so this is context only. On 11 December 2026 the owner chose GPUI, a Rust UI framework, for that cashier, so no Room code is shared with it.
 - KSP Gradle plugin 2.3.15 (2026-12-03) and Kotlin 2.5.0 (2026-12-02) are the latest stable ([KSP releases](https://api.github.com/repos/google/ksp/releases?per_page=5), [Kotlin metadata](https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/maven-metadata.xml)). Which KSP and Kotlin versions Room 3.0.3 accepts is not established.
 
 Concerns:
