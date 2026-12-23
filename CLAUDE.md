@@ -6,7 +6,7 @@ The Android apps of Lumio, a multi-tenant cloud point of sale for retail and cou
 
 ## Fixed
 
-Decided by the owner on 10 December 2026. The UI line was decided on 11 December 2026.
+Decided by the owner on 10 December 2026, unless a line says otherwise.
 
 - Two apps with one UI stack: a cashier app for tablets and all-in-one point-of-sale devices, and an owner app for phones that is read-only at launch.
 - Launch covers retail and counter-service F&B only. Tables, kitchen routing and courses wait for phase 2.
@@ -18,14 +18,15 @@ Decided by the owner on 10 December 2026. The UI line was decided on 11 December
 - F&B stock: deduct at payment, allow and flag negative stock, moving-average cost, recipes versioned from the first release.
 - Tax: the tenant enters its own PBJT rate and there is no default cash rounding. The owner marked this answer as not yet confirmed. See O15 in [docs/open-questions.md](docs/open-questions.md).
 - No prices or purchase links in the apps. Billing is web-only.
-- UI: minimalist, shows product photos, follows Meta's Astryx design system with the Neutral theme. Astryx is a React web library in beta and names no native Android support, so the Neutral theme is re-created as a Jetpack Compose design system (theme and shared components). No WebView.
+- UI: Jetpack Compose, minimalist, shows product photos. No WebView. Decided on 11 December 2026.
+- Design system: the Lumio Design System, built in this repository from its [Figma library](https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System). Decided on 18 December 2026. The apps are light mode only, decided by the design owner on 19 December 2026.
 
 ## Docs
 
 The index is [docs/README.md](docs/README.md).
 
 - [docs/stack.md](docs/stack.md): the stack of both apps. Every pick has a status (Fixed, Default or Open), defined in that file.
-- [docs/design-system.md](docs/design-system.md): the plan for the Astryx Neutral theme in Compose.
+- [docs/design-system.md](docs/design-system.md): the Lumio Design System: where it lives, how its tokens reach the code and the rules for components.
 - [docs/features.md](docs/features.md): the proposed features and release 1 screens. It is a proposal the owner has not confirmed. Confirm scope with the owner before building a feature.
 - [docs/open-questions.md](docs/open-questions.md): every point not decided yet. Open points live only there.
 
@@ -35,7 +36,7 @@ The API is REST. Its contract is `openapi.json`, generated from the API code, ke
 
 ## UI language
 
-Not decided yet. It is O16 in [docs/open-questions.md](docs/open-questions.md).
+Indonesian. Decided by the design owner on 19 December 2026. The writing rules are on the Get Started page of the Figma library, under "Writing" (linked in [docs/design-system.md](docs/design-system.md)).
 
 ## Checks
 

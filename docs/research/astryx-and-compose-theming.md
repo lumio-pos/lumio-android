@@ -1,5 +1,7 @@
 # Astryx design system and the Neutral theme in Jetpack Compose
 
+**Superseded.** The owner replaced Astryx with the Lumio Design System on 18 December 2026 ([design-system.md](../design-system.md)). This file is kept as a record. Do not build from its Astryx, Neutral theme, Figtree or Lucide parts.
+
 Checked on 11 December 2026 for the Lumio Android apps. Each fact links to the page it comes from. A sentence marked "assessment" is a judgement, not a sourced fact.
 
 ## Takeaway

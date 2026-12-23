@@ -58,7 +58,7 @@ The letter in a question ID says who decides: O the owner, D the Android develop
   - Sharing: contracts only. Or Kotlin everywhere with Compose Multiplatform on desktop. Or a Rust core shared through UniFFI.
   - Also open: on Windows, is Bluetooth printing needed, or is a cable printer enough?
 - **Recommendation:** Assessment: ask which devices the first customers use at the till, ship Windows in release 1 with its stack chosen first only if Windows PCs are common, and share contracts only until the desktop stack is chosen. On 11 December 2026 the owner left the stack of the Windows and Linux cashier undecided. The existing desktop cashier is Tauri and React. The owner's feature suggestions mention cable printing on Windows. Assessment: with Android in Kotlin, the sync client, printing and PIN logic are written a second time unless the desktop shares code with one of them.
-- **Waits on it:** The code-sharing layer in [stack.md](stack.md): the OpenAPI document and shared JSON test vectors (money and tax rounding, receipt bytes, sync ordering) that both clients must pass. Every Windows/Linux cashier entry in [features.md](features.md). A shared token table and icon set (O17).
+- **Waits on it:** The code-sharing layer in [stack.md](stack.md): the OpenAPI document and shared JSON test vectors (money and tax rounding, receipt bytes, sync ordering) that both clients must pass. Every Windows/Linux cashier entry in [features.md](features.md).
 - **Read more:** [research/cross-platform.md](research/cross-platform.md), [stack.md](stack.md), [features.md](features.md)
 
 ### O6. How does the Android developer get the API contract (openapi.json)?
@@ -165,34 +165,6 @@ The letter in a question ID says who decides: O the owner, D the Android develop
 - **Recommendation:** Assessment: the tenant enters the PBJT rate per outlet, because outlets in different regions can have different rates. No recommendation exists yet on the order of PBJT and service charge.
 - **Waits on it:** Receipt totals and content (F10). The in-house rupiah formatter and the shared test vectors for money and tax rounding. The PBJT setting in the device configuration. Discounts in promotions (F17). The day-close report (F7).
 - **Read more:** [features.md](features.md), [stack.md](stack.md)
-
-### O16. Which languages does the app UI use at launch?
-
-- **Options:**
-  - Indonesian only.
-  - Indonesian by default, with English as a second locale.
-- **Recommendation:** Assessment: Indonesian only, as the default resource set, since the apps serve shops across Indonesia and adding English later stays cheap. The team's existing apps use Indonesian UI text. Every UI string lives in string resources either way. The research does not cover the language question.
-- **Waits on it:** The default string resource set.
-- **Read more:** [stack.md](stack.md)
-
-### O17. Do the web back office and the desktop cashier also follow Astryx Neutral?
-
-- **Options:**
-  - Yes, sharing a token table and icon set with the Android apps.
-  - Android only.
-- **Recommendation:** Assessment: decide before a token generator is chosen. The owner's decision of 11 December 2026 covers only the Android apps. Token-file sharing, Style Dictionary and the argument for icons that match web and desktop all depend on this.
-- **Waits on it:** The choice between a hand-written token file and a generator such as Style Dictionary. The icon set (T2). A shared token table in the code-sharing layer (O5).
-- **Read more:** [design-system.md](design-system.md), [research/astryx-and-compose-theming.md](research/astryx-and-compose-theming.md), [research/cross-platform.md](research/cross-platform.md)
-
-### O18. Do the cashier and owner apps get a dark mode?
-
-- **Options:**
-  - Off.
-  - Follow the system setting.
-  - A per-device toggle.
-- **Recommendation:** Assessment: light only for the first release, revisit later. Dark Neutral uses the same colour for card and body, so product cards separate only by a border or an inset ring. That adds card and shadow work and doubles the screenshot gallery.
-- **Waits on it:** The dark colour scheme of the theme, the dark product card and the dark half of the screenshot gallery.
-- **Read more:** [design-system.md](design-system.md), [research/astryx-and-compose-theming.md](research/astryx-and-compose-theming.md)
 
 ### O19. How do shared tablets stay in the cashier app, and how does the app come back after a reboot?
 
@@ -393,29 +365,11 @@ The letter in a question ID says who decides: O the owner, D the Android develop
 - **Options:**
   - Wrapped Material 3 components.
   - Foundation-only custom components.
-- **Recommendation:** Assessment: wrapped Material 3, which is less code for one developer. Foundation-only avoids Material leaks but needs its own Indication, selection colours and semantics. Unstyled kits were not researched.
+- **Recommendation:** Assessment: wrapped Material 3, which is less code for one developer. Foundation-only avoids Material leaks but needs its own Indication, selection colours and semantics. Unstyled kits were not researched. The "No outside libraries" rule of the Lumio Design System ([Get Started](https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System?node-id=7-2)) builds every component from Lumio tokens and allows only the Phosphor icons from outside. Ask the design owner whether wrapped Material 3 fits it before choosing.
 - **Waits on it:** Every shared component in core-designsystem and the screenshot gallery.
-- **Read more:** [design-system.md](design-system.md), [research/astryx-and-compose-theming.md](research/astryx-and-compose-theming.md)
+- **Read more:** [design-system.md](design-system.md), [stack.md](stack.md)
 
 ## The team decides
-
-### T1. Which type scale does the Android theme use?
-
-- **Options:**
-  - The Neutral touch scale (base 16, ratio 1.1736, applied only on coarse pointers below lg).
-  - The draft Android Material 3 roles from Astryx PR #14615.
-- **Recommendation:** Assessment: the draft Android roles as the sourced sp values now, revisited if PR #14615 changes or merges. The draft roles give concrete sp sizes and line heights. The touch-scale steps and the lg value are not in the evidence.
-- **Waits on it:** The Typography of the theme and the text style of every wrapped component. The screenshot baselines.
-- **Read more:** [design-system.md](design-system.md), [research/astryx-and-compose-theming.md](research/astryx-and-compose-theming.md)
-
-### T2. Which icon set do the apps use?
-
-- **Options:**
-  - Lucide, as Astryx Neutral uses on the web.
-  - Material Symbols, as Meta's native experiment maps Android icons.
-- **Recommendation:** Assessment: Lucide, exported as vector drawables, because it follows the Neutral theme the owner chose. Assessment: matching web and desktop matters only if they adopt Neutral too (O17). The Material Symbols licence was not checked.
-- **Waits on it:** The icon assets in core-designsystem.
-- **Read more:** [design-system.md](design-system.md), [research/astryx-and-compose-theming.md](research/astryx-and-compose-theming.md)
 
 ### T3. Does this repository get CI once the Gradle project exists?
 
@@ -426,16 +380,6 @@ The letter in a question ID says who decides: O the owner, D the Android develop
 - **Recommendation:** Assessment: GitHub Actions. Without CI the develop ruleset can require no status check, and the gates rest on the Android developer alone. Two scopes remain open for publishing. In the first, CI runs only the checks and has no publishing step. In the second, tagged builds on main also attach signed artefacts to a GitHub Release, with the signing key in CI secrets. [stack.md](stack.md) leaves which files a release carries and where the signing key is kept to O8.
 - **Waits on it:** Required status checks on develop. The jobs listed in [stack.md](stack.md): spotlessCheck, lintRelease, unit, Robolectric, Room migration and Roborazzi checks, and an R8 release build with a 16 KB alignment check. Signed release builds (O8).
 - **Read more:** [stack.md](stack.md), [research/architecture-quality-and-delivery.md](research/architecture-quality-and-delivery.md)
-
-### T4. Who re-syncs the theme with new Astryx releases, and how often?
-
-- **Options:**
-  - On every Astryx release.
-  - On a fixed cadence.
-  - Only on minor versions.
-- **Recommendation:** Assessment: one named person, a fixed cadence, and a script that diffs neutralTheme.ts between tags. Astryx shipped 0.7.18 to 0.7.22 in five days, and 0.8.0 already announces a break.
-- **Waits on it:** The Astryx tag recorded in the token file and every later token update.
-- **Read more:** [design-system.md](design-system.md), [research/astryx-and-compose-theming.md](research/astryx-and-compose-theming.md)
 
 ### T5. What does a contributor without Claude Code do for the `/simplify` and `/code-review high` gates?
 

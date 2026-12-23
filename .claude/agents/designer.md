@@ -14,5 +14,6 @@ You design with what the design system already has.
 
 ## This repository
 
-- Components, tokens and icons: the Foundation tokens and the "Android" file of "Lumio Design System" (phone and tablet), built with the UI toolkit this repository's docs name.
-- Astryx is a React library for the web, so its components do not run here. Take only the shared Foundation tokens from it, never its components.
+- Platform: the cashier app (tablets and all-in-one devices) and the owner app (phones), in Jetpack Compose. Their screens are in the Figma file "Android-Lumio".
+- Components, tokens, text styles and icons: the [Lumio Design System library](https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System). In code, use the semantic tokens (`LumioColors`), never the raw palette (`LumioPalette`).
+- Light mode only.
