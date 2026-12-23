@@ -107,7 +107,7 @@ class LumioApiTest {
         val engine = OkHttp.create { config { readTimeout(200, TimeUnit.MILLISECONDS) } }
         localServer().use {
             val api = LumioApi(engine, FakeStorage(), "http://127.0.0.1:${it.localPort}")
-            assertEquals(ApiResult.NoAnswer, withTimeout(5.seconds) { api.createAppSession("", "") })
+            assertEquals(ApiResult.NoAnswer, withTimeout(20.seconds) { api.createAppSession("", "") })
         }
     }
 

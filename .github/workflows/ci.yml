@@ -28,7 +28,18 @@ jobs:
         with:
           # The default provider is proprietary and only a free preview for private repositories.
           cache-provider: basic
-      - run: ./gradlew check assembleDebug
+      # With --continue, the coverage is there to read when it is what fails the check.
+      # The release variant has the same sources, and the release-build job compiles it.
+      - run: ./gradlew check assembleDebug :koverLog :koverHtmlReport --continue -x koverGenerateArtifactRelease
+      # Without the file, a test failed. After a success the file has to be there.
+      - run: cat build/kover/coverage.txt >> "$GITHUB_STEP_SUMMARY"
+        if: success() || hashFiles('build/kover/coverage.txt') != ''
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: build/reports/kover/html/
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
