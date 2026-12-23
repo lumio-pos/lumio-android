@@ -29,9 +29,9 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 | 9 | Local database | Room 3 with the bundled SQLite driver and FTS5 | Room 3.0.3 (2026-09-09), androidx.sqlite 2.7.1 (2026-09-09), Paging 3.5.3 (2026-10-12), sqlcipher-android 4.21.0 (2026-12-01) if chosen | Room line Default (D2), driver, encryption and FTS5 search Open (O14) |
 | 10 | Settings and key-value storage | Preferences DataStore for small settings | DataStore 1.3.0 (2026-10-21) | Default |
 | 11 | Background work and sync scheduling | One unique WorkManager drainer | WorkManager 2.12.0 (2026-09-23), androidx.hilt hilt-work 1.4.0 | Default |
-| 12 | Networking and serialisation | Ktor client on OkHttp, kotlinx.serialization, cleartext off | Ktor 3.6.2 (2026-11-25), kotlinx-serialization-json 1.13.0 (2026-11-11), OkHttp 5.5.1 (2026-10-22) as the standalone line | Default (D1), cleartext off Default |
+| 12 | Networking and serialisation | Ktor client on OkHttp, kotlinx.serialization, cleartext off | Ktor 3.6.3 (2026-12-16), kotlinx-serialization-json 1.13.0 (2026-11-11), OkHttp 5.5.1 (2026-10-22) through Ktor | Libraries Default (chosen), cleartext off Default |
 | 13 | API client generation from the OpenAPI document | Generated models, thin hand-written Ktor client | Fabrikt 30.0.0 (Maven 2026-12-09, GitHub 2026-12-08), OpenAPI Generator 7.28.0 (2026-11-26) | Default (D3) |
-| 14 | Live updates for the owner app | Ktor SSE plugin while the dashboard is on screen | Ktor 3.6.2 (2026-11-25) | Default |
+| 14 | Live updates for the owner app | Ktor SSE plugin while the dashboard is on screen | Ktor 3.6.3 (2026-12-16) | Default |
 | 15 | Token storage and device key | Android Keystore signing key and wrapping key | platform API (no library), optional Tink 1.24.0 | Default |
 | 16 | Staff PIN and the 7-day offline lock | Profile pick and 6-digit PIN, device checks server-made PIN verifiers, lock on powered-on time | platform APIs (PBKDF2WithHmacSHA256 since API 26, elapsedRealtime) | PIN rules and 7-day limit Fixed, lock threshold Open (T6), time rule Open (O13) |
 | 17 | Kiosk and shift operation | Screen pinning, lock task only on managed devices | platform APIs | Open (O19) |
@@ -173,12 +173,12 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 12. Networking and serialisation
 
-- **Status.** Default (D1) for Ktor with the OkHttp engine and kotlinx.serialization. Default for the Network Security Configuration with cleartext off, the platform default from Android 9 (API 28). Default for the pinning policy: no leaf-certificate pinning, and either CA or intermediate SPKI pins with spare pins or no pinning, agreed with the backend.
-- **Pick.** Ktor client with the OkHttp engine and kotlinx.serialization content negotiation. Network Security Configuration with cleartext off. No leaf-certificate pinning. Pin the CA or intermediate SPKI with spare pins, or do not pin.
-- **Version.** Ktor 3.6.2 (2026-11-25), kotlinx-serialization-json 1.13.0 (2026-11-11), OkHttp 5.5.1 (2026-10-22) as the standalone line
+- **Status.** Default, chosen by the Android developer on 23 December 2026, for Ktor with the OkHttp engine and kotlinx.serialization. Default for the Network Security Configuration with cleartext off, the platform default from Android 9 (API 28). Default for the pinning policy: no leaf-certificate pinning, and either CA or intermediate SPKI pins with spare pins or no pinning, agreed with the backend.
+- **Pick.** Ktor client with the OkHttp engine. `core-network` calls kotlinx.serialization itself, without Ktor's content negotiation, which throws on a malformed `Content-Type` header. Network Security Configuration with cleartext off. No leaf-certificate pinning. Pin the CA or intermediate SPKI with spare pins, or do not pin.
+- **Version.** Ktor 3.6.3 (2026-12-16), kotlinx-serialization-json 1.13.0 (2026-11-11), OkHttp 5.5.1 (2026-10-22), which ktor-client-okhttp 3.6.3 pulls in
 - **Maturity.** stable
-- **Why.** Coroutine-native, active security backports, and a built-in SSE plugin for the owner app. The OkHttp engine supports HTTP/2 and WebSockets and shares OkHttp's security fixes. Ktor's Android engine lacks HTTP/2 and WebSockets. CIO is listed for Android but was not compared. Skip kotlinx.serialization 1.12.0 (exception-propagation change reverted in 1.13.0).
-- **Risk.** Which OkHttp version ktor-client-okhttp 3.6.2 pulls in was not checked. Ktor adds a layer over OkHttp. A device offline for 7 days could miss a pin rotation, so pins need spares or no pinning.
+- **Why.** Coroutine-native, active security backports, and a built-in SSE plugin for the owner app. The OkHttp engine supports HTTP/2 and WebSockets and shares OkHttp's security fixes. Ktor's Android engine lacks HTTP/2 and WebSockets. CIO is listed for Android but was not compared. Skip Ktor 3.6.1 and 3.6.2 (a crash at app start on Android, KTOR-10160, fixed in 3.6.3) and kotlinx.serialization 1.12.0 (exception-propagation change reverted in 1.13.0).
+- **Risk.** Ktor adds a layer over OkHttp. A device offline for 7 days could miss a pin rotation, so pins need spares or no pinning.
 - **Alternative.** Retrofit 3.0.0 over OkHttp 5.5.1 (no release since 2025-05-15)
 - **Sources.** <https://api.github.com/repos/ktorio/ktor/releases?per_page=4>, <https://ktor.io/docs/client-engines.html>, <https://api.github.com/repos/Kotlin/kotlinx.serialization/releases?per_page=3>, <https://raw.githubusercontent.com/square/okhttp/master/CHANGELOG.md>, <https://api.github.com/repos/square/retrofit/releases?per_page=3>, <https://developer.android.com/privacy-and-security/security-config>
 
@@ -197,7 +197,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 - **Status.** Default
 - **Pick.** Ktor SSE plugin on the OkHttp engine with reconnection, resuming from the last event id (assessment), open only while the dashboard is on screen. Full refresh on app open.
-- **Version.** Ktor 3.6.2 (2026-11-25)
+- **Version.** Ktor 3.6.3 (2026-12-16)
 - **Maturity.** stable
 - **Why.** The backend's working default for the live dashboard is SSE with a capped number of open streams. Polling with ETag is its fallback, and the owner has not confirmed the choice. The owner phone app is opened rarely and can fall into the restricted bucket, so it must not depend on background work.
 - **Risk.** Ktor's SSE page names no supported engines. The changelog shows an OkHttpSSESession and a past ticket about OkHttp connections staying open after cancel, so test cancel and reconnect on a device. Ktor does not resume from a last event position by itself. The page warns about the All buffer policy on long streams.
@@ -495,7 +495,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 - How to detect a reboot reliably for offline-time accounting.
 - Whether Keystore keys survive Auto Backup restore or device transfer.
 - Offline crash-report caching limits in Sentry, Crashlytics and ACRA during 7 days offline.
-- Which OkHttp version ktor-client-okhttp 3.6.2 uses, which engines Ktor's SSE plugin supports, and whether CIO supports HTTP/2.
+- Which engines Ktor's SSE plugin supports, and whether CIO supports HTTP/2.
 - Whether GitHub's hardware-accelerated Android emulators apply to private repositories.
 - Whether a Play-distributed build may contain PackageInstaller self-update code, and how Play App Signing interacts with distribution through other channels.
 - Sunmi store review rules, iMin approval times, and whether developer verification blocks updates of already installed unregistered apps.

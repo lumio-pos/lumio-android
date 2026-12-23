@@ -1,5 +1,21 @@
+import com.android.build.api.dsl.CommonExtension
+
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.kotlin.compose) apply false
+    alias(libs.plugins.kotlin.serialization) apply false
+}
+
+subprojects {
+    plugins.withId("com.android.base") {
+        extensions.configure<CommonExtension>("android") {
+            compileSdk {
+                version = release(37) { minorApiLevel = 1 }
+            }
+            defaultConfig.minSdk = 28
+            compileOptions.sourceCompatibility = JavaVersion.VERSION_25
+            compileOptions.targetCompatibility = JavaVersion.VERSION_25
+        }
+    }
 }
