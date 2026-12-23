@@ -17,7 +17,6 @@ Assessment: the order below starts with the work that no open question holds bac
 
 Work that waits on an open question:
 
-- The components wait on D4 (component base). See [design-system.md](design-system.md).
 - The database driver setup waits on O14 (database encryption) and the database library line (D2). The sync approach is fixed as a custom operation log in [CLAUDE.md](../CLAUDE.md).
 - The PIN failure lock waits on T6 (threshold and release).
 - minSdk, the ABI filter and the first printer and scanner drivers wait on O2 (device floor and day-one hardware).

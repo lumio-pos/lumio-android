@@ -253,15 +253,6 @@ The letter in a question ID says who decides: O the owner, D the Android develop
 - **Waits on it:** The models after sign-in. The few models of sign-in are written by hand in `core-network` ([LUM-147](https://kerkom.youtrack.cloud/issue/LUM-147)). The spike needs the real spec first (O6).
 - **Read more:** [research/network-and-auth.md](research/network-and-auth.md), [stack.md](stack.md)
 
-### D4. Is the design system built on wrapped Material 3 components or on foundation-only custom components?
-
-- **Options:**
-  - Wrapped Material 3 components.
-  - Foundation-only custom components.
-- **Recommendation:** Assessment: wrapped Material 3, which is less code for one developer. Foundation-only avoids Material leaks but needs its own Indication, selection colours and semantics. Unstyled kits were not researched. The "No outside libraries" rule of the Lumio Design System ([Get Started](https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System?node-id=7-2)) builds every component from Lumio tokens and allows only the Phosphor icons from outside. Ask the design owner whether wrapped Material 3 fits it before choosing.
-- **Waits on it:** Every shared component in core-designsystem and the screenshot gallery.
-- **Read more:** [design-system.md](design-system.md), [stack.md](stack.md)
-
 ## The team decides
 
 ### T5. What does a contributor without Claude Code do for the `/simplify` and `/code-review high` gates?

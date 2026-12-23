@@ -35,6 +35,7 @@ The design owner runs the design system. Light mode and the UI language are reco
 - Components follow the library. Names and variant properties (`Variant`, `Size`, `State`) match Figma.
 - A component is built when a real screen needs it.
 - When a color, text style or component is missing, ask the design owner. It is designed in the library first, then built.
-- Whether components wrap Material 3 or are built on Compose foundation only is D4 in [open-questions.md](open-questions.md).
+- The shared components of `core-designsystem` wrap Material 3 and look as the library draws them. Where Material 3 and Figma differ, Figma wins. Every color, size and text style comes from the Lumio tokens. The Android developer decided this on 24 December 2026.
+- Screens use the Lumio component, never the Material one.
 
 The implementation picks are in [stack.md](stack.md), layer 4.
