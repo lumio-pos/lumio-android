@@ -13,10 +13,10 @@ Assessment: the order below starts with the work that no open question holds bac
 
 1. Read the Fixed list in [CLAUDE.md](../CLAUDE.md). It holds the decisions of the owner.
 2. Create the Gradle project with the toolchain of layer 1 in [stack.md](stack.md): its Fixed parts, plus KSP and the Default versions unless the Android developer changes them (D1). No page states that KSP 2.3.15 works with Kotlin 2.5.0, so test that pair in the first build.
-3. Add the design tokens and the font (LUM-81). They wait on no question. The components after them wait on D4 (component base). See [design-system.md](design-system.md).
 
 Work that waits on an open question:
 
+- The components wait on D4 (component base). See [design-system.md](design-system.md).
 - The database driver setup waits on O14 (database encryption) and the database library line (D2). The sync approach is fixed as a custom operation log in [CLAUDE.md](../CLAUDE.md).
 - The PIN failure lock waits on T6 (threshold and release).
 - minSdk, the ABI filter and the first printer and scanner drivers wait on O2 (device floor and day-one hardware).
