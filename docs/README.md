@@ -23,7 +23,6 @@ Work that waits on an open question:
 - minSdk, the ABI filter and the first printer and scanner drivers wait on O2 (device floor and day-one hardware).
 - The generated API client waits on O6 (how the Android developer gets openapi.json), then on the generator spike (D3).
 - The signing key, the distribution channels and the registration for Android developer verification wait on O8.
-- CI and its required checks wait on T3.
 
 These docs do not name who registers the organisation for Android developer verification or who supplies the test devices. Ask the owner.
 

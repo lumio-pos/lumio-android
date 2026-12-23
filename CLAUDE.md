@@ -70,7 +70,7 @@ Run from the repository root. Gradle runs on JDK 25, set in `gradle/gradle-daemo
 ./gradlew build
 ```
 
-The gates in `CONTRIBUTING.md` use this command. Whether CI runs them is T3 in [docs/open-questions.md](docs/open-questions.md).
+The gates in `CONTRIBUTING.md` use this command. CI (`.github/workflows/ci.yml`) runs the same tasks on every pull request, and checks that the release APK is aligned to 16 KB.
 
 ## Releases
 
