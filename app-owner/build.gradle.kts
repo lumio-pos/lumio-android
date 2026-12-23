@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.app.lumio"
+    namespace = "com.app.lumio.owner"
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }
@@ -34,6 +34,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core-designsystem"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

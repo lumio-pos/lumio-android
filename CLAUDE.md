@@ -74,7 +74,7 @@ The gates in `CONTRIBUTING.md` use this command. Whether CI runs them is T3 in [
 
 ## Releases
 
-`versionName` and `versionCode` are set in `defaultConfig` of `app/build.gradle.kts`. Which files the GitHub Release carries, the version code scheme and the signing key are O8 in [docs/open-questions.md](docs/open-questions.md).
+`versionName` and `versionCode` are set in `defaultConfig` of `app-owner/build.gradle.kts`. Which files the GitHub Release carries, the version code scheme and the signing key are O8 in [docs/open-questions.md](docs/open-questions.md).
 
 ## Claude Code
 

@@ -2,7 +2,7 @@
 
 How the code of both apps is split into Gradle modules and folders. The Android developer decided this on 23 December 2026 ([LUM-145](https://kerkom.youtrack.cloud/issue/LUM-145)). The layers, the state handling and the source of truth are in [stack.md](stack.md), layer 6.
 
-All code is still in one module, `app`, until the split planned in [LUM-144](https://kerkom.youtrack.cloud/issue/LUM-144). A module or folder is created with its first code.
+A module or folder is created with its first code. `settings.gradle.kts` lists the modules that exist.
 
 ## Modules
 
@@ -15,6 +15,8 @@ Both apps live in this one Gradle project.
 | `core-designsystem` | Design tokens, fonts, icons and shared components |
 | `core-model` | Pure Kotlin: money, business date, tender type |
 | `core-network` | The Ktor client, the models from `openapi.json` and the token refresh |
+
+The package of a module is `com.app.lumio` plus the module name without `app-` or `core-`, for example `com.app.lumio.designsystem`.
 
 Code goes into a `core-*` module only when both apps use it. The database, the outbox and the sync worker stay in `app-cashier`, because the owner app is read-only and needs none of them. Each app stores its own tokens and gives them to `core-network` through an interface, because the cashier keeps them in its database ([stack.md](stack.md), layer 15).
 
@@ -47,7 +49,7 @@ cashier/
 
 The owner app uses the same pattern in `com.app.lumio.owner`, with the features `signin`, `dashboard`, `report`, `stock` and `alert`.
 
-The application ids are not decided here. They are registered together with the signing key (O8 in [open-questions.md](open-questions.md)).
+The application ids are not decided here. They are registered together with the signing key (O8 in [open-questions.md](open-questions.md)). Until then `app-owner` keeps `com.app.lumio`.
 
 ## Rules
 
