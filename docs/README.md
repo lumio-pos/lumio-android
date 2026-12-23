@@ -3,6 +3,7 @@
 ## Start here
 
 - [stack.md](stack.md): the stack of the cashier app and the owner app, layer by layer. Each pick has its version as checked, a status (Fixed, Default or Open), risks and sources. The file also lists what the apps need from the API, what to measure on a real device and what is not established.
+- [architecture.md](architecture.md): the Gradle modules, the folders inside an app and the import rules between them.
 - [design-system.md](design-system.md): the Lumio Design System. It links the Figma library and says how the tokens reach the code and which rules components follow.
 - [features.md](features.md): the proposed feature scope. It sorts the owner's suggestions F1 to F22 into releases, details release 1 and lists the release 1 screens of both apps. The owner confirmed the release split on 11 December 2026. A first slice is confirmed only where the file names a decision.
 - [open-questions.md](open-questions.md): every point not decided yet, grouped by who decides it (the owner, the Android developer, the team). Each question has options, a recommendation and the work that waits on it.

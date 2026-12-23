@@ -49,6 +49,7 @@ Decided by the owner on 17 and 18 December 2026, for every Lumio client:
 The index is [docs/README.md](docs/README.md).
 
 - [docs/stack.md](docs/stack.md): the stack of both apps. Every pick has a status (Fixed, Default or Open), defined in that file.
+- [docs/architecture.md](docs/architecture.md): the Gradle modules, the folders inside an app and the import rules. Read it before adding a file, folder or module.
 - [docs/design-system.md](docs/design-system.md): the Lumio Design System: where it lives, how its tokens reach the code and the rules for components.
 - [docs/features.md](docs/features.md): the feature scope and release 1 screens. The owner confirmed the release split on 11 December 2026. A first slice is confirmed only where the file names a decision. Confirm the rest with the owner before building it.
 - [docs/open-questions.md](docs/open-questions.md): every point not decided yet. Open points live only there.
