@@ -26,7 +26,7 @@ The design owner runs the design system. Light mode and the UI language are reco
 - Never edit the file by hand. A change comes from the design owner as a new file.
 - Product code uses the semantic names (`LumioColors`), never the raw palette (`LumioPalette`).
 - The names match Figma Dev Mode. The Android developer agreed on them on 23 December 2026 ([LUM-81](https://kerkom.youtrack.cloud/issue/LUM-81)).
-- Plus Jakarta Sans 2.071 is in `app/src/main/res/font`, from the [font's repository](https://github.com/tokotype/PlusJakartaSans/tree/18d1cd2f7ea10481919d2f05c1f7064b7307fc26). Its license is [PlusJakartaSans-OFL.txt](../licenses/PlusJakartaSans-OFL.txt).
+- The font files are in `app/src/main/res/font`. Their license is [PlusJakartaSans-OFL.txt](../licenses/PlusJakartaSans-OFL.txt).
 
 ## Components
 
