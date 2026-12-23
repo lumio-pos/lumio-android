@@ -90,7 +90,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 - **Version.** Lumio Design System 0.1 (2026-12-19), Plus Jakarta Sans 2.071, Material 3 1.5.0, Roborazzi 1.81.0. The Phosphor version was not checked.
 - **Maturity.** The Lumio Design System is version 0.1 and work in progress. The Compose theme pattern is documented and stable.
 - **Why.** Every Lumio app has one visual style. Generated tokens keep the names and values in the code the same as in Figma. Bundled fonts work offline and on devices without Google Play services.
-- **Risk.** The "No outside libraries" rule of the design system may exclude wrapped Material 3 (D4). The components have not been tested on a real app screen, so sizes and variants may still change. Unmapped colour roles, default shapes and tonal elevation leak Material looks unless wrapped (assessment). shadowElevation probably cannot reproduce the two-layer shadows exactly (assessment). Other Compose shadow APIs were not checked.
+- **Risk.** The "No outside libraries" rule of the design system may exclude wrapped Material 3 (D4). The components have not been tested on a real app screen, so sizes and variants may still change. Unmapped colour roles, default shapes and tonal elevation leak Material looks unless wrapped (assessment). shadowElevation probably cannot reproduce the two-layer shadows exactly (assessment). `Modifier.dropShadow` can: on an emulator (API 37) it matched the Figma values. It was not tested on API 28.
 - **Alternative.** Fully custom foundation-only components (D4).
 - **Sources.** <https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System>, <https://kerkom.youtrack.cloud/articles/LUM-A-31>, <https://github.com/tokotype/PlusJakartaSans/tree/18d1cd2f7ea10481919d2f05c1f7064b7307fc26>, <https://developer.android.com/develop/ui/compose/designsystems/custom>, <https://developer.android.com/develop/ui/compose/designsystems/anatomy>, <https://repo1.maven.org/maven2/io/github/takahirom/roborazzi/roborazzi/maven-metadata.xml>, decided by the owner on 18 December 2026 and by the design owner on 19 December 2026
 
@@ -483,7 +483,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 - Which OpenAPI version utoipa 6.0.0 declares, and whether any Kotlin generator handles the real spec.
 - Which M3 component defaults (shape, colour role, type role) each wrapped component reads.
 - Stability and exact names of M3 AlertDialog, ModalBottomSheet, tab rows and SnackbarHost in material3 1.5.0 (only SearchBar was confirmed stable).
-- Whether Compose drawing or shadow APIs other than shadowElevation can reproduce the two-layer shadows of the Lumio elevation tokens.
+- How `Modifier.dropShadow` draws the Lumio elevation tokens on API 28.
 - The current Phosphor version.
 - Real RAM and ABI of the Sunmi handheld that will be tested (vendor page says 2 GB, sellers say 3 GB).
 - GMS, FBE, TEE or StrongBox, attestation root, isLowRamDevice and certified-device status of the Sunmi, iMin and Advan floor devices.
