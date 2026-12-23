@@ -27,7 +27,11 @@ android {
 
 dependencies {
     implementation(project(":core-designsystem"))
+    implementation(project(":core-network"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.kotlinx.serialization.json)
+
+    androidTestImplementation(libs.androidx.test.runner)
 }
