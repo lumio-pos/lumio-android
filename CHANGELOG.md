@@ -2,6 +2,7 @@
 
 ## v0.1.0
 
+- 18 chore: build the dialog component LUM-261
 - 17 feat: welcome owners before they sign in to the owner app LUM-268
 - 16 chore: build the category tab component LUM-265
 - 15 chore: add the picker and the password toggle to the text field LUM-258
