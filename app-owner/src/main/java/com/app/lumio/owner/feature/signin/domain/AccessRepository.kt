@@ -1,5 +1,6 @@
 package com.app.lumio.owner.feature.signin.domain
 
+import com.app.lumio.owner.shared.subscription.Subscription
 import kotlin.time.Duration
 import kotlinx.coroutines.flow.StateFlow
 
@@ -13,6 +14,9 @@ interface AccessRepository {
 
     /** Not stored, so null until the API answers. */
     val profile: StateFlow<Profile?>
+
+    /** Not stored either. Also null for a state that this version does not know. */
+    val subscription: StateFlow<Subscription?>
 
     /** Reads what the phone has stored. */
     suspend fun load()

@@ -33,6 +33,11 @@
     <string name="tab_stock">Stok</string>
     <string name="tab_account">Akun</string>
 
+    <string name="stale_offline">Offline. Angka dari %1$s.</string>
+    <string name="stale_no_answer">Lumio belum merespons. Angka dari %1$s.</string>
+    <string name="stale_time">pukul\u00A0%1$s</string>
+    <string name="stale_time_other_day">%1$s pukul\u00A0%2$s</string>
+
     <string name="sign_out">Keluar</string>
 
     <string name="load_failed_title">Gagal memuat</string>

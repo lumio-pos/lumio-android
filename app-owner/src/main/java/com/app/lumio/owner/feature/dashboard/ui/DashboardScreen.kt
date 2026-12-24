@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.lumio.owner.shared.subscription.Subscription
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 
@@ -16,13 +17,24 @@ fun DashboardScreen(viewModel: DashboardViewModel, contentPadding: PaddingValues
     // Without the lifecycle the stream would stay open in the background.
     val state by viewModel.state.collectAsStateWithLifecycle()
     val businessName by viewModel.businessName.collectAsStateWithLifecycle()
+    val banner by viewModel.banner.collectAsStateWithLifecycle()
+    val subscription by viewModel.subscription.collectAsStateWithLifecycle()
     var now by remember { mutableStateOf(currentHour()) }
     // The greeting and the date follow the clock when the app comes back and with each new answer.
     LifecycleResumeEffect(state) {
         now = currentHour()
         onPauseOrDispose {}
     }
-    DashboardContent(state, businessName, now, viewModel::retry, contentPadding)
+    DashboardContent(
+        state = state,
+        businessName = businessName,
+        now = now,
+        banner = banner,
+        isReadOnly = subscription is Subscription.ReadOnly,
+        onRetry = viewModel::retry,
+        onCloseBanner = viewModel::closeBanner,
+        contentPadding = contentPadding,
+    )
 }
 
 /** Without the minutes, so that the greeting is not drawn again with each answer. */

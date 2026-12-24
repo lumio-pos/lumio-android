@@ -7,8 +7,10 @@ import com.app.lumio.network.UserSession
 import com.app.lumio.owner.feature.signin.domain.AccessRefresh
 import com.app.lumio.owner.feature.signin.domain.Profile
 import com.app.lumio.owner.rejected
+import com.app.lumio.owner.shared.subscription.Subscription
 import java.io.File
 import java.nio.file.Files
+import java.time.LocalDate
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -186,6 +188,42 @@ class ApiAccessRepositoryTest {
         assertNull(slow.permissions.value)
         assertNull(slow.profile.value)
         assertFalse(file.exists())
+    }
+
+    @Test
+    fun `the subscription is the last one the API gave and is not stored`() = runBlocking {
+        assertNull(access.subscription.value)
+        val grace = SubscriptionStatus(
+            state = "grace",
+            stateEndsAt = Instant.parse("2027-01-02T17:00:00Z"),
+            changedAt = Instant.parse("2026-12-26T17:00:00Z"),
+        )
+
+        answer = ApiResult.Success(user.copy(subscriptionStatus = grace))
+        access.refresh()
+        answer = ApiResult.NoConnection
+        access.refresh()
+        assertEquals(Subscription.Grace(LocalDate.of(2027, 1, 3)), access.subscription.value)
+
+        val restarted = repository()
+        restarted.load()
+        assertNull(restarted.subscription.value)
+
+        access.clear()
+        assertNull(access.subscription.value)
+    }
+
+    @Test
+    fun `an unknown state replaces the subscription that was there`() = runBlocking {
+        val since = Instant.parse("2026-12-18T17:00:00Z")
+        answer = ApiResult.Success(user.copy(subscriptionStatus = SubscriptionStatus("read_only", null, since)))
+        access.refresh()
+        assertEquals(Subscription.ReadOnly(LocalDate.of(2026, 12, 19)), access.subscription.value)
+
+        answer = ApiResult.Success(user.copy(subscriptionStatus = SubscriptionStatus("paused", null, since)))
+        assertEquals(AccessRefresh.Done, access.refresh())
+
+        assertNull(access.subscription.value)
     }
 
     private fun repository() = ApiAccessRepository({ answer }, file)

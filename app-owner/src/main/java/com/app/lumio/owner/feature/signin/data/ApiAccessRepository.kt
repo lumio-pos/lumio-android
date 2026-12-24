@@ -7,6 +7,8 @@ import com.app.lumio.network.getSession
 import com.app.lumio.owner.feature.signin.domain.AccessRefresh
 import com.app.lumio.owner.feature.signin.domain.AccessRepository
 import com.app.lumio.owner.feature.signin.domain.Profile
+import com.app.lumio.owner.shared.subscription.Subscription
+import com.app.lumio.owner.shared.subscription.toSubscription
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -42,9 +44,11 @@ class ApiAccessRepository internal constructor(
     private val new = File("${file.path}.new")
     private val heldPermissions = MutableStateFlow<Set<String>?>(null)
     private val heldProfile = MutableStateFlow<Profile?>(null)
+    private val heldSubscription = MutableStateFlow<Subscription?>(null)
 
     override val permissions = heldPermissions.asStateFlow()
     override val profile = heldProfile.asStateFlow()
+    override val subscription = heldSubscription.asStateFlow()
 
     override suspend fun load() = withContext(oneAtATime) {
         if (heldPermissions.value == null) heldPermissions.value = stored()
@@ -72,6 +76,7 @@ class ApiAccessRepository internal constructor(
     override suspend fun clear() = withContext(NonCancellable + oneAtATime) {
         deleteStored()
         heldProfile.value = null
+        heldSubscription.value = null
         heldPermissions.value = null
     }
 
@@ -88,6 +93,7 @@ class ApiAccessRepository internal constructor(
             deleteStored()
         }
         heldProfile.value = Profile(user.email, user.role.name, user.outletIds.size)
+        heldSubscription.value = user.subscriptionStatus.toSubscription()
         heldPermissions.value = user.permissions
     }
 
