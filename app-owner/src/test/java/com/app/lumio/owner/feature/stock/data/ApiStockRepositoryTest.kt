@@ -339,6 +339,54 @@ class ApiStockRepositoryTest {
         assertEquals(StockResult.Success(emptyList<OutletAlerts>()), withTimeout(5_000) { repository.lowStock() })
     }
 
+    @Test
+    fun `the stock of one outlet has every item, with a badge only where somebody has to look`() {
+        val levels = listOf(
+            StockLevel("air", "Air Galon", "liter", "48", null, isLow = false, isNegative = false),
+            StockLevel("es", "Es Batu", "kg", "-0.001", null, isLow = false, isNegative = true),
+            StockLevel("gelas", "Gelas 12 oz", "pcs", "0", null, isLow = false, isNegative = false),
+            StockLevel("gula", "Gula Aren", "kg", "2.35", "2.5", isLow = true, isNegative = false),
+        )
+
+        val expected = listOf(
+            StockItem("air", "Air Galon", "48", "liter", null, badge = null),
+            StockItem("es", "Es Batu", "-0.001", "kg", null, Minus),
+            StockItem("gelas", "Gelas 12 oz", "0", "pcs", null, Empty),
+            StockItem("gula", "Gula Aren", "2.35", "kg", "2.5", Low),
+        )
+        assertEquals(StockResult.Success(expected), stock("kemang", ApiResult.Success(levels)))
+        assertEquals(listOf("kemang" to "all"), levelReads)
+    }
+
+    @Test
+    fun `a failure of one outlet says when the outlet itself is lost`() {
+        val failures = mapOf(
+            rejected("E-180001") to StockResult.Failure.OutletLost,
+            rejected("E-180002") to StockResult.Failure.OutletLost,
+            rejected("E-110011") to StockResult.Failure.NoAccess,
+            rejected("E-100004") to StockResult.Failure.NoAnswer(),
+            ApiResult.NoConnection to StockResult.Failure.NoConnection,
+            ApiResult.NoAnswer to StockResult.Failure.NoAnswer(),
+            ApiResult.Unreadable(502) to StockResult.Failure.NoAnswer(),
+            ApiResult.SignedOut to StockResult.Failure.NoAnswer(),
+        )
+
+        for ((answer, failure) in failures) assertEquals("$answer", failure, stock("kemang", answer))
+    }
+
+    private fun stock(outletId: String, levels: ApiResult<List<StockLevel>>) = runBlocking {
+        ApiStockRepository(
+            outlets = object : OutletRepository {
+                override suspend fun outlets() = error("One outlet needs no list of them")
+            },
+            alerts = { error("One outlet needs no alerts") },
+            levels = { id, status ->
+                levelReads += id to status
+                levels
+            },
+        ).stock(outletId)
+    }
+
     /** Milk is low in the first one and tea in the second. */
     private fun twoOutlets(
         unitsTimeout: Duration = 5.seconds,

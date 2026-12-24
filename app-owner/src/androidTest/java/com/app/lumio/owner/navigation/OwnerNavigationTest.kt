@@ -136,7 +136,13 @@ class OwnerNavigationTest {
                     viewModels = viewModels,
                     pages = {
                         pagesBuilt++
-                        listOf(home, sales, StockPages({ stock }, connection), AccountPages(session), pages)
+                        listOf(
+                            home,
+                            sales,
+                            StockPages({ stock }, { FakeOutlets() }, connection),
+                            AccountPages(session),
+                            pages,
+                        )
                     },
                 )
             }
@@ -1063,6 +1069,8 @@ class OwnerNavigationTest {
             reads++
             return answer.await()
         }
+
+        override suspend fun stock(outletId: String) = error("No test picks an outlet")
     }
 
     private class FakeAccess : AccessRepository {

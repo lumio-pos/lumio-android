@@ -34,21 +34,31 @@ import com.app.lumio.designsystem.R as DesignR
 /** One item in the card of its outlet. Each row is its own item of the list and draws its part of the card. */
 @Composable
 internal fun StockRow(item: StockItem, first: Boolean, last: Boolean) {
-    val look = item.badge.look
+    val look = item.badge?.look
     CardRow(
         divided = !first,
         modifier = Modifier.cardSlice(first, last).semantics(mergeDescendants = true) {},
-        chip = { IconChip(look.fill, look.icon, look.tint) },
+        chip = {
+            IconChip(
+                fill = look?.fill ?: LumioColors.bgSubtle,
+                icon = look?.icon ?: DesignR.drawable.ic_package,
+                tint = look?.tint ?: LumioColors.textSecondary,
+            )
+        },
     ) {
         NameAndValue(
             name = { Text(item.name, style = LumioTypography.titleS) },
             value = { Text(quantityText(item.onHand, item.unit), style = LumioTypography.titleS) },
         )
-        NameAndValue(
-            name = { Threshold(item) },
-            value = { Badge(stringResource(look.label), tone = look.tone) },
-            verticalAlignment = Alignment.CenterVertically,
-        )
+        if (look == null) {
+            Threshold(item)
+        } else {
+            NameAndValue(
+                name = { Threshold(item) },
+                value = { Badge(stringResource(look.label), tone = look.tone) },
+                verticalAlignment = Alignment.CenterVertically,
+            )
+        }
     }
 }
 
@@ -85,7 +95,7 @@ internal fun StockRowSkeleton(name: Dp, onHand: Dp, first: Boolean, last: Boolea
     }
 }
 
-private class BadgeLook(
+internal class BadgeLook(
     @StringRes val label: Int,
     val tone: BadgeTone,
     @DrawableRes val icon: Int,
@@ -93,7 +103,7 @@ private class BadgeLook(
     val tint: Color,
 )
 
-private val StockBadge.look: BadgeLook
+internal val StockBadge.look: BadgeLook
     get() = when (this) {
         StockBadge.Minus -> errorLook(R.string.stock_minus)
         StockBadge.Empty -> errorLook(R.string.stock_empty)

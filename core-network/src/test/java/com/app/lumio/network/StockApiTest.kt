@@ -40,7 +40,7 @@ class StockApiTest {
     fun `the levels of an outlet are read in the asked status, page by page`() = runBlocking {
         val engine = twoPages((1..200).map { level("i$it") }, listOf(level("i200"), level("i201")))
 
-        val levels = (signedInApi(engine).listStockLevels("o1", "low") as ApiResult.Success).value
+        val levels = (signedInApi(engine).listStockLevels("o1", "all") as ApiResult.Success).value
 
         assertEquals((1..201).map { "i$it" }, levels.map { it.itemId })
         assertEquals(
@@ -48,7 +48,7 @@ class StockApiTest {
             levels.last(),
         )
         assertEquals(
-            listOf(1, 2).map { "https://api.lumiopos.com/outlets/o1/stock-levels?status=low&page=$it&pageSize=200" },
+            listOf(1, 2).map { "https://api.lumiopos.com/outlets/o1/stock-levels?status=all&page=$it&pageSize=200" },
             engine.requestHistory.map { it.url.toString() },
         )
     }
