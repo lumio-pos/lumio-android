@@ -2,6 +2,7 @@
 
 ## v0.1.0
 
+- 7 docs: let the owner app epics go into develop LUM-230
 - 6 docs: give an epic its own branch LUM-230
 - 5 chore: add the token generator LUM-143
 - 4 feat: let owners and managers sign in to the owner app LUM-21
