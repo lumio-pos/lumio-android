@@ -64,10 +64,10 @@ Indonesian. Decided by the design owner on 19 December 2026. The writing rules a
 
 ## Checks
 
-Run from the repository root. Gradle runs on JDK 25, set in `gradle/gradle-daemon-jvm.properties`. Tests in `src/androidTest` need a device or an emulator. Run them with `./gradlew connectedDebugAndroidTest` when the code they test changes. The build fails when the unit tests cover less than 50% of the lines. `./gradlew :koverHtmlReport` shows which lines.
+Run from the repository root. Gradle runs on JDK 25, set in `gradle/gradle-daemon-jvm.properties`. Tests in `src/androidTest` need a device or an emulator. Run them with `./gradlew connectedDebugAndroidTest` when the code they test changes. `build` does not compile them, so the command below names their compile task. The build fails when the unit tests cover less than 50% of the lines. `./gradlew :koverHtmlReport` shows which lines.
 
 ```
-./gradlew build
+./gradlew build compileDebugAndroidTestKotlin
 ```
 
 The gates in `CONTRIBUTING.md` use this command. CI (`.github/workflows/ci.yml`) runs the same tasks on every pull request, and checks that the release APK is aligned to 16 KB.
