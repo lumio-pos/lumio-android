@@ -9,7 +9,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -17,6 +16,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.app.lumio.designsystem.LumioColors
+import com.app.lumio.designsystem.LumioTheme
 import com.app.lumio.network.LumioApi
 import com.app.lumio.owner.navigation.OwnerNavigation
 import dagger.hilt.android.AndroidEntryPoint
@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             val signedIn by api.signedIn.collectAsState(initial = null)
-            MaterialTheme {
+            LumioTheme {
                 // The tags as resource ids let uiautomator see which screen shows.
                 Box(Modifier.fillMaxSize().background(LumioColors.bgApp).semantics { testTagsAsResourceId = true }) {
                     OwnerNavigation(signedIn)
