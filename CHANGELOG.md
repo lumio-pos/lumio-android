@@ -2,6 +2,7 @@
 
 ## v0.1.0
 
+- 5 chore: add the token generator LUM-143
 - 4 feat: let owners and managers sign in to the owner app LUM-21
 - 3 chore: work out discount days and buy get offers LUM-242
 - 2 ci: check the changelog and the version code LUM-156
