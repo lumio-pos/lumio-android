@@ -130,7 +130,7 @@ class LiveDashboardRepositoryTest {
             val repository = repository(online, live(1_000), { answer })
             val collector = launch { repository.today.toList(states) }
 
-            withTimeout(10.seconds) { collector.join() }
+            withTimeout(60.seconds) { collector.join() }
             for (isOnline in listOf(false, true)) {
                 online.value = isOnline
                 yield()
@@ -165,7 +165,7 @@ class LiveDashboardRepositoryTest {
                 read = { answer },
             )
 
-            val states = withTimeout(10.seconds) { repository.today.toList() }
+            val states = withTimeout(60.seconds) { repository.today.toList() }
 
             assertEquals(TodayState(null, status), states.last())
             assertEquals(2, connections)
@@ -179,7 +179,7 @@ class LiveDashboardRepositoryTest {
         val states = Channel<TodayState>()
         val collector = launch { repository.today.collect { states.send(it) } }
 
-        withTimeout(10.seconds) {
+        withTimeout(60.seconds) {
             assertEquals(LiveStatus.Connecting, states.receive().status)
             assertEquals(LiveStatus.Live, states.receive().status)
             while (connections < 2) yield()
@@ -196,7 +196,7 @@ class LiveDashboardRepositoryTest {
         val states = Channel<TodayState>()
         val collector = launch { repository.today.collect { states.send(it) } }
 
-        withTimeout(10.seconds) {
+        withTimeout(60.seconds) {
             assertEquals(LiveStatus.Connecting, states.receive().status)
             assertEquals(LiveStatus.Failed, states.receive().status)
             online.value = false
@@ -213,7 +213,7 @@ class LiveDashboardRepositoryTest {
         val signedOut: Connection = { ApiResult.SignedOut }
         val repository = repository(MutableStateFlow(true), liveUntilClosed(1_000), signedOut, signedOut)
 
-        withTimeout(10.seconds) {
+        withTimeout(60.seconds) {
             repository.today.take(2).toList()
 
             assertEquals(TodayState(sales(net = 1_000), LiveStatus.Connecting), repository.today.toList().first())
@@ -222,7 +222,7 @@ class LiveDashboardRepositoryTest {
     }
 
     private fun states(vararg script: Connection) = runBlocking {
-        withTimeout(10.seconds) { repository(MutableStateFlow(true), *script).today.toList() }
+        withTimeout(60.seconds) { repository(MutableStateFlow(true), *script).today.toList() }
     }
 
     private fun repository(

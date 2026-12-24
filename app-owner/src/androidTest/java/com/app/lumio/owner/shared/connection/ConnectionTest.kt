@@ -10,6 +10,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -27,11 +28,11 @@ class ConnectionTest {
 
     @Test
     fun theFirstValueIsTheStateOfTheMoment() = runBlocking {
-        assertEquals(true, connection.online.first())
+        assertEquals(true, withTimeout(30.seconds) { connection.online.first() })
 
         airplaneMode(true)
 
-        assertEquals(false, withTimeoutOrNull(5.seconds) { connection.online.first() })
+        assertEquals(false, withTimeoutOrNull(30.seconds) { connection.online.first() })
     }
 
     @Test

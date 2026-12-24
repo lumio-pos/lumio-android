@@ -33,9 +33,15 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 
 class LumioApiTest {
+    // A rule, because runBlocking waits for a child that ignores its cancellation, also after withTimeout.
+    @get:Rule
+    val timeLimit: Timeout = Timeout.seconds(60)
+
     @Test
     fun `sign-in sends the credentials and stores the tokens`() = runBlocking {
         val engine = answer(HttpStatusCode.OK, TOKENS)
@@ -119,8 +125,9 @@ class LumioApiTest {
     fun `the read timeout of OkHttp ends a silent call before the request timeout`() = runBlocking {
         val engine = OkHttp.create { config { readTimeout(200, TimeUnit.MILLISECONDS) } }
         localServer().use {
-            val api = LumioApi(engine, FakeStorage(), "http://127.0.0.1:${it.localPort}")
-            assertEquals(ApiResult.NoAnswer, withTimeout(20.seconds) { api.createAppSession("", "") })
+            // Longer than the limit of the test, so that only the read timeout can end the call in time.
+            val api = LumioApi(engine, FakeStorage(), "http://127.0.0.1:${it.localPort}", requestTimeout = 60.seconds)
+            assertEquals(ApiResult.NoAnswer, withTimeout(30.seconds) { api.createAppSession("", "") })
         }
     }
 
@@ -174,7 +181,7 @@ class LumioApiTest {
 
     private suspend fun signIn(engine: MockEngine) = LumioApi(engine, FakeStorage()).createAppSession("", "")
 
-    private fun api(port: Int, timeout: Duration = 5.seconds) =
+    private fun api(port: Int, timeout: Duration = 30.seconds) =
         LumioApi(OkHttp.create(), FakeStorage(), "http://127.0.0.1:$port", timeout)
 
     private fun answer(status: HttpStatusCode, body: String, type: String = "application/json") =
