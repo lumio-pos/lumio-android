@@ -30,7 +30,8 @@ jobs:
           cache-provider: basic
       # With --continue, the coverage is there to read when it is what fails the check.
       # The release variant has the same sources, and the release-build job compiles it.
-      - run: ./gradlew check assembleDebug :koverLog :koverHtmlReport --continue -x koverGenerateArtifactRelease
+      # Lint reads the device tests but does not compile them, so their compile task is named here.
+      - run: ./gradlew check assembleDebug compileDebugAndroidTestKotlin :koverLog :koverHtmlReport --continue -x koverGenerateArtifactRelease
       # Without the file, a test failed. After a success the file has to be there.
       - run: cat build/kover/coverage.txt >> "$GITHUB_STEP_SUMMARY"
         if: success() || hashFiles('build/kover/coverage.txt') != ''
