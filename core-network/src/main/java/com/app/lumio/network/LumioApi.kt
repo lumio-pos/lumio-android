@@ -52,6 +52,9 @@ class LumioApi internal constructor(
     /** Starts with what the device has stored. Turns false when the user signs out or the session ends. */
     val signedIn: Flow<Boolean> = session.signedIn
 
+    /** True after the API ended the session, until the next sign-in or the next start of the app. */
+    val sessionEndedByApi: Boolean get() = session.endedByApi
+
     /**
      * Signs in to the owner app. The API answers `E-110005` for a wrong email, a wrong password and
      * a locked account alike.
@@ -109,7 +112,8 @@ class LumioApi internal constructor(
                 if (status.isSuccess()) {
                     ApiResult.Success(json.decodeFromString<SuccessBody<T>>(answer).result)
                 } else {
-                    ApiResult.Rejected(json.decodeFromString<ErrorBody>(answer).errors)
+                    val body = json.decodeFromString<ErrorBody>(answer)
+                    ApiResult.Rejected(body.errors, body.meta.retryAfterSeconds?.seconds)
                 }
             } catch (_: IllegalArgumentException) {
                 ApiResult.Unreadable(status.value)
@@ -136,4 +140,7 @@ private const val NOT_SIGNED_IN = "E-110006"
 private class SuccessBody<T>(val result: T)
 
 @Serializable
-private class ErrorBody(val errors: List<ApiError>)
+private class ErrorBody(val errors: List<ApiError>, val meta: ErrorMeta = ErrorMeta())
+
+@Serializable
+private class ErrorMeta(val retryAfterSeconds: Int? = null)

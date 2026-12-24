@@ -60,6 +60,10 @@ internal class AppSession(
     private val inUse = MutableStateFlow<SignIn?>(null)
     private var isLoaded = false
 
+    @Volatile
+    var endedByApi = false
+        private set
+
     val signedIn: Flow<Boolean> = inUse.map { it != null }.distinctUntilChanged().onStart { current() }
 
     suspend fun current(): SignIn? = locked { inUse.value }
@@ -67,6 +71,7 @@ internal class AppSession(
     suspend fun start(tokens: AppTokens) = locked {
         // When the device cannot store them, the user stays signed in until the app stops.
         storage.save(tokens)
+        endedByApi = false
         inUse.value = SignIn(tokens)
     }
 
@@ -127,7 +132,14 @@ internal class AppSession(
             }
             is ApiResult.Failure -> {
                 val isRefused = result.isRejectedWith(REFRESH_TOKEN_REFUSED)
-                if (isRefused) locked { if (inUse.value === this) remove() }
+                if (isRefused) {
+                    locked {
+                        if (inUse.value === this) {
+                            endedByApi = true
+                            remove()
+                        }
+                    }
+                }
                 val failure = if (isRefused) ApiResult.SignedOut else result
                 lastFailure = FailedRefresh(failure)
                 failure
@@ -160,6 +172,3 @@ internal class AppSession(
 }
 
 private const val REFRESH_TOKEN_REFUSED = "E-110012"
-
-internal fun ApiResult<*>.isRejectedWith(code: String) =
-    this is ApiResult.Rejected && errors.any { it.code == code }

@@ -1,5 +1,6 @@
 package com.app.lumio.network
 
+import kotlin.time.Duration
 import kotlinx.serialization.Serializable
 
 sealed interface ApiResult<out T> {
@@ -7,8 +8,8 @@ sealed interface ApiResult<out T> {
 
     sealed interface Failure : ApiResult<Nothing>
 
-    /** The API refused the request. */
-    data class Rejected(val errors: List<ApiError>) : Failure
+    /** The API refused the request. [retryAfter] is there when it got too many of them. */
+    data class Rejected(val errors: List<ApiError>, val retryAfter: Duration? = null) : Failure
 
     /** Nobody is signed in, or the session has ended. */
     data object SignedOut : Failure
@@ -29,3 +30,6 @@ sealed interface ApiResult<out T> {
 /** [field] is `_root` when no single field is at fault. */
 @Serializable
 data class ApiError(val code: String, val field: String)
+
+fun ApiResult<*>.isRejectedWith(code: String) =
+    this is ApiResult.Rejected && errors.any { it.code == code }

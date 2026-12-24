@@ -73,6 +73,19 @@ class LumioApiTest {
     }
 
     @Test
+    fun `a request over the limit says when to try again`() = runBlocking {
+        val body = """
+            {"success":false,"message":"Too many.","meta":{"retryAfterSeconds":30},"result":null,
+             "errors":[{"code":"E-100007","field":"_root","message":"Too many."}]}
+        """
+
+        assertEquals(
+            ApiResult.Rejected(listOf(ApiError("E-100007", "_root")), retryAfter = 30.seconds),
+            signIn(answer(HttpStatusCode.TooManyRequests, body)),
+        )
+    }
+
+    @Test
     fun `an answer from a proxy is unreadable, whatever its content type`() = runBlocking {
         for (type in listOf("text/html", "html")) {
             assertEquals(ApiResult.Unreadable(502), signIn(answer(HttpStatusCode.BadGateway, "<html></html>", type)))
