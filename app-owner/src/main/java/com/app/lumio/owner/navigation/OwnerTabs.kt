@@ -1,0 +1,60 @@
+package com.app.lumio.owner.navigation
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+
+/**
+ * The tabs of the signed-in part, each with its own back stack. Every member reads state, so call them
+ * inside the content of a page and not while the pages are built.
+ */
+class OwnerTabs(
+    private val stacks: Map<OwnerTab, NavBackStack<NavKey>>,
+    chosen: MutableState<OwnerTab>,
+    permissions: State<Set<String>?>,
+) {
+    private var chosen by chosen
+    private val permissions by permissions
+
+    /** Empty while the permissions are not known. */
+    val visible: List<OwnerTab>
+        get() = permissions?.let { held ->
+            OwnerTab.entries.filter { it.permission == null || it.permission in held }
+        }.orEmpty()
+
+    /** Beranda while the chosen tab is not visible, so that the tab returns together with its permission. */
+    val selected: OwnerTab
+        get() = chosen.takeIf { it in visible } ?: OwnerTab.HomeTab
+
+    private val stack get() = stacks.getValue(selected)
+
+    fun select(tab: OwnerTab) {
+        chosen = tab
+    }
+
+    /**
+     * Opens [page] on top of [from]. Does nothing when [from] is no longer the page that shows, because
+     * a page takes taps until it has faded out.
+     */
+    fun open(page: NavKey, from: NavKey) {
+        if (stack.last() == from) stack.add(page)
+    }
+
+    /** Closes [page] when it is the one that shows. A second tap on its back button does nothing. */
+    fun close(page: NavKey) {
+        if (stack.size > 1 && stack.last() == page) stack.removeLastOrNull()
+    }
+
+    /** The back of the system: to the page below, and from the root of a tab to Beranda. */
+    fun back() {
+        if (stack.size > 1) stack.removeLastOrNull() else chosen = OwnerTab.HomeTab
+    }
+}
+
+/** The space that a page keeps free below its top bar: at the sides for the system, at the bottom for the tabs too. */
+val LocalBarPadding = compositionLocalOf { PaddingValues() }

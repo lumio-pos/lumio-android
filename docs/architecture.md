@@ -47,7 +47,9 @@ cashier/
 └── di/
 ```
 
-The owner app uses the same pattern in `com.app.lumio.owner`, with the features `signin`, `dashboard`, `report`, `stock` and `alert`.
+The owner app uses the same pattern in `com.app.lumio.owner`, with the features `signin`, `dashboard`, `report`, `stock`, `alert` and `account`. Each tab names its pages in one class in `navigation/`, for example `StockPages`.
+
+The texts of a feature are in `res/values/strings_<feature>.xml`. `strings.xml` keeps the app name, the sign-in and what several features use.
 
 The application ids are not decided here. They are registered together with the signing key (O8 in [open-questions.md](open-questions.md)). Until then `app-owner` keeps `com.app.lumio`. `app-cashier` is an Android library until then, because only an application needs an id.
 

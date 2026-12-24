@@ -1,5 +1,6 @@
 package com.app.lumio.owner.navigation
 
+import android.app.ActivityManager
 import android.content.Intent
 import android.os.ParcelFileDescriptor
 import android.view.ViewGroup
@@ -18,14 +19,23 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModel
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavKey
 import androidx.test.platform.app.InstrumentationRegistry
+import com.app.lumio.designsystem.TopBar
 import com.app.lumio.owner.MainActivity
+import com.app.lumio.owner.feature.signin.domain.AccessRefresh
+import com.app.lumio.owner.feature.signin.domain.AccessRepository
+import com.app.lumio.owner.feature.signin.domain.Profile
 import com.app.lumio.owner.feature.signin.domain.SessionRepository
 import com.app.lumio.owner.feature.signin.domain.SignInResult
 import com.app.lumio.owner.shared.connection.Connection
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -35,6 +45,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.Serializable
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -47,8 +58,11 @@ import org.junit.Test
 class OwnerNavigationTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val session = FakeSession()
+    private val access = FakeAccess()
     private val connection = FakeConnection()
-    private val viewModels = PartViewModels()
+    private val pages = TestPages()
+    private var viewModels = PartViewModels()
+    private var pagesBuilt = 0
     private lateinit var saved: SaveableStateRegistry
     private lateinit var activity: MainActivity
 
@@ -68,7 +82,16 @@ class OwnerNavigationTest {
         val view = ComposeView(activity)
         view.setContent {
             CompositionLocalProvider(LocalSaveableStateRegistry provides saved) {
-                OwnerNavigation(session, connection, viewModels)
+                OwnerNavigation(
+                    session = session,
+                    access = access,
+                    connection = connection,
+                    viewModels = viewModels,
+                    pages = {
+                        pagesBuilt++
+                        listOf(HomePages(), SalesPages(), StockPages(), AccountPages(session), pages)
+                    },
+                )
             }
         }
         activity.setContentView(view)
@@ -94,6 +117,8 @@ class OwnerNavigationTest {
         tap("Masuk")
         waitUntil("signed-in") { shownPart() }
 
+        waitUntil(listOf("Beranda", "Transaksi", "Stok", "Akun")) { tabLabels() }
+        openTab("Akun")
         tap("Keluar")
         waitUntil("welcome") { shownScreen() }
         tap("Masuk dengan email")
@@ -317,6 +342,261 @@ class OwnerNavigationTest {
         waitUntil("welcome") { shownScreen() }
     }
 
+    @Test
+    fun eachTabShowsItsOwnPage() = runBlocking(Dispatchers.Main) {
+        signIn()
+        assertEquals("Beranda", title())
+
+        for (tab in listOf("Transaksi", "Stok", "Akun", "Beranda")) {
+            openTab(tab)
+            assertEquals(listOf(tab), selectedTabs())
+        }
+    }
+
+    @Test
+    fun backGoesThroughThePagesOfTheTabThenToBerandaThenOut() = runBlocking(Dispatchers.Main) {
+        signIn()
+        assertFalse(activity.onBackPressedDispatcher.hasEnabledCallbacks())
+        openTab("Transaksi")
+        openPageInStock()
+
+        goBack()
+        waitUntil("Stok") { title() }
+
+        goBack()
+        waitUntil("Beranda") { title() }
+        assertEquals(listOf("Beranda"), selectedTabs())
+        assertFalse(activity.onBackPressedDispatcher.hasEnabledCallbacks())
+    }
+
+    @Test
+    fun aTabKeepsItsPageWhileAnotherOneShows() = runBlocking(Dispatchers.Main) {
+        signIn()
+        openPageInStock()
+
+        openTab("Beranda")
+        tap("Stok")
+
+        waitUntil(FIRST) { title() }
+    }
+
+    @Test
+    fun aDoubleTapOnTheBackOfTheTopBarClosesOnePage() = runBlocking(Dispatchers.Main) {
+        signIn()
+        openPageInStock()
+        pages.tabs.open(SecondPage, from = FirstPage)
+        waitUntil(SECOND) { title() }
+
+        repeat(2) { tapBackOfTopBar() }
+        waitUntil(FIRST) { title() }
+
+        repeat(2) { tapBackOfTopBar() }
+        waitUntil("Stok") { title() }
+        assertEquals(listOf("Stok"), selectedTabs())
+    }
+
+    @Test
+    fun aRoleSeesOnlyTheTabsItMayRead() = runBlocking(Dispatchers.Main) {
+        access.stored = setOf("sales.view")
+        signIn(tabs = listOf("Beranda", "Transaksi", "Akun"))
+
+        access.permissions.value = emptySet()
+        waitUntil(listOf("Beranda", "Akun")) { tabLabels() }
+    }
+
+    @Test
+    fun berandaShowsWithoutABarWhileNobodyKnowsThePermissions() = runBlocking(Dispatchers.Main) {
+        access.stored = null
+        access.phoneReads = CompletableDeferred()
+        signIn(tabs = emptyList())
+        assertNull(title())
+
+        access.phoneReads.complete(Unit)
+        waitUntil("Beranda") { title() }
+        assertEquals(emptyList<String>(), tabLabels())
+
+        access.permissions.value = setOf("stock.view")
+        waitUntil(listOf("Beranda", "Stok", "Akun")) { tabLabels() }
+        assertEquals("Beranda", title())
+    }
+
+    @Test
+    fun aTabThatLosesItsPermissionMakesWayForBerandaAndComesBackWithItsPage() = runBlocking(Dispatchers.Main) {
+        signIn()
+        openPageInStock()
+
+        access.permissions.value = setOf("sales.view")
+        waitUntil("Beranda") { title() }
+        assertEquals(listOf("Beranda", "Transaksi", "Akun"), tabLabels())
+        assertEquals(listOf("Beranda"), selectedTabs())
+        assertFalse(activity.onBackPressedDispatcher.hasEnabledCallbacks())
+
+        access.permissions.value = BOTH
+        waitUntil(FIRST) { title() }
+    }
+
+    @Test
+    fun thePermissionsAreReadAgainWhenTheConnectionReturns() = runBlocking(Dispatchers.Main) {
+        connection.state.value = false
+        access.answer = AccessRefresh.NoConnection
+        signIn()
+        waitUntil(1) { access.refreshes.size }
+        delay(FIRST_PAUSE_OVER)
+        assertEquals("asked again while offline", 1, access.refreshes.size)
+
+        access.answer = AccessRefresh.Done
+        connection.state.value = true
+        waitUntil(2) { access.refreshes.size }
+        delay(FIRST_PAUSE_OVER)
+        assertEquals("asked again after an answer", 2, access.refreshes.size)
+    }
+
+    @Test
+    fun aFailedReadIsTriedAgainAfterGrowingPauses() = runBlocking(Dispatchers.Main) {
+        access.answer = AccessRefresh.Failed()
+        signIn()
+
+        waitUntil(true) { access.refreshes.size >= 3 }
+        val (first, second, third) = access.refreshes
+        assertTrue("${second - first}", second - first >= 2.seconds)
+        assertTrue("${third - second}", third - second >= 4.seconds)
+
+        // The next pause lasts 8 seconds or more, but a new connection starts over.
+        val before = access.refreshes.size
+        connection.state.value = false
+        waitUntil(before + 1) { access.refreshes.size }
+        connection.state.value = true
+        waitUntil(true) { access.refreshes.size >= before + 3 }
+        val pause = access.refreshes[before + 2] - access.refreshes[before + 1]
+        assertTrue("$pause", pause < 8.seconds)
+    }
+
+    @Test
+    fun aRefusedReadIsTriedAgainWhenTheApiAllowsIt() = runBlocking(Dispatchers.Main) {
+        access.answer = AccessRefresh.Failed(retryAfter = 5.seconds)
+        signIn()
+
+        waitUntil(true) { access.refreshes.size >= 2 }
+
+        val (first, second) = access.refreshes
+        assertTrue("${second - first}", second - first >= 5.seconds)
+    }
+
+    @Test
+    fun thePermissionsAreReadAgainWhenTheAppComesToTheFront() = runBlocking(Dispatchers.Main) {
+        signIn()
+        waitUntil(1) { access.refreshes.size }
+
+        activity.moveTaskToBack(true)
+        waitUntil(Lifecycle.State.CREATED) { activity.lifecycle.currentState }
+        assertEquals(1, access.refreshes.size)
+        activity.getSystemService(ActivityManager::class.java).appTasks
+            .single { it.taskInfo?.taskId == activity.taskId }.moveToFront()
+
+        waitUntil(2) { access.refreshes.size }
+    }
+
+    @Test
+    fun aTapOnKeluarWhileAkunFadesOutDoesNotSignOut() = runBlocking(Dispatchers.Main) {
+        signIn()
+        openTab("Akun")
+
+        tap("Beranda")
+        waitUntil(listOf("Beranda")) { selectedTabs() }
+        var taps = 0
+        withTimeoutOrNull(5.seconds) {
+            while (nodes().any { "Keluar" in it.label() }) {
+                tap("Keluar")
+                taps++
+                delay(20.milliseconds)
+            }
+        }
+
+        assertTrue("Akun was gone before the first tap", taps > 0)
+        assertEquals("Beranda", title())
+        assertEquals(true, session.state.value)
+    }
+
+    @Test
+    fun theNextUserStartsOnBerandaWithNoPageOfTheLastOne() = runBlocking(Dispatchers.Main) {
+        val waysOut = listOf<() -> Unit>(
+            { tap("Keluar") },
+            {
+                session.endedByApi = true
+                session.state.value = false
+            },
+        )
+        for ((index, leave) in waysOut.withIndex()) {
+            signIn()
+            openTab("Transaksi")
+            pages.tabs.open(FirstPage, from = SalesRoot)
+            waitUntil(FIRST) { title() }
+            openPageInStock()
+            openTab("Akun")
+
+            val built = pagesBuilt
+            val viewModel = pages.viewModel
+            leave()
+            waitUntil("signed-out") { shownPart() }
+            waitUntil(index + 1) { access.clears }
+            assertTrue("the view model outlives its user", viewModel.cleared)
+
+            signIn()
+            assertEquals("Beranda", title())
+            assertEquals(built + 1, pagesBuilt)
+            for (tab in listOf("Transaksi", "Stok", "Beranda")) openTab(tab)
+        }
+    }
+
+    @Test
+    fun aRecreatedActivityShowsTheSamePage() = runBlocking(Dispatchers.Main) {
+        signIn()
+        openPageInStock()
+
+        show(restored = saved.performSave())
+
+        waitUntil(FIRST) { title() }
+        assertEquals(listOf("Stok"), selectedTabs())
+        goBack()
+        waitUntil("Stok") { title() }
+    }
+
+    @Test
+    fun aNewProcessShowsTheSamePageOnceThePermissionsAreRead() = runBlocking(Dispatchers.Main) {
+        signIn()
+        openPageInStock()
+
+        access.permissions.value = null
+        access.phoneReads = CompletableDeferred()
+        viewModels = PartViewModels()
+        show(restored = saved.performSave())
+        waitUntil("signed-in") { shownPart() }
+        assertEquals(emptyList<String>(), tabLabels() + headings())
+        access.phoneReads.complete(Unit)
+
+        val seen = mutableSetOf<String>()
+        waitUntil(FIRST) { title().also { seen += headings() } }
+        assertEquals("no other page flashes", setOf(FIRST), seen)
+        assertEquals(listOf("Stok"), selectedTabs())
+    }
+
+    private suspend fun signIn(tabs: List<String> = listOf("Beranda", "Transaksi", "Stok", "Akun")) {
+        session.state.value = true
+        waitUntil("signed-in") { shownPart() }
+        waitUntil(tabs) { tabLabels() }
+    }
+
+    private suspend fun openTab(name: String) {
+        tap(name)
+        waitUntil(name) { title() }
+    }
+
+    private suspend fun openPageInStock() {
+        openTab("Stok")
+        pages.tabs.open(FirstPage, from = StockRoot)
+        waitUntil(FIRST) { title() }
+    }
+
     private suspend fun openForm() {
         session.state.value = false
         waitUntil("welcome") { shownScreen() }
@@ -348,7 +628,7 @@ class OwnerNavigationTest {
     private fun isSecure() = activity.window.attributes.flags and FLAG_SECURE != 0
 
     private suspend fun <T> waitUntil(expected: T, actual: () -> T) {
-        withTimeoutOrNull(5.seconds) { while (actual() != expected) delay(20.milliseconds) }
+        withTimeoutOrNull(30.seconds) { while (actual() != expected) delay(20.milliseconds) }
         assertEquals(expected, actual())
     }
 
@@ -364,6 +644,23 @@ class OwnerNavigationTest {
     private fun canOpenForm() = SemanticsProperties.Disabled !in nodes().single { it.opensForm() }.config
 
     private fun SemanticsNode.opensForm() = "Masuk dengan email" in label() && SemanticsActions.OnClick in config
+
+    /** Null while one page makes way for the next, because both are there then. */
+    private fun title() = headings().singleOrNull()
+
+    private fun headings() = nodes().filter { SemanticsProperties.Heading in it.config }.flatMap { it.label() }
+
+    private fun tabLabels() = tabNodes().flatMap { it.label() }
+
+    private fun selectedTabs() =
+        tabNodes().filter { it.config[SemanticsProperties.Selected] }.flatMap { it.label() }
+
+    private fun tabNodes() = nodes().filter { SemanticsProperties.Selected in it.config }
+
+    private fun tapBackOfTopBar() {
+        nodes().single { "Kembali" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+            .config[SemanticsActions.OnClick].action!!.invoke()
+    }
 
     private fun texts() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
 
@@ -402,6 +699,33 @@ class OwnerNavigationTest {
         override fun isOnline() = state.value
     }
 
+    private class FakeAccess : AccessRepository {
+        /** What [load] finds on the phone, once [phoneReads] is complete. */
+        var stored: Set<String>? = BOTH
+        var phoneReads = CompletableDeferred(Unit)
+        var answer: AccessRefresh = AccessRefresh.Done
+        val refreshes = mutableListOf<TimeSource.Monotonic.ValueTimeMark>()
+        var clears = 0
+
+        override val permissions = MutableStateFlow<Set<String>?>(null)
+        override val profile = MutableStateFlow<Profile?>(null)
+
+        override suspend fun load() {
+            phoneReads.await()
+            stored?.let { permissions.value = it }
+        }
+
+        override suspend fun refresh(): AccessRefresh {
+            refreshes += TimeSource.Monotonic.markNow()
+            return answer
+        }
+
+        override suspend fun clear() {
+            clears++
+            permissions.value = null
+        }
+    }
+
     private class FakeSession : SessionRepository {
         val state = MutableStateFlow<Boolean?>(null)
         var answer: SignInResult = SignInResult.SignedIn
@@ -427,7 +751,41 @@ class OwnerNavigationTest {
         }
     }
 
+    /** Two pages that stand in for those of later features. */
+    private class TestPages : TabPages {
+        lateinit var tabs: OwnerTabs
+        lateinit var viewModel: PageViewModel
+
+        override fun EntryProviderScope<NavKey>.add(tabs: OwnerTabs, viewModels: PartViewModels) {
+            this@TestPages.tabs = tabs
+            entry<FirstPage> {
+                viewModel = viewModels.get(signedIn = true) { PageViewModel() }
+                TopBar(FIRST, onBack = { tabs.close(it) })
+            }
+            entry<SecondPage> { TopBar(SECOND, onBack = { tabs.close(it) }) }
+        }
+    }
+
+    private class PageViewModel : ViewModel() {
+        var cleared = false
+
+        override fun onCleared() {
+            cleared = true
+        }
+    }
+
+    @Serializable
+    private data object FirstPage : NavKey
+
+    @Serializable
+    private data object SecondPage : NavKey
+
     private companion object {
+        val BOTH = setOf("sales.view", "stock.view")
+        /** Longer than the first pause before a failed read is tried again. */
+        val FIRST_PAUSE_OVER = 2500.milliseconds
+        const val FIRST = "Halaman pertama"
+        const val SECOND = "Halaman kedua"
         const val OFFLINE = "Sambungkan ke internet untuk masuk."
         const val NO_ANSWER = "Lumio belum merespons. Coba lagi."
     }
