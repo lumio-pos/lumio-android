@@ -2,6 +2,7 @@ package com.app.lumio.owner.navigation
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -14,8 +15,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
-import com.app.lumio.owner.feature.dashboard.ui.DashboardScreen
-import com.app.lumio.owner.feature.dashboard.ui.DashboardViewModel
+import com.app.lumio.owner.feature.signin.domain.AccessRepository
 import com.app.lumio.owner.feature.signin.domain.SessionRepository
 import com.app.lumio.owner.feature.signin.ui.SignInScreen
 import com.app.lumio.owner.feature.signin.ui.SignInViewModel
@@ -29,20 +29,28 @@ data object Welcome : NavKey
 @Serializable
 data object SignIn : NavKey
 
-@Serializable
-data object Dashboard : NavKey
-
 /**
  * Shows the signed-out or the signed-in part of the app, and nothing until the device has read what it
- * has stored. Each part has its own back stack and [viewModels], which end with the part.
+ * has stored. The signed-out part has one back stack and the signed-in part one per tab. The
+ * stacks, the [viewModels] and the [pages] of a part end with it.
  */
 @Composable
-fun OwnerNavigation(session: SessionRepository, connection: Connection, viewModels: PartViewModels) {
+fun OwnerNavigation(
+    session: SessionRepository,
+    access: AccessRepository,
+    connection: Connection,
+    viewModels: PartViewModels,
+    pages: () -> List<TabPages>,
+) {
     val signedIn = session.signedIn.collectAsState(initial = null).value
     val parts = rememberSaveableStateHolder()
     if (signedIn != null) {
         parts.SaveableStateProvider(signedIn) {
-            if (signedIn) SignedInPart(session, viewModels) else SignedOutPart(session, connection, viewModels)
+            if (signedIn) {
+                SignedInPart(access, connection, viewModels, pages)
+            } else {
+                SignedOutPart(session, connection, viewModels)
+            }
         }
         SideEffect {
             // Android can restore the screens of a session that ended while the app was not running.
@@ -50,6 +58,8 @@ fun OwnerNavigation(session: SessionRepository, connection: Connection, viewMode
             parts.removeState(!signedIn)
             viewModels.end(!signedIn)
         }
+        // Here and not at the sign-out, because the API can end the session too.
+        LaunchedEffect(signedIn) { if (!signedIn) access.clear() }
     }
 }
 
@@ -82,17 +92,6 @@ private fun SignedOutPart(session: SessionRepository, connection: Connection, vi
                 )
             }
             entry<SignIn> { SignInScreen(viewModels.get(signedIn = false) { SignInViewModel(session) }) }
-        },
-    )
-}
-
-@Composable
-private fun SignedInPart(session: SessionRepository, viewModels: PartViewModels) {
-    NavDisplay(
-        backStack = rememberNavBackStack(Dashboard),
-        modifier = Modifier.fillMaxSize().testTag("signed-in"),
-        entryProvider = entryProvider {
-            entry<Dashboard> { DashboardScreen(viewModels.get(signedIn = true) { DashboardViewModel(session) }) }
         },
     )
 }

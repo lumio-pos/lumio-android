@@ -25,5 +25,10 @@
     <string name="sign_in_no_answer">Lumio belum merespons. Coba lagi.</string>
     <string name="sign_in_no_account">Belum punya akun? Daftarkan usahamu lewat back office Lumio di web.</string>
 
+    <string name="tab_home">Beranda</string>
+    <string name="tab_sales">Transaksi</string>
+    <string name="tab_stock">Stok</string>
+    <string name="tab_account">Akun</string>
+
     <string name="sign_out">Keluar</string>
 </resources>

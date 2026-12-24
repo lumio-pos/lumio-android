@@ -16,12 +16,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.app.lumio.designsystem.LumioColors
 import com.app.lumio.designsystem.LumioTheme
+import com.app.lumio.owner.feature.signin.domain.AccessRepository
 import com.app.lumio.owner.feature.signin.domain.SessionRepository
 import com.app.lumio.owner.navigation.OwnerNavigation
+import com.app.lumio.owner.navigation.OwnerPages
 import com.app.lumio.owner.navigation.PartViewModels
 import com.app.lumio.owner.shared.connection.Connection
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import javax.inject.Provider
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -29,7 +32,13 @@ class MainActivity : ComponentActivity() {
     lateinit var session: SessionRepository
 
     @Inject
+    lateinit var access: AccessRepository
+
+    @Inject
     lateinit var connection: Connection
+
+    @Inject
+    lateinit var pages: Provider<OwnerPages>
 
     private val viewModels: PartViewModels by viewModels()
 
@@ -47,7 +56,7 @@ class MainActivity : ComponentActivity() {
             LumioTheme {
                 // The tags as resource ids let uiautomator see which screen shows.
                 Box(Modifier.fillMaxSize().background(LumioColors.bgApp).semantics { testTagsAsResourceId = true }) {
-                    OwnerNavigation(session, connection, viewModels)
+                    OwnerNavigation(session, access, connection, viewModels, pages = { pages.get().all })
                 }
             }
         }

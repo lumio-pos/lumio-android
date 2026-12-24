@@ -97,7 +97,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 ### 5. Navigation and adaptive layout
 
 - **Status.** Default for Navigation 3, chosen by the Android developer on 24 December 2026. Default (D1) for the rest.
-- **Pick.** Navigation 3 with an app-owned back stack. Window size classes from currentWindowAdaptiveInfo(supportLargeAndXLargeWidth = true) for the 8-inch tablet versus the handheld and phone. A compact-width cashier layout for handhelds. material3-adaptive list-detail scenes only where needed. No orientation lock. The owner app has one back stack for the signed-out part and one for the signed-in part, so the screens of one session never come back in the next.
+- **Pick.** Navigation 3 with an app-owned back stack. Window size classes from currentWindowAdaptiveInfo(supportLargeAndXLargeWidth = true) for the 8-inch tablet versus the handheld and phone. A compact-width cashier layout for handhelds. material3-adaptive list-detail scenes only where needed. No orientation lock. The owner app has one back stack for the signed-out part and one for each tab of the signed-in part. They end with their part, so the screens of one session never come back in the next.
 - **Version.** navigation3 1.2.2 (2026-11-18), material3-adaptive 1.3.0, androidx.window 1.5.1
 - **Maturity.** stable
 - **Why.** Navigation 3 is stable and Compose-first, and a back stack as plain state suits PIN lock and offline-lock screens. At target 36 and higher the system ignores orientation limits on sw600dp screens, so layouts must adapt.

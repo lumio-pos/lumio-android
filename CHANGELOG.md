@@ -2,6 +2,7 @@
 
 ## v0.1.0
 
+- 21 feat: show the owner app in four tabs that fit the role LUM-267
 - 20 test: give the tests time enough on a slow machine LUM-304
 - 19 ci: compile the device tests on every pull request LUM-302
 - 18 chore: build the dialog component LUM-261
