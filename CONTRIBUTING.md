@@ -20,14 +20,24 @@ This file is identical in every Lumio repository. What only one repository has (
 |---|---|---|
 | `develop` | default branch, integration | pull requests only |
 | `main` | released code | release pull requests from `release/X.Y.Z` only |
+| `epic/LUM-n-short-description` | one epic | pull requests only |
 | `type/LUM-n-short-description` | one change | the developer's commits |
 | `release/X.Y.Z` | one release | the version commit only |
 
-- Cut a work branch from `develop`. `type` is a commit type from the table below. `LUM-n` is the issue id. The rest is lowercase kebab-case English, for example `feat/LUM-12-product-photo-grid` or `fix/LUM-31-cart-lost-on-sync-timeout`.
+- Cut a work branch from `develop`, or from the epic branch when its issue belongs to an epic that has one. `type` is a commit type from the table below. `LUM-n` is the issue id. The rest is lowercase kebab-case English, for example `feat/LUM-12-product-photo-grid` or `fix/LUM-31-cart-lost-on-sync-timeout`.
 - Never push or force push to `develop` or `main`. GitHub rulesets refuse it.
 - Rewrite only your own work branch, and push a rewrite with `--force-with-lease`.
 - GitHub deletes the head branch when its pull request is merged.
-- There is no hotfix branch. A fix goes into `develop` and ships in a patch release.
+- There is no hotfix branch. A fix of released code goes into `develop` and ships in a patch release.
+
+## Epic branches
+
+An epic with two or more sub-issues in one repository gets its own branch there, so that it reaches `develop` as a whole. An epic with one sub-issue there, or one that was under way before this rule, has none. Its work goes into `develop`.
+
+- Cut it from `develop` and push it before the first sub-issue starts. After that, never push or force push to it. `LUM-n` in its name is the id of the epic.
+- The pull requests of the sub-issues go into the epic branch.
+- To bring it up to date, cut a work branch from it, merge `develop` into that branch and open a pull request into the epic branch. The title is `chore: merge develop into the epic branch LUM-n`, with the id of the epic. Never rebase an epic branch, because other branches are cut from it.
+- When all its sub-issues in the repository are in, bring it up to date and open one pull request from it into `develop`. The title has the id of the epic.
 
 ## Commits
 
@@ -59,24 +69,24 @@ Wrong: `fix(sync): retry on timeout` (scope), `Fix: Retry on timeout.` (capital,
 
 ## Pull requests
 
-- One change per pull request, from a work branch into `develop`.
-- The title uses the commit format, issue id included. With one commit the title is its subject. The squash commit on `develop` takes the title, so it carries the id. YouTrack links a pull request through the id in its title or description.
+- One change per pull request, from a work branch into the branch it was cut from.
+- The title uses the commit format, issue id included. With one commit the title is its subject. The squash commit takes the title, so it carries the id. YouTrack links a pull request through the id in its title or description.
 - Release and back-merge pull request titles carry no issue id.
 - The body is `.github/pull_request_template.md`. Fill every section and delete Notes when it is empty.
 - Plain, short English. Say what changed and why.
 - Open it with the `/open-pr` skill, or by hand in the same format.
-- The owner merges. Work pull requests are squash merged. Release and back-merge pull requests use a merge commit.
+- The owner merges. Work pull requests are squash merged. Release and back-merge pull requests use a merge commit, and so do pull requests between `develop` and an epic branch.
 - Every review thread is resolved before the merge.
 
 ## Before a pull request
 
 1. The repository's checks pass (`CLAUDE.md`, "Checks").
-2. `/simplify` over the whole branch diff against `develop`.
+2. `/simplify` over the whole branch diff against the branch the pull request goes into.
 3. `/code-review high` over the same diff. Fix each finding or answer it in Notes.
 4. If step 2 or 3 changed code, run the checks again and commit the fixes in the commit format.
 5. See the change working: run the app on a device or emulator, or call the endpoint.
 
-The code rules for people and agents are in `.claude/rules/code-quality.md`. Release and back-merge pull requests need step 1 only.
+The code rules for people and agents are in `.claude/rules/code-quality.md`. Release and back-merge pull requests, and those that merge `develop` into an epic branch, need step 1 only.
 
 ## No AI attribution
 

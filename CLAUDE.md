@@ -80,6 +80,7 @@ The version code leads from a build to its pull request. Decided by the owner on
 
 - Every pull request into `develop` raises `versionCode` by one and adds a line on top of the newest section of [CHANGELOG.md](CHANGELOG.md): the new version code and the exact title of the pull request.
 - When another pull request is merged first, rebase, take the next number and move the line back to the top.
+- An epic branch is never rebased. It takes the number and the line in the branch that merges `develop` into it.
 - `versionName` changes only in the version commit of a release. After a release, new lines go under `## Unreleased`, and the next version commit gives that section its version. It does not raise `versionCode`.
 - The `N` in the release tag is the version code of the newest line.
 
