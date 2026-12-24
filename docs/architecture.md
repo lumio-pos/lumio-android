@@ -49,7 +49,7 @@ cashier/
 
 The owner app uses the same pattern in `com.app.lumio.owner`, with the features `signin`, `dashboard`, `report`, `stock` and `alert`.
 
-The application ids are not decided here. They are registered together with the signing key (O8 in [open-questions.md](open-questions.md)). Until then `app-owner` keeps `com.app.lumio`.
+The application ids are not decided here. They are registered together with the signing key (O8 in [open-questions.md](open-questions.md)). Until then `app-owner` keeps `com.app.lumio`. `app-cashier` is an Android library until then, because only an application needs an id.
 
 ## Rules
 
