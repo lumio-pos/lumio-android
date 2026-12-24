@@ -53,6 +53,7 @@ import com.app.lumio.model.formatNumber
 import com.app.lumio.model.formatPercent
 import com.app.lumio.model.formatRupiah
 import com.app.lumio.model.formatTime
+import com.app.lumio.model.unbroken
 import com.app.lumio.model.weekdayName
 import com.app.lumio.model.zoneAbbreviation
 import com.app.lumio.owner.R
@@ -61,7 +62,6 @@ import com.app.lumio.owner.shared.ui.LoadFailed
 import com.app.lumio.owner.shared.ui.NoAccess
 import com.app.lumio.owner.shared.ui.SkeletonBlock
 import java.time.Instant
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import com.app.lumio.designsystem.R as DesignR
@@ -113,7 +113,10 @@ private fun Banner(banner: HomeBanner, onClose: () -> Unit) {
     when (banner) {
         is HomeBanner.Stale -> StaleBanner(banner.reason, banner.readAt)
         is HomeBanner.Grace -> StatusBanner(
-            message = stringResource(R.string.dashboard_banner_grace, unbroken(banner.stopsOn, withYear = true)),
+            message = stringResource(
+                R.string.dashboard_banner_grace,
+                formatDate(banner.stopsOn, withYear = true).unbroken(),
+            ),
             tone = StatusBannerTone.Warning,
             title = stringResource(R.string.dashboard_banner_grace_title),
             onClose = onClose,
@@ -121,13 +124,10 @@ private fun Banner(banner: HomeBanner, onClose: () -> Unit) {
         is HomeBanner.ReadOnly -> StatusBanner(
             message = stringResource(R.string.dashboard_banner_read_only),
             tone = StatusBannerTone.Error,
-            title = stringResource(R.string.dashboard_banner_read_only_title, unbroken(banner.since)),
+            title = stringResource(R.string.dashboard_banner_read_only_title, formatDate(banner.since).unbroken()),
         )
     }
 }
-
-/** With no-break spaces, so that a date moves to the next line as a whole. */
-private fun unbroken(date: LocalDate, withYear: Boolean = false) = formatDate(date, withYear).replace(' ', '\u00A0')
 
 @Composable
 private fun Greeting(businessName: String?, now: LocalDateTime) {

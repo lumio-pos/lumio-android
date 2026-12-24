@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.app.lumio.designsystem.StatusBanner
 import com.app.lumio.model.formatDate
 import com.app.lumio.model.formatTime
+import com.app.lumio.model.unbroken
 import com.app.lumio.owner.R
 import java.time.Instant
 import java.time.LocalDate
@@ -48,7 +49,7 @@ fun staleTime(readAt: Instant): String {
     val read = readAt.atZone(now.zone)
     val time = formatTime(read.toLocalTime())
     return if (isOtherDay(readAt, now.toLocalDate(), now.zone)) {
-        stringResource(R.string.stale_time_other_day, formatDate(read.toLocalDate()).replace(' ', '\u00A0'), time)
+        stringResource(R.string.stale_time_other_day, formatDate(read.toLocalDate()).unbroken(), time)
     } else {
         stringResource(R.string.stale_time, time)
     }

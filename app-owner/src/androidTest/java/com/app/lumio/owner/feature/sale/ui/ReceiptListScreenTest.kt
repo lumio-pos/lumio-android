@@ -1,5 +1,8 @@
 package com.app.lumio.owner.feature.sale.ui
 
+import android.graphics.Bitmap
+import android.os.SystemClock
+import android.view.MotionEvent
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyListState
@@ -7,12 +10,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.test.platform.app.InstrumentationRegistry
+import com.app.lumio.designsystem.LumioColors
 import com.app.lumio.designsystem.LumioTheme
 import com.app.lumio.owner.ScreenRule
 import com.app.lumio.owner.feature.dashboard.domain.DashboardRepository
@@ -23,6 +30,7 @@ import com.app.lumio.owner.feature.dashboard.domain.TodaySales
 import com.app.lumio.owner.feature.dashboard.domain.TodayState
 import com.app.lumio.owner.feature.sale.domain.Payment
 import com.app.lumio.owner.feature.sale.domain.Receipt
+import com.app.lumio.owner.feature.sale.domain.ReceiptDetail
 import com.app.lumio.owner.feature.sale.domain.ReceiptPage
 import com.app.lumio.owner.feature.sale.domain.ReceiptStatus
 import com.app.lumio.owner.feature.sale.domain.SaleRepository
@@ -45,7 +53,9 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -105,16 +115,33 @@ class ReceiptListScreenTest {
     }
 
     @Test
-    fun aRowIsAButtonOnlyWhenItLeadsSomewhere() = runBlocking(Dispatchers.Main) {
+    fun aRowOpensItsReceiptWithTheOutletOfTheList() = runBlocking(Dispatchers.Main) {
+        val opened = mutableListOf<Pair<Receipt, Outlet>>()
+        val receipts = listOf(RECEIPT, RECEIPT.copy(id = "2", orderNumber = "A-043"))
+        show { Content(loaded(receipts), onOpen = { receipt, outlet -> opened += receipt to outlet }) }
+        waitUntil(false) { row("A-043").isEmpty() }
+
+        rowNode("A-043")!!.config[SemanticsActions.OnClick].action!!.invoke()
+
+        assertEquals(listOf(receipts[1] to DENPASAR), opened)
+    }
+
+    @Test
+    fun aRowIsFilledWhileAFingerIsOnIt() = runBlocking(Dispatchers.Main) {
         show { Content(loaded(listOf(RECEIPT))) }
         waitUntil(false) { row("A-044").isEmpty() }
-        assertFalse(SemanticsActions.OnClick in rowNode("A-044")!!.config)
+        val place = rowNode("A-044")!!.boundsInWindow.center
+        val finger = SystemClock.uptimeMillis()
 
-        val opened = mutableListOf<Receipt>()
-        show { Content(loaded(listOf(RECEIPT)), onOpen = { opened += it }) }
-        waitUntil(true) { rowNode("A-044")?.config?.contains(SemanticsActions.OnClick) == true }
-        rowNode("A-044")!!.config[SemanticsActions.OnClick].action!!.invoke()
-        assertEquals(listOf(RECEIPT), opened)
+        touch(MotionEvent.obtain(finger, finger, MotionEvent.ACTION_DOWN, place.x, place.y, 0))
+        val filled = withTimeoutOrNull(5.seconds) {
+            while (pixel(place) != LumioColors.actionNeutralPressed.toArgb()) delay(50.milliseconds)
+            true
+        }
+
+        val now = SystemClock.uptimeMillis()
+        touch(MotionEvent.obtain(finger, now, MotionEvent.ACTION_CANCEL, place.x, place.y, 0))
+        assertEquals(true, filled)
     }
 
     @Test
@@ -155,7 +182,7 @@ class ReceiptListScreenTest {
         sales.count = 1
         today.value = figures(count = 1)
         val viewModel = viewModel()
-        show { ReceiptListScreen(viewModel, online = true, contentPadding = PaddingValues()) }
+        show { ReceiptListScreen(viewModel, online = true, PaddingValues(), onOpen = { _, _ -> }) }
         waitUntil(true) { "1 transaksi" in screen.texts() }
 
         sales.count = 2
@@ -175,7 +202,7 @@ class ReceiptListScreenTest {
         owner.lifecycle.currentState = Lifecycle.State.RESUMED
         show {
             CompositionLocalProvider(LocalLifecycleOwner provides owner) {
-                ReceiptListScreen(viewModel, online = true, contentPadding = PaddingValues())
+                ReceiptListScreen(viewModel, online = true, PaddingValues(), onOpen = { _, _ -> })
             }
         }
         waitUntil(false) { row("A-200").isEmpty() }
@@ -196,7 +223,7 @@ class ReceiptListScreenTest {
     fun aTapOnTheSelectedStatusLoadsNothing() = runBlocking(Dispatchers.Main) {
         sales.count = 1
         val viewModel = viewModel()
-        show { ReceiptListScreen(viewModel, online = true, contentPadding = PaddingValues()) }
+        show { ReceiptListScreen(viewModel, online = true, PaddingValues(), onOpen = { _, _ -> }) }
         waitUntil(false) { row("A-1").isEmpty() }
 
         tap("Semua")
@@ -232,7 +259,7 @@ class ReceiptListScreenTest {
     private fun Content(
         content: ReceiptContent.Loaded,
         todayCount: Int? = null,
-        onOpen: ((Receipt) -> Unit)? = null,
+        onOpen: (Receipt, Outlet) -> Unit = { _, _ -> },
     ) = Content(
         ReceiptListState(SalesFilter(DENPASAR.id), listOf(DENPASAR), listId = 1, content),
         todayCount,
@@ -246,7 +273,7 @@ class ReceiptListScreenTest {
         todayCount: Int? = null,
         listState: LazyListState,
         onLoadMore: () -> Unit = {},
-        onOpen: ((Receipt) -> Unit)? = null,
+        onOpen: (Receipt, Outlet) -> Unit = { _, _ -> },
     ) = ReceiptListContent(
         state = state,
         todayCount = todayCount,
@@ -265,6 +292,14 @@ class ReceiptListScreenTest {
         val sales = Sales(count, netAmount = 0, refundAmount = 0)
         val outlet = OutletSales(DENPASAR.id, DENPASAR.name, TODAY, sales)
         return TodayState(TodaySales(listOf(outlet), sales, READ_AT.plusSeconds(count.toLong())), LiveStatus.Live)
+    }
+
+    private fun touch(event: MotionEvent) = screen.activity.dispatchTouchEvent(event)
+
+    private suspend fun pixel(place: Offset): Int = withContext(Dispatchers.IO) {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+            .copy(Bitmap.Config.ARGB_8888, false)
+            .getPixel(place.x.toInt(), place.y.toInt())
     }
 
     /** The texts of the whole row, which is one stop for TalkBack. */
@@ -296,6 +331,8 @@ class ReceiptListScreenTest {
                 ),
             )
         }
+
+        override suspend fun receipt(saleId: String): SaleResult<ReceiptDetail?> = error("The list reads no receipt")
     }
 
     private companion object {

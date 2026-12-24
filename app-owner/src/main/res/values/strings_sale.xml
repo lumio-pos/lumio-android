@@ -27,4 +27,51 @@
     <string name="sales_no_access_title">Transaksi tidak bisa dibuka</string>
     <string name="sales_no_access_body">Transaksi butuh akses ke transaksi dan outlet. Minta pemilik usaha untuk mengaturnya.</string>
     <string name="sales_no_outlet">Belum ada outlet</string>
+
+    <!-- Receipt number. -->
+    <string name="receipt_title">Struk %1$s</string>
+    <!-- Day, time, order number, receipt number. A dot never starts a line. -->
+    <string name="receipt_time_and_order">%1$s, %2$s\u00A0· Pesanan %3$s\u00A0· %4$s</string>
+    <string name="receipt_status_other">Status lain</string>
+    <string name="receipt_items">Item</string>
+    <!-- Quantity, item. -->
+    <string name="receipt_line">%1$s × %2$s</string>
+    <!-- Option or discount, amount with its sign. -->
+    <string name="receipt_priced_name">%1$s %2$s</string>
+    <string name="receipt_line_refunded">%1$s direfund</string>
+    <string name="receipt_discount">Diskon</string>
+    <string name="receipt_tax">PBJT</string>
+    <string name="receipt_total">Total</string>
+    <string name="receipt_tax_included">Termasuk PBJT %1$s</string>
+    <string name="receipt_payments">Pembayaran</string>
+    <string name="receipt_reference">Ref. %1$s</string>
+    <string name="receipt_refunds">Refund</string>
+    <!-- Item, quantity. The space before the quantity does not break. -->
+    <string name="receipt_refund_line">%1$s ×\u00A0%2$s</string>
+    <!-- Payment, reference number. -->
+    <string name="receipt_refund_tender_reference">%1$s, ref. %2$s</string>
+    <string name="receipt_net">Bersih setelah refund</string>
+    <string name="receipt_read_only_note">Refund dibuat di back office atau di kasir. Aplikasi ini hanya untuk melihat.</string>
+
+    <string name="receipt_reason_customer_returned">Barang dikembalikan</string>
+    <string name="receipt_reason_wrong_item">Salah barang</string>
+    <string name="receipt_reason_quality">Kualitas buruk</string>
+    <string name="receipt_reason_cashier_error">Salah input kasir</string>
+    <string name="receipt_reason_other">Alasan lain</string>
+
+    <string name="receipt_flag_totals_title">Total tidak cocok</string>
+    <string name="receipt_flag_totals_body">Cocokkan struk dengan kasir.</string>
+    <string name="receipt_flag_number_title">Nomor struk dipakai dua kali</string>
+    <string name="receipt_flag_number_body">Cek struk lain dengan nomor ini.</string>
+    <string name="receipt_flag_reference_title">Data tidak dikenal</string>
+    <string name="receipt_flag_reference_body">Barang, metode bayar, staf, atau shift di struk ini tidak dikenal.</string>
+    <string name="receipt_flag_permission_title">Kasir tidak punya izin</string>
+    <string name="receipt_flag_permission_body">Cek peran kasir di back office.</string>
+    <string name="receipt_flag_clock_title">Jam kasir tidak wajar</string>
+    <string name="receipt_flag_clock_body">Cek tanggal dan jam di perangkat kasir.</string>
+    <string name="receipt_flag_other_title">Struk perlu dicek</string>
+    <string name="receipt_flag_other_body">Cocokkan struk dengan kasir.</string>
+
+    <string name="receipt_not_there_title">Struk tidak bisa dibuka</string>
+    <string name="receipt_not_there_body">Struk ini tidak ada, atau ada di outlet yang tidak bisa kamu lihat.</string>
 </resources>
