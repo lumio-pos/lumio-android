@@ -74,7 +74,16 @@ The gates in `CONTRIBUTING.md` use this command. CI (`.github/workflows/ci.yml`)
 
 ## Releases
 
-`versionName` and `versionCode` are set in `defaultConfig` of `app-owner/build.gradle.kts`. Which files the GitHub Release carries, the version code scheme and the signing key are O8 in [docs/open-questions.md](docs/open-questions.md).
+`versionName` and `versionCode` are set in `defaultConfig` of `app-owner/build.gradle.kts`. Which files the GitHub Release carries and the signing key are O8 in [docs/open-questions.md](docs/open-questions.md).
+
+The version code leads from a build to its pull request. Decided by the owner on 24 December 2026:
+
+- Every pull request into `develop` raises `versionCode` by one and adds a line on top of the newest section of [CHANGELOG.md](CHANGELOG.md): the new version code and the exact title of the pull request.
+- When another pull request is merged first, rebase, take the next number and move the line back to the top.
+- `versionName` changes only in the version commit of a release. After a release, new lines go under `## Unreleased`, and the next version commit gives that section its version. It does not raise `versionCode`.
+- The `N` in the release tag is the version code of the newest line.
+
+The job `pr-rules` (`.github/workflows/pr.yml`) checks the number, the line, the title, the issue id and the commit messages. It lets back-merges pass and does not run for release pull requests.
 
 ## Claude Code
 
