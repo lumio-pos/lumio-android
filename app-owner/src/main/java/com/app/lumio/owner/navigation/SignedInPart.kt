@@ -31,8 +31,8 @@ import com.app.lumio.designsystem.LumioColors
 import com.app.lumio.owner.feature.signin.domain.AccessRefresh
 import com.app.lumio.owner.feature.signin.domain.AccessRepository
 import com.app.lumio.owner.shared.connection.Connection
+import com.app.lumio.owner.shared.connection.retryWithPauses
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -56,13 +56,12 @@ internal fun SignedInPart(
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             // Asks once without a connection too, so that Akun and its "Keluar" show even then.
             connection.online.collectLatest { online ->
-                var pause = FIRST_PAUSE
-                while (true) {
-                    val result = access.refresh()
-                    if (result == AccessRefresh.Done || !online) break
-                    val retryAfter = (result as? AccessRefresh.Failed)?.retryAfter ?: Duration.ZERO
-                    delay(maxOf(pause, retryAfter))
-                    pause = minOf(pause * 2, LONGEST_PAUSE)
+                retryWithPauses(wait = { delay(it) }) {
+                    when (val result = access.refresh()) {
+                        AccessRefresh.Done -> null
+                        AccessRefresh.NoConnection -> Duration.ZERO
+                        is AccessRefresh.Failed -> result.retryAfter
+                    }.takeIf { online }
                 }
             }
         }
@@ -107,6 +106,3 @@ internal fun SignedInPart(
         }
     }
 }
-
-private val FIRST_PAUSE = 2.seconds
-private val LONGEST_PAUSE = 60.seconds

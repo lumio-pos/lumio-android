@@ -1,0 +1,15 @@
+<resources>
+    <string name="stock_outlet_label">Outlet</string>
+    <string name="stock_all_outlets">Semua outlet</string>
+    <string name="stock_all_outlets_intro">Barang yang sudah sampai batas stok di semua outlet. Pilih outlet untuk lihat semua stoknya.</string>
+    <string name="stock_item_count">%1$s barang</string>
+    <string name="stock_threshold">Batas %1$s</string>
+    <string name="stock_threshold_missing">Batas belum diatur</string>
+    <string name="stock_minus">Minus</string>
+    <string name="stock_empty">Habis</string>
+    <string name="stock_low">Menipis</string>
+    <string name="stock_all_good_title">Stok aman semua</string>
+    <string name="stock_all_good_body">Belum ada barang yang sampai batas stok di outlet mana pun.</string>
+    <string name="stock_no_access_title">Stok tidak bisa dibuka</string>
+    <string name="stock_no_access_body">Stok butuh akses ke stok dan outlet. Minta pemilik usaha untuk mengaturnya.</string>
+</resources>

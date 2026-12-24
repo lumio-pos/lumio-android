@@ -4,6 +4,7 @@ import com.app.lumio.network.ApiResult
 import com.app.lumio.network.LumioApi
 import com.app.lumio.network.NO_PERMISSION
 import com.app.lumio.network.Outlet as ApiOutlet
+import com.app.lumio.network.askedPause
 import com.app.lumio.network.isRejectedWith
 import com.app.lumio.network.listOutlets
 import java.time.DateTimeException
@@ -22,7 +23,7 @@ class ApiOutletRepository internal constructor(
             result is ApiResult.Success -> result.value.toOutletsResult()
             result is ApiResult.NoConnection -> OutletsResult.NoConnection
             result.isRejectedWith(NO_PERMISSION) -> OutletsResult.NoAccess
-            else -> OutletsResult.Failed
+            else -> OutletsResult.Failed(result.askedPause)
         }
     }
 }
@@ -31,7 +32,7 @@ private fun List<ApiOutlet>.toOutletsResult() = try {
     OutletsResult.Loaded(map { it.toOutlet() })
 } catch (_: DateTimeException) {
     // A zone or a time that this phone does not know.
-    OutletsResult.Failed
+    OutletsResult.Failed()
 }
 
 private fun ApiOutlet.toOutlet() = Outlet(

@@ -2,6 +2,7 @@ package com.app.lumio.owner.feature.sale.domain
 
 import java.time.Instant
 import java.time.LocalDate
+import kotlin.time.Duration
 
 interface SaleRepository {
     /**
@@ -61,5 +62,6 @@ sealed interface SaleResult<out T> {
 
     data object NoConnection : SaleResult<Nothing>
 
-    data object Failed : SaleResult<Nothing>
+    /** The next try may come after [retryAfter] at the earliest. */
+    data class Failed(val retryAfter: Duration = Duration.ZERO) : SaleResult<Nothing>
 }

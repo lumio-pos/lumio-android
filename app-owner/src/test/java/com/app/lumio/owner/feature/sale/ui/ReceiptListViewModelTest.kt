@@ -205,7 +205,7 @@ class ReceiptListViewModelTest {
         val failures = mapOf(
             OutletsResult.NoAccess to ReceiptContent.NoAccess,
             OutletsResult.NoConnection to ReceiptContent.Failed,
-            OutletsResult.Failed to ReceiptContent.Failed,
+            OutletsResult.Failed() to ReceiptContent.Failed,
         )
         for ((answer, expected) in failures) {
             outlets.answer = answer
@@ -266,7 +266,7 @@ class ReceiptListViewModelTest {
 
     @Test
     fun `a failed page keeps the rows and is asked again with the same cursor`() {
-        for (failure in listOf(SaleResult.Failed, SaleResult.NoConnection)) {
+        for (failure in listOf(SaleResult.Failed(), SaleResult.NoConnection)) {
             sales.reset(60)
             viewModel.show(SalesFilter("denpasar"))
             viewModel.show(SalesFilter("bintaro"))
@@ -305,7 +305,7 @@ class ReceiptListViewModelTest {
 
     @Test
     fun `a first page that fails can be tried again`() {
-        sales.failure = SaleResult.Failed
+        sales.failure = SaleResult.Failed()
         open()
         assertEquals(ReceiptContent.Failed, content)
 
@@ -397,7 +397,7 @@ class ReceiptListViewModelTest {
 
         for ((failure, reason) in listOf(
             SaleResult.NoConnection to StaleReason.Offline,
-            SaleResult.Failed to StaleReason.NoAnswer,
+            SaleResult.Failed() to StaleReason.NoAnswer,
         )) {
             sales.failure = failure
             open()
@@ -426,7 +426,7 @@ class ReceiptListViewModelTest {
     @Test
     fun `a first page starts again when the connection drops and returns meanwhile`() {
         sales.add(3)
-        sales.failure = SaleResult.Failed
+        sales.failure = SaleResult.Failed()
         val old = sales.hold(stoppable = false)
         open()
         sales.failure = null
@@ -731,7 +731,7 @@ class ReceiptListViewModelTest {
     fun `a failed reload tries again with growing pauses until it succeeds`() {
         sales.add(3)
         open()
-        sales.failure = SaleResult.Failed
+        sales.failure = SaleResult.Failed()
         open()
         repeat(6) { pauseEnds.trySend(Unit) }
         assertEquals(listOf(2, 4, 8, 16, 32, 60, 60).map { it.seconds }, pauses)
@@ -745,12 +745,39 @@ class ReceiptListViewModelTest {
     }
 
     @Test
+    fun `a failed reload waits for as long as the API asks`() {
+        sales.add(3)
+        open()
+        sales.failure = SaleResult.Failed(retryAfter = 90.seconds)
+        open()
+        sales.failure = null
+        outlets.answer = OutletsResult.Failed(retryAfter = 100.seconds)
+        open()
+        // Without a wish of the API the pauses are the usual ones.
+        outlets.answer = OutletsResult.NoConnection
+        open()
+
+        assertEquals(listOf(90, 100, 2).map { it.seconds }, pauses)
+    }
+
+    @Test
+    fun `a failed next page waits for as long as the API asks`() {
+        sales.add(120)
+        open()
+        sales.failure = SaleResult.Failed(retryAfter = 90.seconds)
+
+        viewModel.loadMore()
+
+        assertEquals(More.Failed to listOf(90.seconds), rows.more to pauses)
+    }
+
+    @Test
     fun `nothing is asked again in the background or without a connection`() {
         sales.add(3)
         for (leave in listOf({ viewModel.onHidden() }, { viewModel.onShown(atTop = true, online = false) })) {
             sales.failure = null
             open()
-            sales.failure = SaleResult.Failed
+            sales.failure = SaleResult.Failed()
             open()
             leave()
             val requests = sales.requests.size
@@ -773,7 +800,7 @@ class ReceiptListViewModelTest {
         sales.add(3)
         openWithFigures(count = 3)
         sales.add(1)
-        sales.failure = SaleResult.Failed
+        sales.failure = SaleResult.Failed()
         today.value = figures(4)
         assertEquals(3, ids.size)
 

@@ -127,10 +127,11 @@ class ApiSaleRepositoryTest {
             rejected("E-180002") to SaleResult.OutletLost,
             rejected("E-100011") to SaleResult.CursorRefused,
             ApiResult.NoConnection to SaleResult.NoConnection,
-            rejected("E-100004") to SaleResult.Failed,
-            ApiResult.NoAnswer to SaleResult.Failed,
-            ApiResult.Unreadable(520) to SaleResult.Failed,
-            ApiResult.SignedOut to SaleResult.Failed,
+            rejected("E-100004") to SaleResult.Failed(),
+            rejected("E-100004", 30.seconds) to SaleResult.Failed(30.seconds),
+            ApiResult.NoAnswer to SaleResult.Failed(),
+            ApiResult.Unreadable(520) to SaleResult.Failed(),
+            ApiResult.SignedOut to SaleResult.Failed(),
         )
 
         for ((answer, result) in answers) assertEquals("$answer", result, receipts(answer))
@@ -363,11 +364,11 @@ class ApiSaleRepositoryTest {
         val refunded = ApiResult.Success(PLAIN_SALE.copy(refunds = listOf(SaleRefund("f57"), SaleRefund("f58"))))
         val answers = mapOf(
             rejected("E-110011") to SaleResult.NoAccess,
-            rejected("E-400002") to SaleResult.Failed,
+            rejected("E-400002") to SaleResult.Failed(),
             ApiResult.NoConnection to SaleResult.NoConnection,
-            ApiResult.NoAnswer to SaleResult.Failed,
-            ApiResult.Unreadable(502) to SaleResult.Failed,
-            ApiResult.SignedOut to SaleResult.Failed,
+            ApiResult.NoAnswer to SaleResult.Failed(),
+            ApiResult.Unreadable(502) to SaleResult.Failed(),
+            ApiResult.SignedOut to SaleResult.Failed(),
         )
 
         for ((answer, result) in answers) {
@@ -375,7 +376,7 @@ class ApiSaleRepositoryTest {
             val second = receipt(refunded) { if (it == "f58") answer else ApiResult.Success(PLAIN_REFUND) }
             assertEquals("refund: $answer", result, second)
         }
-        assertEquals("a refund that is gone", SaleResult.Failed, receipt(refunded) { rejected("E-400001") })
+        assertEquals("a refund that is gone", SaleResult.Failed(), receipt(refunded) { rejected("E-400001") })
     }
 
     private fun detail(sale: Sale, refund: (String) -> Refund = { error("No refund is read") }) =

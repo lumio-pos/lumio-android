@@ -5,10 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.app.lumio.owner.feature.sale.domain.ReceiptDetail
 import com.app.lumio.owner.feature.sale.domain.SaleRepository
 import com.app.lumio.owner.feature.sale.domain.SaleResult
+import com.app.lumio.owner.shared.connection.retryWithPauses
 import com.app.lumio.owner.shared.stale.StaleReason
 import java.time.Instant
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -81,17 +81,12 @@ class ReceiptDetailViewModel(
             mutableState.value = ReceiptDetailState(saleId, ReceiptDetailContent.Loading)
         }
         load = viewModelScope.launch {
-            read(saleId)
-            var pause = FIRST_PAUSE
-            while (connected && isStale()) {
-                wait(pause)
-                pause = minOf(pause * 2, LONGEST_PAUSE)
-                read(saleId)
-            }
+            retryWithPauses(wait) { read(saleId).takeIf { connected && isStale() } }
         }
     }
 
-    private suspend fun read(saleId: String) {
+    /** Returns how long the API asks to wait before the next read. */
+    private suspend fun read(saleId: String): Duration {
         val result = sales.receipt(saleId)
         // A late answer must not land on the receipt that opened since.
         currentCoroutineContext().ensureActive()
@@ -103,8 +98,9 @@ class ReceiptDetailViewModel(
             SaleResult.NoAccess -> show(ReceiptDetailContent.NoAccess)
             SaleResult.NoConnection -> fail(StaleReason.Offline)
             // Only a list answers the first two.
-            SaleResult.OutletLost, SaleResult.CursorRefused, SaleResult.Failed -> fail(StaleReason.NoAnswer)
+            SaleResult.OutletLost, SaleResult.CursorRefused, is SaleResult.Failed -> fail(StaleReason.NoAnswer)
         }
+        return (result as? SaleResult.Failed)?.retryAfter ?: Duration.ZERO
     }
 
     private fun isStale() = (state.value.content as? ReceiptDetailContent.Loaded)?.stale != null
@@ -118,6 +114,3 @@ class ReceiptDetailViewModel(
         mutableState.value = state.value.copy(content = content)
     }
 }
-
-private val FIRST_PAUSE = 2.seconds
-private val LONGEST_PAUSE = 60.seconds
