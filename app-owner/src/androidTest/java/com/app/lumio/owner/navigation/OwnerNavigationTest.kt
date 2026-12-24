@@ -34,6 +34,10 @@ import com.app.lumio.owner.feature.dashboard.domain.LiveStatus
 import com.app.lumio.owner.feature.dashboard.domain.Sales
 import com.app.lumio.owner.feature.dashboard.domain.TodaySales
 import com.app.lumio.owner.feature.dashboard.domain.TodayState
+import com.app.lumio.owner.feature.sale.domain.ReceiptPage
+import com.app.lumio.owner.feature.sale.domain.ReceiptStatus
+import com.app.lumio.owner.feature.sale.domain.SaleRepository
+import com.app.lumio.owner.feature.sale.domain.SaleResult
 import com.app.lumio.owner.feature.signin.domain.AccessRefresh
 import com.app.lumio.owner.feature.signin.domain.AccessRepository
 import com.app.lumio.owner.feature.signin.domain.Profile
@@ -45,12 +49,14 @@ import com.app.lumio.owner.shared.outlet.OutletsResult
 import com.app.lumio.owner.shared.subscription.Subscription
 import com.app.lumio.owner.waitUntil
 import java.time.Instant
+import java.time.LocalDate
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -85,6 +91,8 @@ class OwnerNavigationTest {
         { access },
     )
     private val browser = FakeBrowser()
+    private val sales =
+        SalesPages({ FakeSales() }, { LoadingOutlets() }, { FakeDashboard(net = 0) }, connection)
     private var viewModels = PartViewModels()
     private var pagesBuilt = 0
     private lateinit var saved: SaveableStateRegistry
@@ -117,7 +125,7 @@ class OwnerNavigationTest {
                     viewModels = viewModels,
                     pages = {
                         pagesBuilt++
-                        listOf(home, SalesPages(), StockPages(), AccountPages(session), pages)
+                        listOf(home, sales, StockPages(), AccountPages(session), pages)
                     },
                 )
             }
@@ -860,7 +868,9 @@ class OwnerNavigationTest {
     private fun selectedTabs() =
         tabNodes().filter { it.config[SemanticsProperties.Selected] }.flatMap { it.label() }
 
-    private fun tabNodes() = nodes().filter { SemanticsProperties.Selected in it.config }
+    /** Not the filters of a page, which can be selected too. */
+    private fun tabNodes() =
+        nodes().filter { SemanticsProperties.Selected in it.config && it.label().any(TABS::contains) }
 
     private fun texts() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
 
@@ -991,6 +1001,20 @@ class OwnerNavigationTest {
         }
     }
 
+    /** Never answers, so that the title is the only heading on Transaksi. */
+    private class LoadingOutlets : OutletRepository {
+        override suspend fun outlets(): OutletsResult = awaitCancellation()
+    }
+
+    private class FakeSales : SaleRepository {
+        override suspend fun receipts(
+            outletId: String,
+            days: ClosedRange<LocalDate>?,
+            status: ReceiptStatus?,
+            cursor: String?,
+        ): SaleResult<ReceiptPage> = SaleResult.Failed
+    }
+
     /** Two pages that stand in for those of later features. */
     private class TestPages : TabPages {
         lateinit var tabs: OwnerTabs
@@ -1022,6 +1046,8 @@ class OwnerNavigationTest {
 
     private companion object {
         val BOTH = setOf("sales.view", "stock.view")
+        val TABS = setOf("Beranda", "Transaksi", "Stok", "Akun")
+
         /** Longer than the first pause before a failed read is tried again. */
         val FIRST_PAUSE_OVER = 2500.milliseconds
         const val HOME = "Kedai Kopi Senja"

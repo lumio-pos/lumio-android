@@ -2,6 +2,7 @@ package com.app.lumio.owner.feature.dashboard.data
 
 import com.app.lumio.network.ApiResult
 import com.app.lumio.network.LumioApi
+import com.app.lumio.network.NO_PERMISSION
 import com.app.lumio.network.OwnerDashboard
 import com.app.lumio.network.SalesTotals
 import com.app.lumio.network.getOwnerDashboard
@@ -99,5 +100,4 @@ private fun SalesTotals.toSales() = Sales(salesCount, totalAmount - refundAmount
 private val FIRST_PAUSE = 1.seconds
 private val LONGEST_PAUSE = 30.seconds
 private val LONGEST_RETRY_AFTER = 5.minutes
-private const val NO_PERMISSION = "E-110011"
 private const val ALL_STREAMS_TAKEN = "E-600004"
