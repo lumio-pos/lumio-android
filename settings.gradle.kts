@@ -29,6 +29,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Lumio"
+include(":app-cashier")
 include(":app-owner")
 include(":core-designsystem")
 include(":core-model")
