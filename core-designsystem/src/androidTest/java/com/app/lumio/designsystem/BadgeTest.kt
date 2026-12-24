@@ -32,10 +32,7 @@ class BadgeTest {
         showEveryTone()
 
         for (tone in BadgeTone.entries) {
-            val height = component.nodes { nodes ->
-                val badge = nodes.single { it.config.getOrNull(SemanticsProperties.TestTag) == tone.name }
-                with(badge.layoutInfo.density) { badge.size.height.toDp().value }
-            }
+            val height = component.nodes { it.tagged(tone.name).heightInDp() }
             // Each padding rounds to whole pixels, so the height is not exactly 24 dp at every density.
             assertEquals(tone.name, 24f, height, 1f)
         }

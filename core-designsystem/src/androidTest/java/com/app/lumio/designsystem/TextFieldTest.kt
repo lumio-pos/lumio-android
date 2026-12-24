@@ -3,7 +3,6 @@ package com.app.lumio.designsystem
 import android.os.SystemClock
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
-import android.view.MotionEvent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -18,10 +17,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ViewRootForTest
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -33,7 +30,6 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -47,9 +43,6 @@ class TextFieldTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
     private var taps = 0
-
-    @After
-    fun backToTouch() = instrumentation.setInTouchMode(true)
 
     @Test
     fun aPasswordIsMaskedForAccessibilityServices() {
@@ -249,13 +242,12 @@ class TextFieldTest {
 
     @Test
     fun keysOnTheEyeDoNotReachTheField() {
-        instrumentation.setInTouchMode(false)
         val state = TextFieldState("rahasia")
         var submits = 0
         component.show {
             TextField(state, "Kata sandi", password = true, onKeyboardAction = { submits++ }, passwordToggle = true)
         }
-        focus { it.button() }
+        component.focus { it.button() }
 
         press(KeyEvent.KEYCODE_SPACE, repeats = 3)
         assertPasswordShown()
@@ -271,7 +263,6 @@ class TextFieldTest {
 
     @Test
     fun tabAndArrowKeysMoveTheFocusOffTheEye() {
-        instrumentation.setInTouchMode(false)
         component.show {
             Column {
                 PasswordField()
@@ -280,7 +271,7 @@ class TextFieldTest {
         }
 
         for (key in listOf(KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_DPAD_DOWN)) {
-            focus { it.buttons().first() }
+            component.focus { it.buttons().first() }
 
             press(key)
 
@@ -291,9 +282,8 @@ class TextFieldTest {
 
     @Test
     fun theLeftArrowGoesFromTheEyeBackToTheField() {
-        instrumentation.setInTouchMode(false)
         component.show { PasswordField() }
-        focus { it.button() }
+        component.focus { it.button() }
 
         press(KeyEvent.KEYCODE_DPAD_LEFT)
 
@@ -331,7 +321,13 @@ class TextFieldTest {
         assertEquals(1, taps)
 
         // The caret: 16 from the edge and 20 wide, in the middle of the 48 field below the label.
-        touchButton { bounds, dp -> Offset(bounds.right - 26 * dp, bounds.bottom - 24 * dp) }
+        component.tapAt(
+            component.nodes { nodes ->
+                val picker = nodes.button()
+                val dp = picker.layoutInfo.density.density
+                picker.boundsInRoot.bottomRight - Offset(26 * dp, 24 * dp)
+            },
+        )
         assertEquals(2, taps)
     }
 
@@ -366,15 +362,13 @@ class TextFieldTest {
 
     @Test
     fun thePickerTakesTheKeyboardFocus() {
-        instrumentation.setInTouchMode(false)
         component.show { TextFieldPicker("Hari ini", "Periode", {}) }
 
-        focus { it.button() }
+        component.focus { it.button() }
     }
 
     @Test
     fun aPickerInErrorShowsTheKeyboardFocusWithARing() {
-        instrumentation.setInTouchMode(false)
         var error by mutableStateOf<String?>("Pilih periode")
         component.show {
             Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) {
@@ -383,10 +377,10 @@ class TextFieldTest {
                 TextFieldPicker("Hari ini", "Periode", {}, error = error, labelVisible = false)
             }
         }
-        focus { it.buttons().first() }
+        component.focus { it.buttons().first() }
         assertFalse(ringIsVisible())
 
-        focus { it.buttons().last() }
+        component.focus { it.buttons().last() }
         assertTrue(ringIsVisible())
 
         instrumentation.runOnMainSync { error = null }
@@ -413,8 +407,8 @@ class TextFieldTest {
                 nodes.buttons().map { it.texts() },
             )
             for ((medium, large) in listOf(fields, nodes.buttons())) {
-                assertEquals(48f, medium.inDp(medium.size.height.toFloat()), 1f)
-                assertEquals(56f, large.inDp(large.size.height.toFloat()), 1f)
+                assertEquals(48f, medium.heightInDp(), 1f)
+                assertEquals(56f, large.heightInDp(), 1f)
             }
         }
     }
@@ -453,26 +447,6 @@ class TextFieldTest {
         assertEquals(listOf(eye), nodes.button().config[SemanticsProperties.ContentDescription])
     }
 
-    /** A real touch at a [point] of the only button, because [ComponentRule.tap] hits the center. */
-    private fun touchButton(point: (bounds: Rect, dp: Float) -> Offset) {
-        val down = SystemClock.uptimeMillis()
-        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-            component.nodes { nodes ->
-                val button = nodes.button()
-                val target = point(button.boundsInRoot, button.layoutInfo.density.density)
-                val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, target.x, target.y, 0)
-                (button.root as ViewRootForTest).view.dispatchTouchEvent(event)
-                event.recycle()
-            }
-        }
-        instrumentation.waitForIdleSync()
-    }
-
-    private fun focus(find: (List<SemanticsNode>) -> SemanticsNode) {
-        component.nodes { find(it).config[SemanticsActions.RequestFocus].action?.invoke() }
-        assertTrue(component.nodes { find(it).config[SemanticsProperties.Focused] })
-    }
-
     /** Holds a key for a number of [repeats] and says whether the component took it. */
     private fun press(key: Int, repeats: Int = 0): Boolean {
         val down = SystemClock.uptimeMillis()
@@ -498,12 +472,7 @@ class TextFieldTest {
 
     private fun List<SemanticsNode>.view() = (first().root as ViewRootForTest).view
 
-    private fun SemanticsNode.inDp(pixels: Float) = pixels / layoutInfo.density.density
-
     private fun SemanticsNode.texts() = config[SemanticsProperties.Text].map { it.text }
-
-    private fun List<SemanticsNode>.buttons() =
-        filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
 
     private fun List<SemanticsNode>.button() = buttons().single()
 

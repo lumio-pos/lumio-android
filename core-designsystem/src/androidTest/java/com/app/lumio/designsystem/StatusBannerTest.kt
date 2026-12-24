@@ -32,12 +32,10 @@ class StatusBannerTest {
     fun aShortMessageHasTheHeightOfTheLibrary() {
         component.show { StatusBanner("Offline.", Modifier.testTag("banner")) }
 
-        val height = component.nodes { nodes ->
-            val banner = nodes.single { it.config.getOrNull(SemanticsProperties.TestTag) == "banner" }
-            with(banner.layoutInfo.density) { banner.size.height.toDp().value }
-        }
+        val height = component.nodes { it.tagged("banner").heightInDp() }
 
-        assertEquals(48f, height)
+        // Each padding is rounded to whole pixels, so the height is not exactly 48 dp at every density.
+        assertEquals(48f, height, 1f)
     }
 
     @Test

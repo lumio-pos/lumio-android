@@ -30,7 +30,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
@@ -60,7 +59,7 @@ fun BottomNav(modifier: Modifier = Modifier, content: @Composable RowScope.() ->
             .windowInsetsPadding(NavigationBarDefaults.windowInsets)
             .padding(horizontal = LumioSpace.space16, vertical = LumioSpace.space8)
             .fillMaxWidth()
-            .raisedShadow(),
+            .dropShadows(Pill, LumioElevation.raised),
     ) {
         // Takes the touches between the tabs, which would reach the content behind. The tabs are not inside it,
         // because a Surface draws its border over its content and would cover their focus ring.
@@ -81,9 +80,6 @@ fun BottomNav(modifier: Modifier = Modifier, content: @Composable RowScope.() ->
         )
     }
 }
-
-private fun Modifier.raisedShadow(): Modifier =
-    LumioElevation.raised.fold(this) { modifier, shadow -> modifier.dropShadow(Pill, shadow) }
 
 /** One destination in a [BottomNav]. The [label] is one word. [selectedIcon] is the filled form of [icon]. */
 @Composable

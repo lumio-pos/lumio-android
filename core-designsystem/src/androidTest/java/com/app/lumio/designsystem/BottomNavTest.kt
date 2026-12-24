@@ -11,13 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
-import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -28,7 +25,6 @@ class BottomNavTest {
     @get:Rule
     val component = ComponentRule()
 
-    private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val icons = mapOf(
         "Beranda" to (R.drawable.ic_house to R.drawable.ic_house_fill),
         "Transaksi" to (R.drawable.ic_receipt to R.drawable.ic_receipt_fill),
@@ -39,9 +35,6 @@ class BottomNavTest {
     private val tapped = mutableListOf<String>()
     private var selected by mutableStateOf("Beranda")
     private lateinit var insets: WindowInsets
-
-    @After
-    fun backToTouch() = instrumentation.setInTouchMode(true)
 
     @Test
     fun aTapSelectsTheTabAndCallsItsAction() {
@@ -66,14 +59,9 @@ class BottomNavTest {
 
     @Test
     fun aTabTakesTheKeyboardFocus() {
-        instrumentation.setInTouchMode(false)
         showBar()
 
-        for (label in labels) {
-            component.nodes { it.tab(label).config[SemanticsActions.RequestFocus].action?.invoke() }
-
-            assertTrue(label, component.nodes { it.tab(label).config[SemanticsProperties.Focused] })
-        }
+        for (label in labels) component.focus { it.tab(label) }
     }
 
     @Test
@@ -83,10 +71,11 @@ class BottomNavTest {
         component.nodes { nodes ->
             for (label in labels) {
                 val tab = nodes.tab(label)
-                val text = tab.textLayout().size
+                val text = tab.textLayout()
                 val iconAndGap = with(tab.layoutInfo.density) { (24.dp + 4.dp).toPx() }
-                assertTrue(label, text.width <= tab.size.width)
-                assertTrue(label, iconAndGap + text.height <= tab.size.height)
+                assertFalse(label, text.isCut())
+                assertTrue(label, text.size.width <= tab.size.width)
+                assertTrue(label, iconAndGap + text.size.height <= tab.size.height)
             }
         }
     }
@@ -107,9 +96,9 @@ class BottomNavTest {
         component.nodes { nodes ->
             assertEquals(5, nodes.tabs().size)
             for (tab in nodes.tabs()) {
-                val layout = tab.textLayout()
-                assertFalse(layout.hasVisualOverflow)
-                assertTrue(layout.size.width <= tab.size.width)
+                val text = tab.textLayout()
+                assertFalse(text.hasVisualOverflow)
+                assertTrue(text.size.width <= tab.size.width)
             }
         }
     }
@@ -119,7 +108,7 @@ class BottomNavTest {
         showBar()
 
         component.nodes { nodes ->
-            val bar = nodes.single { it.config.getOrNull(SemanticsProperties.TestTag) == "bar" }
+            val bar = nodes.tagged("bar")
             with(bar.layoutInfo.density) {
                 // Each padding and gap is rounded to whole pixels, and a tab carries the sum of that.
                 val tolerance = 1.dp.toPx()
@@ -160,6 +149,4 @@ class BottomNavTest {
 
     private fun List<SemanticsNode>.labelsAndSelection() =
         tabs().map { it.label() to it.config[SemanticsProperties.Selected] }
-
-    private fun SemanticsNode.label() = config[SemanticsProperties.Text].single().text
 }

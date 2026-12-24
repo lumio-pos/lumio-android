@@ -7,7 +7,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -42,7 +41,7 @@ class TopBarTest {
         show("Transaksi", onBack = {})
 
         component.nodes { nodes ->
-            assertEquals("Transaksi", nodes.title().config[SemanticsProperties.Text].single().text)
+            assertEquals("Transaksi", nodes.title().label())
             assertEquals(
                 listOf("Kembali"),
                 nodes.buttons().single().config.getOrNull(SemanticsProperties.ContentDescription),
@@ -110,21 +109,15 @@ class TopBarTest {
             TopBar(title, Modifier.testTag(BAR).width(360.dp), onBack)
         }
 
-    private fun List<SemanticsNode>.bar() =
-        single { it.config.getOrNull(SemanticsProperties.TestTag) == BAR }
+    private fun List<SemanticsNode>.bar() = tagged(BAR)
 
     private fun List<SemanticsNode>.title() = single { SemanticsProperties.Heading in it.config }
-
-    private fun List<SemanticsNode>.buttons() =
-        filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
 
     /** The left edge of the title in dp, from the edge of the bar and without the inset of the screen. */
     private fun List<SemanticsNode>.titleStart(): Float {
         val bar = bar()
         return bar.inDp(title().positionInRoot.x - bar.positionInRoot.x - leftInset)
     }
-
-    private fun SemanticsNode.inDp(pixels: Float) = with(layoutInfo.density) { pixels.toDp().value }
 
     private companion object {
         const val BAR = "bar"
