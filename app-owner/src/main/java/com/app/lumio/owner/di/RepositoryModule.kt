@@ -1,12 +1,15 @@
 package com.app.lumio.owner.di
 
 import com.app.lumio.network.LumioApi
+import com.app.lumio.owner.feature.account.data.ApiAccountRepository
+import com.app.lumio.owner.feature.account.domain.AccountRepository
 import com.app.lumio.owner.feature.dashboard.data.ApiBusinessRepository
 import com.app.lumio.owner.feature.dashboard.data.LiveDashboardRepository
 import com.app.lumio.owner.feature.dashboard.domain.BusinessRepository
 import com.app.lumio.owner.feature.dashboard.domain.DashboardRepository
 import com.app.lumio.owner.feature.sale.data.ApiSaleRepository
 import com.app.lumio.owner.feature.sale.domain.SaleRepository
+import com.app.lumio.owner.feature.signin.domain.AccessRepository
 import com.app.lumio.owner.feature.stock.data.ApiStockRepository
 import com.app.lumio.owner.feature.stock.domain.StockRepository
 import com.app.lumio.owner.shared.connection.Connection
@@ -36,4 +39,8 @@ object RepositoryModule {
 
     @Provides
     fun stockRepository(api: LumioApi, outlets: OutletRepository): StockRepository = ApiStockRepository(api, outlets)
+
+    @Provides
+    fun accountRepository(api: LumioApi, access: AccessRepository): AccountRepository =
+        ApiAccountRepository(api, access)
 }
