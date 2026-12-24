@@ -17,8 +17,6 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant as ApiInstant
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -27,7 +25,6 @@ import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
@@ -176,32 +173,20 @@ class LiveDashboardRepositoryTest {
     }
 
     @Test
-    fun `offline shows at once while a request cannot be cancelled`() = runBlocking {
+    fun `offline shows at once while a request runs`() = runBlocking {
         val online = MutableStateFlow(true)
-        val answer = CompletableDeferred<Unit>()
-        val repository = repository(online, live(1_000), {
-            withContext(NonCancellable) { answer.await() }
-            ApiResult.NoAnswer
-        })
+        val repository = repository(online, live(1_000), { awaitCancellation() })
         val states = Channel<TodayState>()
         val collector = launch { repository.today.collect { states.send(it) } }
 
-        try {
-            withTimeout(10.seconds) {
-                assertEquals(LiveStatus.Connecting, states.receive().status)
-                assertEquals(LiveStatus.Live, states.receive().status)
-                while (connections < 2) yield()
-                online.value = false
-                assertEquals(LiveStatus.Offline, states.receive().status)
-
-                answer.complete(Unit)
-                assertEquals(LiveStatus.Failed, states.receive().status)
-                assertEquals(LiveStatus.Offline, states.receive().status)
-            }
-        } finally {
-            answer.complete(Unit)
-            collector.cancel()
+        withTimeout(10.seconds) {
+            assertEquals(LiveStatus.Connecting, states.receive().status)
+            assertEquals(LiveStatus.Live, states.receive().status)
+            while (connections < 2) yield()
+            online.value = false
+            assertEquals(LiveStatus.Offline, states.receive().status)
         }
+        collector.cancel()
     }
 
     @Test

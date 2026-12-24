@@ -2,6 +2,7 @@
 
 ## v0.1.0
 
+- 14 fix: stop a cancelled request at once while tokens are renewed LUM-293
 - 13 chore: read the live dashboard, tenant and outlets from the API LUM-270
 - 12 chore: build the bottom navigation component LUM-264
 - 11 chore: build the badge component LUM-260

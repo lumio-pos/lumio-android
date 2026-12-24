@@ -25,7 +25,6 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.mapLatest
-import kotlinx.coroutines.flow.onEach
 
 /** Never a singleton: the figures of one account must not reach the next one. */
 class LiveDashboardRepository internal constructor(
@@ -44,18 +43,10 @@ class LiveDashboardRepository internal constructor(
     override val today = channelFlow {
         show(LiveStatus.Connecting)
         online
-            // Before mapLatest, because that first waits for a token refresh, which cannot be cancelled.
-            .onEach { isOnline -> if (!isOnline) show(LiveStatus.Offline) }
             // A network that returns starts over at once, without the rest of the wait.
             .mapLatest { isOnline ->
-                if (isOnline) {
-                    follow()
-                    true
-                } else {
-                    // Again, because the cancelled stream may have shown something in between.
-                    show(LiveStatus.Offline)
-                    false
-                }
+                if (isOnline) follow() else show(LiveStatus.Offline)
+                isOnline
             }
             .firstOrNull { hasStopped -> hasStopped }
     }.distinctUntilChanged()
