@@ -82,6 +82,22 @@ class AppSessionTest {
     }
 
     @Test
+    fun `only an end by the API counts as one, until the next sign-in`() = runBlocking {
+        val session = session(REFUSED)
+        val signIn = session.current()!!
+        assertEquals(false, session.endedByApi)
+
+        signIn.refreshNow()
+        assertEquals(true, session.endedByApi)
+
+        session.start(tokens(2))
+        assertEquals(false, session.endedByApi)
+
+        session.end()
+        assertEquals(false, session.endedByApi)
+    }
+
+    @Test
     fun `any other failure keeps the user signed in`() = runBlocking {
         for (failure in listOf(ApiResult.NoConnection, BUSY)) {
             val session = session(failure)

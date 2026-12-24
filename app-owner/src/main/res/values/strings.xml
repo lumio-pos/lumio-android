@@ -1,3 +1,22 @@
 <resources>
     <string name="app_name">Lumio</string>
+    <string name="app_mode">Owner</string>
+
+    <string name="sign_in_title">Masuk dengan email</string>
+    <string name="sign_in_body">Pakai email dan kata sandi akun back office kamu.</string>
+    <string name="sign_in_email">Email</string>
+    <string name="sign_in_email_placeholder">nama@usahamu.com</string>
+    <string name="sign_in_email_invalid">Email belum benar. Cek lagi.</string>
+    <string name="sign_in_password">Kata sandi</string>
+    <string name="sign_in_password_placeholder">Kata sandi kamu</string>
+    <string name="sign_in_password_missing">Isi kata sandi dulu.</string>
+    <string name="sign_in_submit">Masuk</string>
+    <string name="sign_in_refused">Email atau kata sandi salah. Coba lagi.</string>
+    <string name="sign_in_too_many_attempts">Terlalu banyak percobaan. Coba lagi dalam %1$d menit.</string>
+    <string name="sign_in_session_ended">Sesi berakhir. Silakan masuk lagi.</string>
+    <string name="sign_in_no_connection">Sambungkan ke internet untuk masuk.</string>
+    <string name="sign_in_no_answer">Lumio belum merespons. Coba lagi.</string>
+    <string name="sign_in_no_account">Belum punya akun? Daftarkan usahamu lewat back office Lumio di web.</string>
+
+    <string name="sign_out">Keluar</string>
 </resources>

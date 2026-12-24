@@ -12,7 +12,7 @@ android {
     defaultConfig {
         applicationId = "com.app.lumio"
         targetSdk = 37
-        versionCode = 3
+        versionCode = 4
         versionName = "0.1.0"
     }
 
@@ -44,6 +44,8 @@ dependencies {
             because("Hilt 2.61 brings the version for Kotlin 2.4: https://github.com/google/dagger/issues/5415")
         }
     }
+
+    testImplementation(libs.junit)
 
     androidTestImplementation(libs.androidx.test.runner)
 }
