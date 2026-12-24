@@ -10,8 +10,10 @@ import java.net.UnknownHostException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -22,6 +24,7 @@ import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppSessionTest {
@@ -157,6 +160,95 @@ class AppSessionTest {
         caller.join()
 
         assertEquals("access-2", signIn.tokens().accessToken)
+        assertEquals("refresh-2", storage.tokens?.refreshToken)
+    }
+
+    @Test
+    fun `a caller that is cancelled during a refresh ends at once`() = runBlocking {
+        val sent = CompletableDeferred<Unit>()
+        val answer = CompletableDeferred<ApiResult<AppTokens>>()
+        val signIn = AppSession(storage) { sent.complete(Unit); answer.await() }.current()!!
+        val caller = launch { signIn.refreshNow() }
+        try {
+            withTimeout(30.seconds) {
+                sent.await()
+                caller.cancelAndJoin()
+            }
+        } finally {
+            // Also when the caller hangs, because the test could not end then.
+            answer.complete(ApiResult.Success(tokens(2)))
+        }
+
+        assertEquals("access-2", withTimeout(30.seconds) { signIn.tokens() }.accessToken)
+        assertEquals("refresh-2", storage.tokens?.refreshToken)
+    }
+
+    @Test
+    fun `a cancelled caller gets no result from a refresh that fails`() = runBlocking {
+        for (failure in listOf(ApiResult.NoConnection, REFUSED)) {
+            storage.tokens = tokens(1)
+            val sent = CompletableDeferred<Unit>()
+            val answer = CompletableDeferred<ApiResult<AppTokens>>()
+            val session = AppSession(storage) { sent.complete(Unit); answer.await() }
+            val signIn = session.current()!!
+            var result: ApiResult<AppTokens>? = null
+            val caller = launch { result = signIn.refreshNow() }
+            withTimeout(30.seconds) { sent.await() }
+
+            caller.cancel()
+            answer.complete(failure)
+            withTimeout(30.seconds) {
+                caller.join()
+                // Waits until the refresh is over.
+                signIn.tokens()
+            }
+
+            assertNull("$failure", result)
+            assertEquals(failure == REFUSED, session.endedByApi)
+            assertEquals(if (failure == REFUSED) null else "refresh-1", storage.tokens?.refreshToken)
+        }
+    }
+
+    @Test
+    fun `callers still share a refresh when the first one is cancelled`() = runBlocking {
+        val sent = CompletableDeferred<Unit>()
+        val answer = CompletableDeferred<ApiResult<AppTokens>>()
+        val signIn = AppSession(storage) {
+            refreshes += it.refreshToken
+            sent.complete(Unit)
+            answer.await()
+        }.current()!!
+        val expired = signIn.tokens()
+        val first = launch { signIn.refresh(expired) }
+        // Undispatched, so that the second caller waits for the refresh before the first one is cancelled.
+        val second = try {
+            withTimeout(30.seconds) { sent.await() }
+            async(start = CoroutineStart.UNDISPATCHED) { signIn.refresh(expired) }
+                .also { withTimeout(30.seconds) { first.cancelAndJoin() } }
+        } finally {
+            answer.complete(ApiResult.Success(tokens(2)))
+        }
+
+        val result = withTimeout(30.seconds) { second.await() }
+
+        assertEquals("access-2", (result as ApiResult.Success).value.accessToken)
+        assertEquals(listOf("refresh-1"), refreshes)
+    }
+
+    @Test
+    fun `a refresh that crashes does not block the next one`() = runBlocking {
+        var isBroken = true
+        val signIn = AppSession(storage) {
+            if (isBroken) throw OutOfMemoryError()
+            ApiResult.Success(tokens(2))
+        }.current()!!
+
+        val crash = runCatching { signIn.refreshNow() }.exceptionOrNull()
+        isBroken = false
+        val result = signIn.refreshNow()
+
+        assertTrue("$crash", crash is OutOfMemoryError)
+        assertEquals("access-2", (result as ApiResult.Success).value.accessToken)
         assertEquals("refresh-2", storage.tokens?.refreshToken)
     }
 

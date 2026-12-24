@@ -4,7 +4,12 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,6 +65,12 @@ internal class AppSession(
     private val inUse = MutableStateFlow<SignIn?>(null)
     private var isLoaded = false
 
+    /**
+     * Never cancelled: the app keeps one session until its process ends. A supervisor, so that a
+     * crash in one refresh does not block all later ones.
+     */
+    private val scope = CoroutineScope(SupervisorJob())
+
     @Volatile
     var endedByApi = false
         private set
@@ -113,15 +124,19 @@ internal class AppSession(
          */
         suspend fun refresh(expired: AppTokens): ApiResult<AppTokens> {
             val failureBefore = lastFailure
-            return refreshLock.withLock {
-                val failure = lastFailure
-                when {
-                    tokens !== expired -> ApiResult.Success(tokens)
-                    failure != null && failure !== failureBefore -> failure.result
-                    // Not cancellable: a closed screen must not lose tokens that the API has issued.
-                    else -> withContext(NonCancellable) { replaceTokens() }
+            // In its own scope, because a closed screen must not lose tokens that the API has issued.
+            // The lock is taken in there: a cancelled caller would free it, and the spent token would
+            // be sent again.
+            return scope.async(currentCoroutineContext().minusKey(Job)) {
+                refreshLock.withLock {
+                    val failure = lastFailure
+                    when {
+                        tokens !== expired -> ApiResult.Success(tokens)
+                        failure != null && failure !== failureBefore -> failure.result
+                        else -> replaceTokens()
+                    }
                 }
-            }
+            }.await()
         }
 
         private suspend fun replaceTokens(): ApiResult<AppTokens> = when (val result = requestNewTokens()) {
