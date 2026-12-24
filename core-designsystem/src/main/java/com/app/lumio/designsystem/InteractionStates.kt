@@ -11,6 +11,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterIsInstance
@@ -30,8 +31,8 @@ internal fun InteractionSource.collectIsVisiblyPressedAsState(): State<Boolean> 
 
 private const val PRESSED_MILLIS = 100L
 
-/** Drawn outside the bounds, so the ring does not move what is around the button. */
-internal fun Modifier.focusRing(visible: Boolean) = drawBehind {
+/** Drawn outside the bounds, so the ring does not move what is around the component. */
+internal fun Modifier.focusRing(visible: Boolean, radius: Dp = LumioRadius.radius16) = drawBehind {
     if (!visible) return@drawBehind
     val stroke = LumioSpace.space2.toPx()
     // A stroke is drawn on both sides of its line, so the line runs half a stroke inside the outer edge.
@@ -40,7 +41,7 @@ internal fun Modifier.focusRing(visible: Boolean) = drawBehind {
         color = LumioColors.borderFocus,
         topLeft = Offset(-outset, -outset),
         size = Size(size.width + 2 * outset, size.height + 2 * outset),
-        cornerRadius = CornerRadius(LumioRadius.radius16.toPx() - stroke / 2),
+        cornerRadius = CornerRadius(radius.toPx() - stroke / 2),
         style = Stroke(stroke),
     )
 }
