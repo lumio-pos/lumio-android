@@ -2,6 +2,7 @@
 
 ## v0.1.0
 
+- 11 chore: build the badge component LUM-260
 - 10 chore: build the top bar component LUM-263
 - 9 chore: build the icon button component LUM-257
 - 8 chore: write rupiah, quantities and dates in Indonesian LUM-266
