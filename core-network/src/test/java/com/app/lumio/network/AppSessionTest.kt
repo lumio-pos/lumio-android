@@ -19,7 +19,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
-import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -282,8 +281,6 @@ class AppSessionTest {
             else -> respond("", HttpStatusCode.NotFound)
         }
     }
-
-    private fun result(tokens: AppTokens) = """{"result":${Json.encodeToString(tokens)}}"""
 
     private suspend fun HttpRequestData.text() = body.toByteArray().decodeToString()
 
