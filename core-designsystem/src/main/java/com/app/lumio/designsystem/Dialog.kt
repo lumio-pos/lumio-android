@@ -18,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.Layout
@@ -106,9 +105,10 @@ internal fun DialogCard(
 ) {
     val shape = RoundedCornerShape(LumioRadius.radius24)
     Surface(
-        modifier = LumioElevation.overlay.fold(modifier.widthIn(max = 400.dp).fillMaxWidth()) { shadowed, shadow ->
-            shadowed.dropShadow(shape, shadow)
-        },
+        modifier = modifier
+            .widthIn(max = 400.dp)
+            .fillMaxWidth()
+            .dropShadows(shape, LumioElevation.overlay),
         shape = shape,
         color = LumioColors.bgSurface,
     ) {

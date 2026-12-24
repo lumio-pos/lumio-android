@@ -13,12 +13,16 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertTrue
 import org.junit.rules.ExternalResource
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -39,6 +43,8 @@ class ComponentRule : ExternalResource() {
     override fun after() {
         ViewRootForTest.onViewCreatedCallback = null
         instrumentation.runOnMainSync { activity.finish() }
+        // The touch mode belongs to the device, so without this [focus] would change the next test.
+        instrumentation.setInTouchMode(true)
     }
 
     /** [fontScale] does not reach a dialog or a menu, because their window reads the density from the context. */
@@ -67,6 +73,8 @@ class ComponentRule : ExternalResource() {
 
     /** The [position] is in pixels, from the top left of the window that [nodes] reads. */
     fun tapAt(position: Offset) {
+        // A dialog or a menu that was just opened gets its window on the next frame.
+        waitForFrame()
         val down = SystemClock.uptimeMillis()
         for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
             instrumentation.runOnMainSync {
@@ -78,20 +86,29 @@ class ComponentRule : ExternalResource() {
         instrumentation.waitForIdleSync()
     }
 
+    /** Turns the touch mode off, because a button refuses the focus in it. The window hears of that a moment later. */
+    fun focus(find: (List<SemanticsNode>) -> SemanticsNode) {
+        instrumentation.setInTouchMode(false)
+        waitUntil("The window is still in touch mode") { nodes { !root().view.isInTouchMode } }
+        nodes { find(it).config[SemanticsActions.RequestFocus].action?.invoke() }
+        nodes {
+            val config = find(it).config
+            assertTrue("No focus on $config", config[SemanticsProperties.Focused])
+        }
+    }
+
+    /** The system sends a key to the window with the focus, and a new window gets it a moment after it is drawn. */
     fun back() {
-        waitForFocus()
+        waitUntil("The window did not get the focus") { nodes { root().view.hasWindowFocus() } }
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         instrumentation.waitForIdleSync()
     }
 
-    /** The system sends a key to the window with the focus, and a new window gets it a moment after it is drawn. */
-    private fun waitForFocus() {
+    /** For an animation or a change of the system. The [condition] reads [nodes], which waits for the next frame. */
+    fun waitUntil(message: String, condition: () -> Boolean) {
         val deadline = SystemClock.uptimeMillis() + 10_000
-        var focused = false
-        while (!focused) {
-            check(SystemClock.uptimeMillis() < deadline) { "The window did not get the focus" }
-            waitForFrame()
-            instrumentation.runOnMainSync { focused = root().view.hasWindowFocus() }
+        while (!condition()) {
+            check(SystemClock.uptimeMillis() < deadline) { message }
         }
     }
 
@@ -121,3 +138,24 @@ fun SemanticsNode.textLayout(): TextLayoutResult {
     config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
     return layouts.single()
 }
+
+/** hasVisualOverflow is true for every text narrower than the space it was offered, so it does not say this. */
+fun TextLayoutResult.isCut(): Boolean {
+    // A centered line does not start at 0, so its width counts and not its right edge. Its edges are
+    // rounded outwards to whole pixels, which adds up to one.
+    val widest = (0 until lineCount).maxOf { getLineRight(it) - getLineLeft(it) }
+    return didOverflowHeight || widest > size.width + 1
+}
+
+/** The only text of the node. */
+fun SemanticsNode.label(): String = config[SemanticsProperties.Text].single().text
+
+fun SemanticsNode.heightInDp(): Float = inDp(size.height.toFloat())
+
+fun SemanticsNode.inDp(pixels: Float): Float = pixels / layoutInfo.density.density
+
+fun List<SemanticsNode>.tagged(tag: String): SemanticsNode =
+    single { it.config.getOrNull(SemanticsProperties.TestTag) == tag }
+
+fun List<SemanticsNode>.buttons(): List<SemanticsNode> =
+    filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }

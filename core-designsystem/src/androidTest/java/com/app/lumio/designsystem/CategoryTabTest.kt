@@ -17,8 +17,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -29,15 +27,10 @@ class CategoryTabTest {
     @get:Rule
     val component = ComponentRule()
 
-    private val instrumentation = InstrumentationRegistry.getInstrumentation()
-
     /** Together wider than the 360 dp of the row, so the last one starts out of view. */
     private var labels by mutableStateOf(listOf("Semua", "Lunas", "Refund sebagian", "Direfund"))
     private val picked = mutableListOf<Int>()
     private var selected by mutableIntStateOf(0)
-
-    @After
-    fun backToTouch() = instrumentation.setInTouchMode(true)
 
     @Test
     fun aTapSelectsOneTab() {
@@ -53,14 +46,9 @@ class CategoryTabTest {
 
     @Test
     fun aTabTakesTheKeyboardFocus() {
-        instrumentation.setInTouchMode(false)
         showRow()
 
-        for (label in labels) {
-            component.nodes { it.tab(label).config[SemanticsActions.RequestFocus].action?.invoke() }
-
-            assertTrue(label, component.nodes { it.tab(label).config[SemanticsProperties.Focused] })
-        }
+        for (label in labels) component.focus { it.tab(label) }
     }
 
     @Test
@@ -152,8 +140,7 @@ class CategoryTabTest {
 
         component.nodes { nodes ->
             for (tab in nodes.tabs()) {
-                val height = with(tab.layoutInfo.density) { tab.size.height.toDp().value }
-                assertEquals(tab.label(), 48f, height, 1f)
+                assertEquals(tab.label(), 48f, tab.heightInDp(), 1f)
             }
         }
     }
@@ -196,12 +183,7 @@ class CategoryTabTest {
         tab.boundsInRoot.width >= tab.size.width
     }
 
-    private fun waitUntilWhole(label: String) {
-        val end = System.nanoTime() + 5_000_000_000
-        while (!isWhole(label)) {
-            assertTrue("$label is not in view", System.nanoTime() < end)
-        }
-    }
+    private fun waitUntilWhole(label: String) = component.waitUntil("$label is not in view") { isWhole(label) }
 
     private fun List<SemanticsNode>.tabs() =
         filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab }
@@ -215,6 +197,4 @@ class CategoryTabTest {
 
     private fun List<SemanticsNode>.labelsAndSelection() =
         tabs().map { it.label() to it.config[SemanticsProperties.Selected] }
-
-    private fun SemanticsNode.label() = config[SemanticsProperties.Text].single().text
 }

@@ -1,6 +1,5 @@
 package com.app.lumio.designsystem
 
-import android.os.SystemClock
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -9,7 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -157,13 +155,7 @@ class DialogTest {
 
         component.nodes { nodes ->
             for (node in nodes.filter { it.text() != null }) {
-                val text = node.textLayout()
-                // hasVisualOverflow is true for every text narrower than the space it was offered.
-                assertFalse(node.text(), text.didOverflowHeight)
-                // A centered line does not start at 0, so its width counts and not its right edge. Its edges are
-                // rounded outwards to whole pixels, which adds up to one.
-                val widest = (0 until text.lineCount).maxOf { text.getLineRight(it) - text.getLineLeft(it) }
-                assertTrue(node.text(), widest <= text.size.width + 1)
+                assertFalse(node.text(), node.textLayout().isCut())
             }
             // Both labels are one word, so a second line would be a break inside it.
             for (button in nodes.buttons()) assertEquals(button.text(), 1, button.textLayout().lineCount)
@@ -189,18 +181,14 @@ class DialogTest {
             val card = nodes.scrollable()
             card.config[SemanticsActions.ScrollBy].action?.invoke(0f, card.scrollRange().maxValue())
         }
-        val deadline = SystemClock.uptimeMillis() + 10_000
-        while (component.nodes { nodes -> nodes.scrollable().scrollRange().run { value() < maxValue() } }) {
-            check(SystemClock.uptimeMillis() < deadline) { "The card did not scroll to its end" }
+        component.waitUntil("The card did not scroll to its end") {
+            component.nodes { nodes -> nodes.scrollable().scrollRange().run { value() >= maxValue() } }
         }
     }
 
     private fun List<SemanticsNode>.scrollable() = single { SemanticsActions.ScrollBy in it.config }
 
     private fun SemanticsNode.scrollRange() = config[SemanticsProperties.VerticalScrollAxisRange]
-
-    private fun List<SemanticsNode>.buttons() =
-        filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
 
     private fun List<SemanticsNode>.button(label: String) = buttons().single { it.text() == label }
 

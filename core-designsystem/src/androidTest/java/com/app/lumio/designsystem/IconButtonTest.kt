@@ -3,12 +3,9 @@ package com.app.lumio.designsystem
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -18,14 +15,10 @@ class IconButtonTest {
     @get:Rule
     val component = ComponentRule()
 
-    private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val labels = IconButtonVariant.entries.flatMap { variant ->
         IconButtonSize.entries.map { size -> label(variant, size) }
     }
     private val tapped = mutableListOf<String>()
-
-    @After
-    fun backToTouch() = instrumentation.setInTouchMode(true)
 
     @Test
     fun aTapTriggersTheActionInEveryVariantAndSize() {
@@ -65,14 +58,9 @@ class IconButtonTest {
 
     @Test
     fun theButtonTakesTheKeyboardFocus() {
-        instrumentation.setInTouchMode(false)
         showEveryVariantAndSize()
 
-        for (label in labels) {
-            component.nodes { it.button(label).config[SemanticsActions.RequestFocus].action?.invoke() }
-
-            assertTrue(label, component.nodes { it.button(label).config[SemanticsProperties.Focused] })
-        }
+        for (label in labels) component.focus { it.button(label) }
     }
 
     @Test
@@ -80,8 +68,8 @@ class IconButtonTest {
         showEveryVariantAndSize()
 
         for (variant in IconButtonVariant.entries) {
-            assertEquals(48f to 48f, sizeInDp(label(variant, IconButtonSize.Medium)))
-            assertEquals(56f to 56f, sizeInDp(label(variant, IconButtonSize.Large)))
+            assertSize(48f, label(variant, IconButtonSize.Medium))
+            assertSize(56f, label(variant, IconButtonSize.Large))
         }
     }
 
@@ -105,9 +93,11 @@ class IconButtonTest {
 
     private fun label(variant: IconButtonVariant, size: IconButtonSize) = "$variant $size"
 
-    private fun sizeInDp(label: String) = component.nodes { nodes ->
+    /** A size is rounded to whole pixels, so it is not exact at every density. */
+    private fun assertSize(expected: Float, label: String) = component.nodes { nodes ->
         val button = nodes.button(label)
-        with(button.layoutInfo.density) { button.size.width.toDp().value to button.size.height.toDp().value }
+        assertEquals(label, expected, button.inDp(button.size.width.toFloat()), 1f)
+        assertEquals(label, expected, button.heightInDp(), 1f)
     }
 
     private fun List<SemanticsNode>.button(label: String) = single { node ->

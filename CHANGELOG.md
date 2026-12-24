@@ -2,6 +2,7 @@
 
 ## v0.1.0
 
+- 22 chore: build the menu item and its menu LUM-262
 - 21 feat: show the owner app in four tabs that fit the role LUM-267
 - 20 test: give the tests time enough on a slow machine LUM-304
 - 19 ci: compile the device tests on every pull request LUM-302

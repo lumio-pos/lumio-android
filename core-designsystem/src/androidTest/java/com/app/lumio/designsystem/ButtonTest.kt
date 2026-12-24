@@ -6,14 +6,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -26,9 +22,6 @@ class ButtonTest {
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private var taps = 0
-
-    @After
-    fun backToTouch() = instrumentation.setInTouchMode(true)
 
     @Test
     fun aTapTriggersTheAction() {
@@ -62,10 +55,8 @@ class ButtonTest {
     @Test
     fun aButtonKeepsTheKeyboardFocusWhenItStartsLoading() {
         var loading by mutableStateOf(false)
-        instrumentation.setInTouchMode(false)
         component.show { Button("Simpan", {}, loading = loading) }
-        component.nodes { it.button("Simpan").config[SemanticsActions.RequestFocus].action?.invoke() }
-        assertTrue(component.nodes { it.button("Simpan").config[SemanticsProperties.Focused] })
+        component.focus { it.button("Simpan") }
 
         instrumentation.runOnMainSync { loading = true }
 
@@ -83,7 +74,10 @@ class ButtonTest {
 
         val heights = component.nodes { nodes -> nodes.buttons().map { it.heightInDp() } }
 
-        assertEquals(listOf(48f, 56f), heights)
+        // Each padding is rounded to whole pixels, so a height can be off by almost 1 dp.
+        assertEquals(2, heights.size)
+        assertEquals(48f, heights[0], 1f)
+        assertEquals(56f, heights[1], 1f)
     }
 
     @Test
@@ -99,11 +93,6 @@ class ButtonTest {
         }
     }
 
-    private fun List<SemanticsNode>.buttons() =
-        filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
-
     private fun List<SemanticsNode>.button(label: String) =
-        buttons().single { node -> node.config[SemanticsProperties.Text].single().text == label }
-
-    private fun SemanticsNode.heightInDp() = with(layoutInfo.density) { size.height.toDp().value }
+        buttons().single { it.label() == label }
 }
