@@ -22,9 +22,14 @@ The design owner runs the design system. Light mode and the UI language are reco
 
 ## Tokens
 
-- The tokens are in [`LumioTokens.kt`](../core-designsystem/src/main/java/com/app/lumio/designsystem/LumioTokens.kt), generated from the Figma variables.
-- Never edit the file by hand. A change comes from the design owner as a new file.
-- [LUM-131](https://kerkom.youtrack.cloud/issue/LUM-131) and [LUM-146](https://kerkom.youtrack.cloud/issue/LUM-146) changed the current file by hand, because the generator is in no Lumio repository. LUM-146 changed the package to `com.app.lumio.designsystem` and removed the import of `R`. Until the generator has the same changes, the next file it generates undoes those of LUM-131 and does not compile.
+- The tokens are in [`LumioTokens.kt`](../core-designsystem/src/main/java/com/app/lumio/designsystem/LumioTokens.kt). The script [`build.py`](../core-designsystem/tokens/build.py) generates it from `figma-export.json` in the same folder, which holds the variables, text styles and effect styles of the Figma library.
+- Never edit `LumioTokens.kt` by hand. The design owner changes the library first. Then change the same entries in `figma-export.json`, set `exported` to the date, and run the script from the repository root. It needs Python 3 and no packages:
+
+  ```
+  python core-designsystem/tokens/build.py
+  ```
+
+- The script also writes `core-designsystem/build/tokens/lumio-tokens.css`. It is not committed here. `lumio-web` takes it over unchanged as `src/styles/lumio-tokens.css`.
 - Product code uses the semantic names (`LumioColors`).
 - Every app wraps its content in [`LumioTheme`](../core-designsystem/src/main/java/com/app/lumio/designsystem/LumioTheme.kt). It gives every color, text and shape role of Material 3 a Lumio value. It also makes `textPrimary` the default content color. Product code still reads the tokens, never `MaterialTheme`.
 - The names match Figma Dev Mode. The Android developer agreed on them on 23 December 2026 ([LUM-81](https://kerkom.youtrack.cloud/issue/LUM-81)).
