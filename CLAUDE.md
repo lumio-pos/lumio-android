@@ -72,6 +72,10 @@ Run from the repository root. Gradle runs on JDK 25, set in `gradle/gradle-daemo
 
 The gates in `CONTRIBUTING.md` use this command. CI (`.github/workflows/ci.yml`) runs the same tasks on every pull request, and checks that the release APK is aligned to 16 KB.
 
+## Epic branches
+
+The epics LUM-253 to LUM-256 have no epic branch, and their sub-issues go into `develop`. The screens of the other epics wait for the components of LUM-253, and a work branch has to find them on its base. Decided by the owner on 24 December 2026. Later epics follow `CONTRIBUTING.md`, "Epic branches".
+
 ## Releases
 
 `versionName` and `versionCode` are set in `defaultConfig` of `app-owner/build.gradle.kts`. Which files the GitHub Release carries and the signing key are O8 in [docs/open-questions.md](docs/open-questions.md).
