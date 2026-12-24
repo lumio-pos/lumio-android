@@ -8,7 +8,7 @@ sealed interface ApiResult<out T> {
 
     sealed interface Failure : ApiResult<Nothing>
 
-    /** The API refused the request. [retryAfter] is there when it got too many of them. */
+    /** The API refused the request. [retryAfter] is there when it says how long to wait before the next try. */
     data class Rejected(val errors: List<ApiError>, val retryAfter: Duration? = null) : Failure
 
     /** Nobody is signed in, or the session has ended. */
@@ -17,7 +17,7 @@ sealed interface ApiResult<out T> {
     /** The device could not connect, so the API did not get the request. */
     data object NoConnection : Failure
 
-    /** No complete answer came back. The API may have carried out the request. */
+    /** No complete answer came back, or a stream broke. The API may have carried out the request. */
     data object NoAnswer : Failure
 
     /**

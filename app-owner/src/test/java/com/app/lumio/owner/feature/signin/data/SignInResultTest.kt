@@ -1,10 +1,10 @@
 package com.app.lumio.owner.feature.signin.data
 
-import com.app.lumio.network.ApiError
 import com.app.lumio.network.ApiResult
 import com.app.lumio.owner.feature.signin.domain.SignInResult
-import kotlin.time.Duration
+import com.app.lumio.owner.rejected
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -20,13 +20,11 @@ class SignInResultTest {
             // Too many passwords are being checked at once, or the database is down.
             rejected("E-110009") to SignInResult.NoAnswer,
             rejected("E-100004") to SignInResult.NoAnswer,
+            rejected("E-100004", retryAfter = 30.seconds) to SignInResult.NoAnswer,
             ApiResult.NoAnswer to SignInResult.NoAnswer,
             ApiResult.Unreadable(502) to SignInResult.NoAnswer,
         )
 
         for ((answer, result) in answers) assertEquals("$answer", result, answer.toSignInResult())
     }
-
-    private fun rejected(code: String, retryAfter: Duration? = null) =
-        ApiResult.Rejected(listOf(ApiError(code, "_root")), retryAfter)
 }

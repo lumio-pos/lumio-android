@@ -1,6 +1,7 @@
 package com.app.lumio.network
 
 import kotlin.time.Instant
+import kotlinx.serialization.json.Json
 
 internal class FakeStorage(var tokens: AppTokens? = null) : TokenStorage {
     override suspend fun read() = tokens
@@ -20,3 +21,6 @@ internal fun tokens(n: Int) = AppTokens(
     refreshToken = "refresh-$n",
     refreshExpiresAt = Instant.parse("2027-01-18T09:00:00Z"),
 )
+
+/** The answer of the API that hands out [tokens]. */
+internal fun result(tokens: AppTokens) = """{"result":${Json.encodeToString(tokens)}}"""

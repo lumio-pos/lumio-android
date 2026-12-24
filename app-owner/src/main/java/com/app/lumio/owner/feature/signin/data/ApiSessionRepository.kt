@@ -23,9 +23,10 @@ internal fun ApiResult<Unit>.toSignInResult(): SignInResult {
         this is ApiResult.Success -> SignInResult.SignedIn
         this is ApiResult.NoConnection -> SignInResult.NoConnection
         isRejectedWith(WRONG_CREDENTIALS) -> SignInResult.Refused
-        retryAfter != null -> SignInResult.TooManyAttempts(retryAfter)
+        isRejectedWith(TOO_MANY_REQUESTS) && retryAfter != null -> SignInResult.TooManyAttempts(retryAfter)
         else -> SignInResult.NoAnswer
     }
 }
 
 private const val WRONG_CREDENTIALS = "E-110005"
+private const val TOO_MANY_REQUESTS = "E-100007"

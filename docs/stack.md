@@ -31,7 +31,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 | 11 | Background work and sync scheduling | One unique WorkManager drainer | WorkManager 2.12.0 (2026-09-23), androidx.hilt hilt-work 1.4.0 | Default |
 | 12 | Networking and serialisation | Ktor client on OkHttp, kotlinx.serialization, cleartext off | Ktor 3.6.3 (2026-12-16), kotlinx-serialization-json 1.13.0 (2026-11-11), OkHttp 5.5.1 (2026-10-22) through Ktor | Libraries Default (chosen), cleartext off Default |
 | 13 | API client generation from the OpenAPI document | Generated models, thin hand-written Ktor client | Fabrikt 30.0.0 (Maven 2026-12-09, GitHub 2026-12-08), OpenAPI Generator 7.28.0 (2026-11-26) | Default (D3) |
-| 14 | Live updates for the owner app | Ktor SSE plugin while the dashboard is on screen | Ktor 3.6.3 (2026-12-16) | Default |
+| 14 | Live updates for the owner app | A streaming GET with Ktor while the dashboard is on screen | Ktor 3.6.3 (2026-12-16) | Default |
 | 15 | Token storage and device key | Android Keystore signing key and wrapping key | platform API (no library), optional Tink 1.24.0 | Default |
 | 16 | Staff PIN and the 7-day offline lock | Profile pick and 6-digit PIN, device checks server-made PIN verifiers, lock on powered-on time | platform APIs (PBKDF2WithHmacSHA256 since API 26, elapsedRealtime) | PIN rules and 7-day limit Fixed, lock threshold Open (T6), time rule Open (O13) |
 | 17 | Kiosk and shift operation | Screen pinning, lock task only on managed devices | platform APIs | Open (O19) |
@@ -177,7 +177,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 - **Pick.** Ktor client with the OkHttp engine. `core-network` calls kotlinx.serialization itself, without Ktor's content negotiation, which throws on a malformed `Content-Type` header. Network Security Configuration with cleartext off. No leaf-certificate pinning. Pin the CA or intermediate SPKI with spare pins, or do not pin.
 - **Version.** Ktor 3.6.3 (2026-12-16), kotlinx-serialization-json 1.13.0 (2026-11-11), OkHttp 5.5.1 (2026-10-22), which ktor-client-okhttp 3.6.3 pulls in
 - **Maturity.** stable
-- **Why.** Coroutine-native, active security backports, and a built-in SSE plugin for the owner app. The OkHttp engine supports HTTP/2 and WebSockets and shares OkHttp's security fixes. Ktor's Android engine lacks HTTP/2 and WebSockets. CIO is listed for Android but was not compared. Skip Ktor 3.6.1 and 3.6.2 (a crash at app start on Android, KTOR-10160, fixed in 3.6.3) and kotlinx.serialization 1.12.0 (exception-propagation change reverted in 1.13.0).
+- **Why.** Coroutine-native and active security backports. The OkHttp engine supports HTTP/2 and WebSockets and shares OkHttp's security fixes. Ktor's Android engine lacks HTTP/2 and WebSockets. CIO is listed for Android but was not compared. Skip Ktor 3.6.1 and 3.6.2 (a crash at app start on Android, KTOR-10160, fixed in 3.6.3) and kotlinx.serialization 1.12.0 (exception-propagation change reverted in 1.13.0).
 - **Risk.** Ktor adds a layer over OkHttp. A device offline for 7 days could miss a pin rotation, so pins need spares or no pinning.
 - **Alternative.** Retrofit 3.0.0 over OkHttp 5.5.1 (no release since 2025-05-15)
 - **Sources.** <https://api.github.com/repos/ktorio/ktor/releases?per_page=4>, <https://ktor.io/docs/client-engines.html>, <https://api.github.com/repos/Kotlin/kotlinx.serialization/releases?per_page=3>, <https://raw.githubusercontent.com/square/okhttp/master/CHANGELOG.md>, <https://api.github.com/repos/square/retrofit/releases?per_page=3>, <https://developer.android.com/privacy-and-security/security-config>
@@ -196,12 +196,12 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 ### 14. Live updates for the owner app
 
 - **Status.** Default
-- **Pick.** Ktor SSE plugin on the OkHttp engine with reconnection, resuming from the last event id (assessment), open only while the dashboard is on screen. Full refresh on app open.
+- **Pick.** A plain streaming GET with the Ktor client on the OkHttp engine. `core-network` reads the server-sent events from the body itself and the repository connects again, open only while the dashboard is on screen. Every event holds the whole dashboard, so nothing resumes from an event id.
 - **Version.** Ktor 3.6.3 (2026-12-16)
 - **Maturity.** stable
-- **Why.** The backend's working default for the live dashboard is SSE with a capped number of open streams. Polling with ETag is its fallback, and the owner has not confirmed the choice. The owner phone app is opened rarely and can fall into the restricted bucket, so it must not depend on background work.
-- **Risk.** Ktor's SSE page names no supported engines. The changelog shows an OkHttpSSESession and a past ticket about OkHttp connections staying open after cancel, so test cancel and reconnect on a device. Ktor does not resume from a last event position by itself. The page warns about the All buffer policy on long streams.
-- **Alternative.** okhttp-sse 5.5.1 EventSource. Polling the dashboard endpoint with ETag, if the backend settles on polling.
+- **Why.** The backend's working default for the live dashboard is SSE with a capped number of open streams. Polling with ETag is its fallback, and the owner has not confirmed the choice. The owner phone app is opened rarely and can fall into the restricted bucket, so it must not depend on background work. The SSE plugin of Ktor connects in a job of the client, so a screen that closes while it connects does not cancel it, and the stream could hold one of the 50 places of the API for up to 15 minutes (read in the source of 3.6.3 on 24 December 2026, not reproduced). A GET ends with its caller and shares the error handling of the other calls.
+- **Risk.** A past ticket reports OkHttp connections staying open after cancel, so test cancel and reconnect on a device. The API sends a comment every 15 seconds and OkHttp gives up after 10 silent ones, so a stream needs its own timeouts.
+- **Alternative.** The Ktor SSE plugin. okhttp-sse 5.5.1 EventSource. Polling the dashboard endpoint with ETag, if the backend settles on polling.
 - **Sources.** <https://ktor.io/docs/client-server-sent-events.html>, <https://ktor.io/changelog/3.1/>, <https://repo1.maven.org/maven2/com/squareup/okhttp3/okhttp-sse/maven-metadata.xml>, <https://developer.android.com/topic/performance/appstandby>, the stack of the API, fixed on 10 December 2026
 
 ### 15. Token storage and device key

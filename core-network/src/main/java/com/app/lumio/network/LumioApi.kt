@@ -4,15 +4,26 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.plugins.timeout
+import io.ktor.client.request.accept
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.get
+import io.ktor.client.request.parameter
 import io.ktor.client.request.post
+import io.ktor.client.request.prepareGet
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsBytes
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.content.ChannelWriterContent
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.isSuccess
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.readLine
 import io.ktor.utils.io.writeFully
 import java.net.ConnectException
 import java.net.NoRouteToHostException
@@ -24,8 +35,10 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.serializer
 
 /** An app keeps one instance, because each one has its own threads and nothing closes them. */
 class LumioApi internal constructor(
@@ -33,6 +46,7 @@ class LumioApi internal constructor(
     storage: TokenStorage,
     baseUrl: String = "https://api.lumiopos.com",
     requestTimeout: Duration = 30.seconds,
+    private val streamSilence: Duration = 40.seconds,
 ) {
     constructor(storage: TokenStorage) : this(OkHttp.create(), storage)
 
@@ -60,10 +74,7 @@ class LumioApi internal constructor(
      * a locked account alike.
      */
     suspend fun createAppSession(email: String, password: String): ApiResult<Unit> =
-        when (val result = post<AppTokens>("/auth/app/sign-in", jsonOf(AppSessionCreate(email, password)))) {
-            is ApiResult.Success -> ApiResult.Success(session.start(result.value))
-            is ApiResult.Failure -> result
-        }
+        post<AppTokens>("/auth/app/sign-in", jsonOf(AppSessionCreate(email, password))).map { session.start(it) }
 
     /**
      * Signs out of the owner app. The device forgets the tokens first, so [signedIn] turns false at
@@ -72,6 +83,104 @@ class LumioApi internal constructor(
     suspend fun deleteSession() {
         withContext(NonCancellable) {
             session.end()?.authorized { post<Unit?>("/auth/sign-out", sentOnce(byteArrayOf()), it) }
+        }
+    }
+
+    internal suspend fun <T> get(path: String, result: KSerializer<T>): ApiResult<T> {
+        val signIn = session.current() ?: return ApiResult.SignedOut
+        return signIn.authorized { accessToken ->
+            exchange { client.get(path) { bearerAuth(accessToken) }.read(SuccessBody.serializer(result)) }
+        }.map { it.result }
+    }
+
+    /**
+     * Reads every page of an offset list. All pages belong to one sign-in, so no list mixes two
+     * accounts. When the list changes between two pages, a row can be missing.
+     */
+    internal suspend fun <T> getAll(
+        path: String,
+        row: KSerializer<T>,
+        key: (T) -> Any,
+        vararg query: Pair<String, String>,
+    ): ApiResult<List<T>> {
+        val signIn = session.current() ?: return ApiResult.SignedOut
+        val rows = mutableListOf<T>()
+        var page = 1
+        while (true) {
+            val result = signIn.authorized { accessToken ->
+                exchange {
+                    client.get(path) {
+                        bearerAuth(accessToken)
+                        for ((name, value) in query) parameter(name, value)
+                        parameter("page", page)
+                        parameter("pageSize", PAGE_SIZE)
+                    }.read(PageBody.serializer(row))
+                }
+            }
+            when (result) {
+                is ApiResult.Failure -> return result
+                is ApiResult.Success -> {
+                    val body = result.value
+                    rows += body.result
+                    if (body.result.isEmpty() || page * PAGE_SIZE >= body.meta.total) {
+                        return ApiResult.Success(rows.distinctBy(key))
+                    }
+                }
+            }
+            page++
+        }
+    }
+
+    /**
+     * Holds one connection to a stream of server-sent events and hands over the data of each
+     * [event]. A success means that the API ended the stream. A connection that breaks or falls
+     * silent is no answer. It does not connect again by itself.
+     */
+    internal suspend fun <T> stream(
+        path: String,
+        event: String,
+        data: KSerializer<T>,
+        onEvent: suspend (T) -> Unit,
+    ): ApiResult<Unit> {
+        val signIn = session.current() ?: return ApiResult.SignedOut
+        return signIn.authorized { accessToken ->
+            exchange {
+                client.prepareGet(path) {
+                    bearerAuth(accessToken)
+                    accept(ContentType.Text.EventStream)
+                    timeout {
+                        requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+                        // The API sends a comment every 15 seconds. The read timeout of OkHttp is shorter.
+                        socketTimeoutMillis = streamSilence.inWholeMilliseconds
+                    }
+                }.execute { it.readEvents(event, data, onEvent) }
+            }
+        }
+    }
+
+    private suspend fun <T> HttpResponse.readEvents(
+        event: String,
+        data: KSerializer<T>,
+        onEvent: suspend (T) -> Unit,
+    ): ApiResult<Unit> {
+        if (!status.isSuccess()) return refusal()
+        // Not contentType(), because it throws when the header is malformed.
+        if (headers[HttpHeaders.ContentType]?.startsWith("text/event-stream") != true) {
+            return ApiResult.Unreadable(status.value)
+        }
+        val channel = bodyAsChannel()
+        while (true) {
+            val next = channel.readEvent()
+            if (next == null) {
+                // When the connection breaks at the wrong moment, readLine returns null and does not throw.
+                channel.closedCause?.let { throw it }
+                return ApiResult.Success(Unit)
+            }
+            if (next.name != event) continue
+            when (val body = decode(data, next.data)) {
+                is ApiResult.Success -> onEvent(body.value)
+                is ApiResult.Failure -> return body
+            }
         }
     }
 
@@ -92,32 +201,45 @@ class LumioApi internal constructor(
         path: String,
         body: OutgoingContent,
         accessToken: String? = null,
-    ): ApiResult<T> =
+    ): ApiResult<T> = exchange {
+        client.post(path) {
+            accessToken?.let { bearerAuth(it) }
+            setBody(body)
+        }.read(serializer<SuccessBody<T>>())
+    }.map { it.result }
+
+    /** Says why no complete answer came back when [send] throws. */
+    private suspend fun <T> exchange(send: suspend () -> ApiResult<T>): ApiResult<T> =
         withContext(Dispatchers.Default) {
-            val (status, answer) = try {
-                val response = client.post(path) {
-                    accessToken?.let { bearerAuth(it) }
-                    setBody(body)
-                }
-                response.status to response.bodyAsBytes().decodeToString()
+            try {
+                send()
             } catch (e: Exception) {
                 // Not only an IOException: a broken answer makes Ktor throw other types too.
                 ensureActive()
-                return@withContext when (e) {
+                when (e) {
                     is ConnectException, is NoRouteToHostException, is UnknownHostException -> ApiResult.NoConnection
                     else -> ApiResult.NoAnswer
                 }
             }
-            try {
-                if (status.isSuccess()) {
-                    ApiResult.Success(json.decodeFromString<SuccessBody<T>>(answer).result)
-                } else {
-                    val body = json.decodeFromString<ErrorBody>(answer)
-                    ApiResult.Rejected(body.errors, body.meta.retryAfterSeconds?.seconds)
-                }
-            } catch (_: IllegalArgumentException) {
-                ApiResult.Unreadable(status.value)
+        }
+
+    private suspend fun <T> HttpResponse.read(body: KSerializer<T>): ApiResult<T> =
+        if (status.isSuccess()) decode(body, bodyAsBytes().decodeToString()) else refusal()
+
+    private suspend fun HttpResponse.refusal(): ApiResult.Failure =
+        when (val body = decode(ErrorBody.serializer(), bodyAsBytes().decodeToString())) {
+            is ApiResult.Success -> {
+                val retryAfter = body.value.meta.retryAfterSeconds ?: headers[HttpHeaders.RetryAfter]?.toIntOrNull()
+                ApiResult.Rejected(body.value.errors, retryAfter?.seconds)
             }
+            is ApiResult.Failure -> body
+        }
+
+    private fun <T> HttpResponse.decode(body: KSerializer<T>, answer: String): ApiResult<T> =
+        try {
+            ApiResult.Success(json.decodeFromString(body, answer))
+        } catch (_: IllegalArgumentException) {
+            ApiResult.Unreadable(status.value)
         }
 
     private inline fun <reified T> jsonOf(value: T) =
@@ -136,6 +258,32 @@ class LumioApi internal constructor(
 
 private const val NOT_SIGNED_IN = "E-110006"
 
+/** The most rows the API puts on a page. */
+private const val PAGE_SIZE = 200
+
+internal inline fun <T, R> ApiResult<T>.map(transform: (T) -> R): ApiResult<R> = when (this) {
+    is ApiResult.Success -> ApiResult.Success(transform(value))
+    is ApiResult.Failure -> this
+}
+
+private class ServerSentEvent(val name: String?, val data: String)
+
+/** Returns null at the end of the stream. An event that the end cuts off is dropped. */
+private suspend fun ByteReadChannel.readEvent(): ServerSentEvent? {
+    var name: String? = null
+    val data = mutableListOf<String>()
+    while (true) {
+        val line = readLine() ?: return null
+        val value = line.substringAfter(':', "").removePrefix(" ")
+        when (line.substringBefore(':')) {
+            "event" -> name = value
+            "data" -> data += value
+            // A line that starts with a colon is a comment, so only an empty line ends the event.
+            "" -> if (line.isEmpty()) return ServerSentEvent(name, data.joinToString("\n"))
+        }
+    }
+}
+
 @Serializable
 private class SuccessBody<T>(val result: T)
 
@@ -144,3 +292,9 @@ private class ErrorBody(val errors: List<ApiError>, val meta: ErrorMeta = ErrorM
 
 @Serializable
 private class ErrorMeta(val retryAfterSeconds: Int? = null)
+
+@Serializable
+private class PageBody<T>(val result: List<T>, val meta: PageMeta)
+
+@Serializable
+private class PageMeta(val total: Int)
