@@ -2,19 +2,15 @@ package com.app.lumio.designsystem
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
@@ -92,19 +88,14 @@ class ButtonTest {
 
     @Test
     fun aLongLabelIsNotCutOffWithLargeText() {
-        component.show {
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
-                Button("Simpan dan cetak struk", {}, Modifier.width(200.dp))
-            }
-        }
+        component.show(fontScale = 2f) { Button("Simpan dan cetak struk", {}, Modifier.width(200.dp)) }
 
         component.nodes { nodes ->
             val button = nodes.button("Simpan dan cetak struk")
-            val layouts = mutableListOf<TextLayoutResult>()
-            button.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
-            assertFalse(layouts.single().hasVisualOverflow)
-            assertTrue(layouts.single().lineCount > 1)
-            assertTrue(layouts.single().size.height < button.size.height)
+            val label = button.textLayout()
+            assertFalse(label.hasVisualOverflow)
+            assertTrue(label.lineCount > 1)
+            assertTrue(label.size.height < button.size.height)
         }
     }
 

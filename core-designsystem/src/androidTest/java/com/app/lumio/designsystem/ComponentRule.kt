@@ -8,9 +8,14 @@ import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.rules.ExternalResource
 import java.util.concurrent.CountDownLatch
@@ -29,8 +34,13 @@ class ComponentRule : ExternalResource() {
 
     override fun after() = instrumentation.runOnMainSync { activity.finish() }
 
-    fun show(content: @Composable () -> Unit) {
-        instrumentation.runOnMainSync { activity.setContent(content = content) }
+    fun show(fontScale: Float = 1f, content: @Composable () -> Unit) {
+        instrumentation.runOnMainSync {
+            activity.setContent {
+                val density = Density(LocalDensity.current.density, fontScale)
+                CompositionLocalProvider(LocalDensity provides density, content = content)
+            }
+        }
         instrumentation.waitForIdleSync()
     }
 
@@ -72,4 +82,10 @@ class ComponentRule : ExternalResource() {
         val content = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ViewGroup
         return content.getChildAt(0) as ViewGroup
     }
+}
+
+fun SemanticsNode.textLayout(): TextLayoutResult {
+    val layouts = mutableListOf<TextLayoutResult>()
+    config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+    return layouts.single()
 }
