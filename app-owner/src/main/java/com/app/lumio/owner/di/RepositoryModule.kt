@@ -1,6 +1,11 @@
 package com.app.lumio.owner.di
 
 import com.app.lumio.network.LumioApi
+import com.app.lumio.owner.feature.dashboard.data.ApiBusinessRepository
+import com.app.lumio.owner.feature.dashboard.data.LiveDashboardRepository
+import com.app.lumio.owner.feature.dashboard.domain.BusinessRepository
+import com.app.lumio.owner.feature.dashboard.domain.DashboardRepository
+import com.app.lumio.owner.shared.connection.Connection
 import com.app.lumio.owner.shared.outlet.ApiOutletRepository
 import com.app.lumio.owner.shared.outlet.OutletRepository
 import dagger.Module
@@ -12,6 +17,13 @@ import dagger.hilt.components.SingletonComponent
 @Module
 @InstallIn(SingletonComponent::class)
 object RepositoryModule {
+    @Provides
+    fun dashboardRepository(api: LumioApi, connection: Connection): DashboardRepository =
+        LiveDashboardRepository(api, connection.online)
+
+    @Provides
+    fun businessRepository(api: LumioApi): BusinessRepository = ApiBusinessRepository(api)
+
     @Provides
     fun outletRepository(api: LumioApi): OutletRepository = ApiOutletRepository(api)
 }

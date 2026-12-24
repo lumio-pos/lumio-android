@@ -3,10 +3,9 @@ package com.app.lumio.owner.shared.connection
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import androidx.test.platform.app.InstrumentationRegistry
-import kotlin.time.Duration.Companion.milliseconds
+import com.app.lumio.owner.waitUntil
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -65,11 +64,6 @@ class ConnectionTest {
     private fun airplaneMode(on: Boolean) = runBlocking {
         shell("cmd connectivity airplane-mode ${if (on) "enable" else "disable"}")
         waitUntil(!on) { connection.isOnline() }
-    }
-
-    private suspend fun <T> waitUntil(expected: T, actual: () -> T) {
-        withTimeoutOrNull(30.seconds) { while (actual() != expected) delay(50.milliseconds) }
-        assertEquals(expected, actual())
     }
 
     /**

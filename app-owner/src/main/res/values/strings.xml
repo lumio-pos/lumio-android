@@ -31,4 +31,8 @@
     <string name="tab_account">Akun</string>
 
     <string name="sign_out">Keluar</string>
+
+    <string name="load_failed_title">Gagal memuat</string>
+    <string name="load_failed_body">Cek koneksi internetmu, lalu coba lagi.</string>
+    <string name="try_again">Coba lagi</string>
 </resources>
