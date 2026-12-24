@@ -18,10 +18,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 
 /** The stream on a real socket, because the mock engine has no timeouts and no connection to close. */
 class OwnerDashboardStreamTest {
+    // A rule, because runBlocking waits for a child that ignores its cancellation, also after withTimeout.
+    @get:Rule
+    val timeLimit: Timeout = Timeout.seconds(60)
+
     @Test
     fun `comments keep a stream open past the timeouts of other requests`() = runBlocking {
         val server = serve { socket ->
@@ -119,7 +125,7 @@ class OwnerDashboardStreamTest {
             }
             withTimeout(20.seconds) { opened.await() }
 
-            stream.cancelAndJoin()
+            withTimeout(20.seconds) { stream.cancelAndJoin() }
 
             withTimeout(20.seconds) { closed.await() }
         }
@@ -138,7 +144,7 @@ class OwnerDashboardStreamTest {
             val stream = launch { api(it, silence = 60.seconds).streamOwnerDashboard {} }
             withTimeout(20.seconds) { asked.await() }
 
-            stream.cancelAndJoin()
+            withTimeout(20.seconds) { stream.cancelAndJoin() }
 
             withTimeout(20.seconds) { closed.await() }
         }

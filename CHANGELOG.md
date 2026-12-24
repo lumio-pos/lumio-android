@@ -2,6 +2,7 @@
 
 ## v0.1.0
 
+- 20 test: give the tests time enough on a slow machine LUM-304
 - 19 ci: compile the device tests on every pull request LUM-302
 - 18 chore: build the dialog component LUM-261
 - 17 feat: welcome owners before they sign in to the owner app LUM-268

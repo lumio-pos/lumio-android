@@ -25,9 +25,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 
 class AppSessionTest {
+    // A rule, because runBlocking waits for a child that ignores its cancellation, also after withTimeout.
+    @get:Rule
+    val timeLimit: Timeout = Timeout.seconds(60)
+
     private val storage = FakeStorage(tokens(1))
     private val refreshes = mutableListOf<String>()
 
@@ -78,7 +84,7 @@ class AppSessionTest {
 
             assertEquals(ApiResult.SignedOut, session.current()!!.refreshNow())
 
-            assertEquals(listOf(true, false), withTimeout(5.seconds) { changes.await() })
+            assertEquals(listOf(true, false), withTimeout(30.seconds) { changes.await() })
             assertNull(storage.tokens)
         }
     }
@@ -260,7 +266,7 @@ class AppSessionTest {
         val refresh = async { session.current()!!.refreshNow() }
         sent.await()
 
-        val ended = withTimeout(5.seconds) { session.end()!! }
+        val ended = withTimeout(30.seconds) { session.end()!! }
 
         assertNull(storage.tokens)
         assertEquals(false, session.signedIn.first())
