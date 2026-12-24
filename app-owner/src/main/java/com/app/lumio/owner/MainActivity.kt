@@ -19,6 +19,7 @@ import com.app.lumio.designsystem.LumioTheme
 import com.app.lumio.owner.feature.signin.domain.SessionRepository
 import com.app.lumio.owner.navigation.OwnerNavigation
 import com.app.lumio.owner.navigation.PartViewModels
+import com.app.lumio.owner.shared.connection.Connection
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -26,6 +27,9 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
     @Inject
     lateinit var session: SessionRepository
+
+    @Inject
+    lateinit var connection: Connection
 
     private val viewModels: PartViewModels by viewModels()
 
@@ -43,7 +47,7 @@ class MainActivity : ComponentActivity() {
             LumioTheme {
                 // The tags as resource ids let uiautomator see which screen shows.
                 Box(Modifier.fillMaxSize().background(LumioColors.bgApp).semantics { testTagsAsResourceId = true }) {
-                    OwnerNavigation(session, viewModels)
+                    OwnerNavigation(session, connection, viewModels)
                 }
             }
         }

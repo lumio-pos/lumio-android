@@ -5,6 +5,8 @@ import com.app.lumio.network.LumioApi
 import com.app.lumio.owner.feature.signin.data.ApiSessionRepository
 import com.app.lumio.owner.feature.signin.data.TokenStore
 import com.app.lumio.owner.feature.signin.domain.SessionRepository
+import com.app.lumio.owner.shared.connection.Connection
+import com.app.lumio.owner.shared.connection.DeviceConnection
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -22,4 +24,8 @@ object NetworkModule {
     @Provides
     @Singleton
     fun sessionRepository(api: LumioApi): SessionRepository = ApiSessionRepository(api)
+
+    @Provides
+    @Singleton
+    fun connection(@ApplicationContext context: Context): Connection = DeviceConnection(context)
 }

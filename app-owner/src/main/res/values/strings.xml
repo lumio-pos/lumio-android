@@ -2,6 +2,13 @@
     <string name="app_name">Lumio</string>
     <string name="app_mode">Owner</string>
 
+    <string name="welcome_title">Pantau penjualan usahamu dari mana saja</string>
+    <string name="welcome_body">Masuk untuk melihat kabar terbaru dari usahamu.</string>
+    <string name="welcome_sales">Omzet dan transaksi hari ini</string>
+    <string name="welcome_outlets">Semua outlet dalam satu akun</string>
+    <string name="welcome_history">Riwayat penjualan kapan saja</string>
+    <string name="welcome_sign_in">Masuk dengan email</string>
+
     <string name="sign_in_title">Masuk dengan email</string>
     <string name="sign_in_body">Pakai email dan kata sandi akun back office kamu.</string>
     <string name="sign_in_email">Email</string>
