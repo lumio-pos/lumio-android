@@ -35,6 +35,7 @@ import com.app.lumio.owner.feature.account.domain.Role
 import com.app.lumio.owner.feature.dashboard.domain.BusinessRepository
 import com.app.lumio.owner.feature.dashboard.domain.DashboardRepository
 import com.app.lumio.owner.feature.dashboard.domain.LiveStatus
+import com.app.lumio.owner.feature.dashboard.domain.OutletSales
 import com.app.lumio.owner.feature.dashboard.domain.Sales
 import com.app.lumio.owner.feature.dashboard.domain.TodaySales
 import com.app.lumio.owner.feature.dashboard.domain.TodayState
@@ -45,6 +46,9 @@ import com.app.lumio.owner.feature.sale.domain.ReceiptPage
 import com.app.lumio.owner.feature.sale.domain.ReceiptStatus
 import com.app.lumio.owner.feature.sale.domain.SaleRepository
 import com.app.lumio.owner.feature.sale.domain.SaleResult
+import com.app.lumio.owner.feature.sale.ui.Period
+import com.app.lumio.owner.feature.sale.ui.ReceiptListViewModel
+import com.app.lumio.owner.feature.sale.ui.SalesFilter
 import com.app.lumio.owner.feature.signin.domain.AccessRefresh
 import com.app.lumio.owner.feature.signin.domain.AccessRepository
 import com.app.lumio.owner.feature.signin.domain.Profile
@@ -98,18 +102,23 @@ class OwnerNavigationTest {
     private val stock = FakeStock()
     private val pages = TestPages()
 
-    /** One for each sign-in. The n-th sold n thousand rupiah. */
-    private var dashboards = 0
-    private val home = HomePages(
-        { FakeDashboard(net = ++dashboards * 1_000L) },
-        { FakeBusiness() },
-        { FakeOutlets() },
-        { access },
-    )
     private val browser = FakeBrowser()
     private val receipts = FakeSales()
     private val outlets = SalesOutlets()
     private val sales = SalesPages({ receipts }, { outlets }, { FakeDashboard(net = 0) }, connection)
+
+    /** One for each sign-in. The n-th sold n thousand rupiah. */
+    private var dashboards = 0
+
+    /** None by default, so that the name of the business is the only heading on Beranda. */
+    private var outletsToday = emptyList<OutletSales>()
+    private val home = HomePages(
+        { FakeDashboard(net = ++dashboards * 1_000L, outletsToday) },
+        { FakeBusiness() },
+        { FakeOutlets() },
+        { access },
+        sales,
+    )
     private var viewModels = PartViewModels()
     private var pagesBuilt = 0
     private lateinit var saved: SaveableStateRegistry
@@ -1073,6 +1082,134 @@ class OwnerNavigationTest {
         waitUntil(listOf("Transaksi")) { pageTitles() }
     }
 
+    @Test
+    fun anOutletLeadsToItsReceiptsOfTodayAndBackThroughItsPageToBeranda() = runBlocking(Dispatchers.Main) {
+        showOutletsOnHome()
+
+        tap("Denpasar")
+        waitUntil("Denpasar") { title() }
+        assertTrue("Rp\u00A0865.000" in texts())
+        assertFalse("Rp\u00A01.120.000" in texts())
+        assertEquals(listOf("Beranda"), selectedTabs())
+
+        // A double tap must not start the list twice.
+        repeat(2) { tap(RECEIPTS_OF_TODAY) }
+        waitUntil(false to true) { ("Denpasar" in headings()) to rows(1).isNotEmpty() }
+        assertEquals(listOf("Transaksi"), pageTitles())
+        assertEquals(listOf("Transaksi"), selectedTabs())
+        assertEquals(SalesFilter("denpasar", Period.Today, status = null), receiptList().state.value.filter)
+        assertEquals(1, receiptList().state.value.listId)
+        assertEquals(setOf("denpasar" to null), receipts.listed.toSet())
+
+        goBack()
+        waitUntil("Denpasar") { title() }
+        assertEquals(listOf("Beranda"), selectedTabs())
+        goBack()
+        waitUntil(listOf(HOME, "Per outlet")) { headings() }
+    }
+
+    @Test
+    fun aDoubleTapOrATapOnTwoOutletsOpensOnePageAndTheNextOneShowsItsOwnFigures() = runBlocking(Dispatchers.Main) {
+        showOutletsOnHome()
+
+        tap("Denpasar")
+        tap("Denpasar")
+        tap("Bintaro")
+        waitUntil("Denpasar") { title() }
+        repeat(2) { tap(BACK) }
+        waitUntil(listOf(HOME, "Per outlet")) { headings() }
+
+        tap("Bintaro")
+        waitUntil("Bintaro") { title() }
+        assertTrue("Rp\u00A01.120.000" in texts())
+        assertFalse("Rp\u00A0865.000" in texts())
+    }
+
+    @Test
+    fun theReceiptsOfAnOutletReplaceWhatTransaksiShowed() = runBlocking(Dispatchers.Main) {
+        showOutletsOnHome()
+        tap("Transaksi")
+        waitUntil(true) { rows(1).isNotEmpty() }
+        receiptList().show(SalesFilter("bintaro", Period.Yesterday, ReceiptStatus.Paid))
+        waitUntil("bintaro" to ReceiptStatus.Paid) { receipts.listed.last() }
+        waitUntil(true) { rows(1).isNotEmpty() }
+        pages.tabs.open(FirstPage, from = SalesRoot)
+        waitUntil(FIRST) { title() }
+        tap("Beranda")
+        waitUntil(listOf(HOME, "Per outlet")) { headings() }
+
+        tap("Denpasar")
+        waitUntil("Denpasar") { title() }
+        tap(RECEIPTS_OF_TODAY)
+
+        waitUntil(false to listOf("Transaksi")) { ("Denpasar" in headings()) to pageTitles() }
+        assertFalse(FIRST in headings())
+        assertEquals(SalesFilter("denpasar", Period.Today, status = null), receiptList().state.value.filter)
+        waitUntil("denpasar" to null) { receipts.listed.last() }
+        waitUntil(true) { rows(1).isNotEmpty() }
+    }
+
+    @Test
+    fun onlyARoleThatMaySeeReceiptsGetsTheWayToThem() = runBlocking(Dispatchers.Main) {
+        showOutletsOnHome()
+        tap("Denpasar")
+        waitUntil("Denpasar") { title() }
+        assertTrue(RECEIPTS_OF_TODAY in texts())
+
+        access.permissions.value = setOf("stock.view")
+        waitUntil(false) { RECEIPTS_OF_TODAY in texts() }
+        assertTrue("Rp\u00A0865.000" in texts())
+
+        access.permissions.value = BOTH
+        waitUntil(true) { RECEIPTS_OF_TODAY in texts() }
+    }
+
+    @Test
+    fun aNewProcessShowsTheSameOutlet() = runBlocking(Dispatchers.Main) {
+        showOutletsOnHome()
+        tap("Denpasar")
+        waitUntil("Denpasar") { title() }
+
+        viewModels = PartViewModels()
+        show(restored = saved.performSave())
+
+        waitUntil("Denpasar") { title() }
+        waitUntil(true) { "Rp\u00A0865.000" in texts() }
+        goBack()
+        waitUntil(listOf(HOME, "Per outlet")) { headings() }
+    }
+
+    @Test
+    fun theBannerAboutTheSubscriptionStaysOnBeranda() = runBlocking(Dispatchers.Main) {
+        access.subscription.value = Subscription.Grace(stopsOn = LocalDate.of(2027, 1, 3))
+        showOutletsOnHome()
+        waitUntil(true) { GRACE in texts() }
+
+        tap("Denpasar")
+        waitUntil("Denpasar") { title() }
+        assertFalse(GRACE in texts())
+
+        goBack()
+        waitUntil(true) { GRACE in texts() }
+    }
+
+    /** Beranda and Transaksi with the outlets Bintaro and Denpasar. */
+    private suspend fun showOutletsOnHome() {
+        outletsToday = listOf(
+            OutletSales("bintaro", "Bintaro", TODAY, Sales(count = 44, netAmount = 1_120_000, refundAmount = 28_000)),
+            OutletSales("denpasar", "Denpasar", TODAY, Sales(count = 31, netAmount = 865_000, refundAmount = 0)),
+        )
+        outlets.answer = OutletsResult.Loaded(listOf(BINTARO, DENPASAR))
+        signIn()
+        waitUntil(listOf(HOME, "Per outlet")) { headings() }
+        // The page has the same headings while it loads.
+        waitUntil(true) { "Denpasar" in texts() }
+    }
+
+    /** The one that Transaksi uses. */
+    private fun receiptList(): ReceiptListViewModel =
+        viewModels.get(signedIn = true) { error("Transaksi was never open") }
+
     private suspend fun showReceipts() {
         outlets.answer = OutletsResult.Loaded(listOf(BINTARO))
         signIn()
@@ -1337,12 +1474,11 @@ class OwnerNavigationTest {
         }
     }
 
-    /** Without outlets, so that the name of the business is the only heading on Beranda. */
-    private class FakeDashboard(net: Long) : DashboardRepository {
+    private class FakeDashboard(net: Long, outlets: List<OutletSales> = emptyList()) : DashboardRepository {
         private val sales = Sales(count = 1, netAmount = net, refundAmount = 0)
 
         override val today =
-            MutableStateFlow(TodayState(TodaySales(emptyList(), sales, Instant.EPOCH), LiveStatus.Live))
+            MutableStateFlow(TodayState(TodaySales(outlets, sales, Instant.EPOCH), LiveStatus.Live))
     }
 
     private class FakeBusiness : BusinessRepository {
@@ -1376,6 +1512,9 @@ class OwnerNavigationTest {
     /** Two receipts, `s1` and `s2`. The item of each one names it. */
     private class FakeSales : SaleRepository {
         val opened = mutableListOf<String>()
+
+        /** The outlet and the status of each list. */
+        val listed = mutableListOf<Pair<String, ReceiptStatus?>>()
         var failure: SaleResult<Nothing>? = null
         var apiAnswers = CompletableDeferred(Unit)
 
@@ -1384,7 +1523,10 @@ class OwnerNavigationTest {
             days: ClosedRange<LocalDate>?,
             status: ReceiptStatus?,
             cursor: String?,
-        ): SaleResult<ReceiptPage> = SaleResult.Success(ReceiptPage(listOf(row(2), row(1)), nextCursor = null))
+        ): SaleResult<ReceiptPage> {
+            listed += outletId to status
+            return SaleResult.Success(ReceiptPage(listOf(row(2), row(1)), nextCursor = null))
+        }
 
         override suspend fun receipt(saleId: String): SaleResult<ReceiptDetail?> {
             opened += saleId
@@ -1470,8 +1612,12 @@ class OwnerNavigationTest {
             scheduleFrom = null,
             isActive = true,
         )
+        val DENPASAR = BINTARO.copy(id = "denpasar", name = "Denpasar", zone = ZoneId.of("Asia/Makassar"))
+        val TODAY: LocalDate = LocalDate.of(2026, 12, 20)
+        const val RECEIPTS_OF_TODAY = "Lihat transaksi hari ini"
         const val FIRST = "Halaman pertama"
         const val SECOND = "Halaman kedua"
+        const val GRACE = "Langganan belum dibayar"
         const val OFFLINE = "Sambungkan ke internet untuk masuk."
         const val NO_ANSWER = "Lumio belum merespons. Coba lagi."
         const val NO_BROWSER = "Browser tidak ditemukan. Buka app.lumiopos.com lewat perangkat lain."

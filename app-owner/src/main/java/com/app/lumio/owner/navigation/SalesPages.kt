@@ -12,6 +12,7 @@ import com.app.lumio.owner.feature.sale.ui.ReceiptDetailScreen
 import com.app.lumio.owner.feature.sale.ui.ReceiptDetailViewModel
 import com.app.lumio.owner.feature.sale.ui.ReceiptListScreen
 import com.app.lumio.owner.feature.sale.ui.ReceiptListViewModel
+import com.app.lumio.owner.feature.sale.ui.SalesFilter
 import com.app.lumio.owner.shared.connection.Connection
 import com.app.lumio.owner.shared.connection.collectIsOnline
 import com.app.lumio.owner.shared.outlet.OutletRepository
@@ -42,9 +43,7 @@ class SalesPages @Inject constructor(
         entry<SalesRoot> {
             val online by connection.collectIsOnline()
             ReceiptListScreen(
-                viewModel = viewModels.get(signedIn = true) {
-                    ReceiptListViewModel(sales.get(), outlets.get(), dashboard.get())
-                },
+                viewModel = receiptList(viewModels),
                 online = online,
                 contentPadding = LocalBarPadding.current,
                 onOpen = { receipt, outlet ->
@@ -73,5 +72,16 @@ class SalesPages @Inject constructor(
                 contentPadding = LocalBarPadding.current,
             )
         }
+    }
+
+    /** Shows the receipts of [filter] on Transaksi. [from] is the page with the link. */
+    fun openReceipts(filter: SalesFilter, tabs: OwnerTabs, viewModels: PartViewModels, from: NavKey) {
+        // The second tap of a double tap must not start the list again.
+        if (tabs.openRoot(OwnerTab.SalesTab, from)) receiptList(viewModels).show(filter)
+    }
+
+    /** The same one for the page and for a link to it, also when Transaksi was never open. */
+    private fun receiptList(viewModels: PartViewModels) = viewModels.get(signedIn = true) {
+        ReceiptListViewModel(sales.get(), outlets.get(), dashboard.get())
     }
 }

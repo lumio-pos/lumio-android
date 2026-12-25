@@ -13,7 +13,11 @@ import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 
 @Composable
-fun DashboardScreen(viewModel: DashboardViewModel, contentPadding: PaddingValues) {
+fun DashboardScreen(
+    viewModel: DashboardViewModel,
+    contentPadding: PaddingValues,
+    onOutlet: (OutletFigures) -> Unit,
+) {
     // Without the lifecycle the stream would stay open in the background.
     val state by viewModel.state.collectAsStateWithLifecycle()
     val businessName by viewModel.businessName.collectAsStateWithLifecycle()
@@ -33,6 +37,7 @@ fun DashboardScreen(viewModel: DashboardViewModel, contentPadding: PaddingValues
         isReadOnly = subscription is Subscription.ReadOnly,
         onRetry = viewModel::retry,
         onCloseBanner = viewModel::closeBanner,
+        onOutlet = onOutlet,
         contentPadding = contentPadding,
     )
 }

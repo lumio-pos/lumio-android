@@ -8,6 +8,8 @@ import com.app.lumio.owner.navigation.OwnerTab.HomeTab
 import com.app.lumio.owner.navigation.OwnerTab.SalesTab
 import com.app.lumio.owner.navigation.OwnerTab.StockTab
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OwnerTabsTest {
@@ -97,6 +99,41 @@ class OwnerTabsTest {
 
         tabs.back()
         assertEquals(HomeTab to listOf(StockRoot), tabs.selected to stack(StockTab))
+    }
+
+    @Test
+    fun `a link to another tab shows its root and leaves its own page open`() {
+        tabs.select(SalesTab)
+        tabs.open(FirstPage, from = SalesRoot)
+        tabs.open(SecondPage, from = FirstPage)
+        tabs.select(HomeTab)
+        tabs.open(FirstPage, from = HomeRoot)
+
+        assertTrue(tabs.openRoot(SalesTab, from = FirstPage))
+
+        assertEquals(SalesTab to listOf(SalesRoot), tabs.selected to stack(SalesTab))
+        assertEquals(listOf(HomeRoot, FirstPage), stack(HomeTab))
+    }
+
+    @Test
+    fun `a link on a page that fades out opens no tab`() {
+        tabs.open(FirstPage, from = HomeRoot)
+        tabs.select(SalesTab)
+        tabs.open(SecondPage, from = SalesRoot)
+
+        assertFalse(tabs.openRoot(SalesTab, from = FirstPage))
+        assertFalse(tabs.openRoot(StockTab, from = FirstPage))
+
+        assertEquals(SalesTab to listOf(SalesRoot, SecondPage), tabs.selected to stack(SalesTab))
+    }
+
+    @Test
+    fun `a call from outside the pages opens a tab over any page`() {
+        tabs.open(FirstPage, from = HomeRoot)
+
+        assertTrue(tabs.openRoot(StockTab, from = null))
+
+        assertEquals(StockTab, tabs.selected)
     }
 
     private fun stack(tab: OwnerTab) = stacks.getValue(tab).toList()

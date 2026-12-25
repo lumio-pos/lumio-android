@@ -62,6 +62,7 @@ import com.app.lumio.owner.shared.ui.NameAndValue
 import com.app.lumio.owner.shared.ui.NoAccess
 import com.app.lumio.owner.shared.ui.SectionHead
 import com.app.lumio.owner.shared.ui.SkeletonBlock
+import com.app.lumio.owner.shared.ui.Tappable
 import com.app.lumio.owner.shared.ui.card
 import java.time.Instant
 import java.time.LocalDateTime
@@ -81,6 +82,7 @@ internal fun DashboardContent(
     isReadOnly: Boolean,
     onRetry: () -> Unit,
     onCloseBanner: () -> Unit,
+    onOutlet: (OutletFigures) -> Unit,
     contentPadding: PaddingValues,
 ) {
     Column(
@@ -101,7 +103,7 @@ internal fun DashboardContent(
                     title = stringResource(R.string.dashboard_no_access_title),
                     body = stringResource(R.string.dashboard_no_access_body),
                 )
-                is DashboardUiState.Figures -> Figures(state, isReadOnly)
+                is DashboardUiState.Figures -> Figures(state, isReadOnly, onOutlet)
             }
         }
     }
@@ -168,28 +170,21 @@ private val DayPart.greeting: Int
     }
 
 @Composable
-private fun Figures(figures: DashboardUiState.Figures, isReadOnly: Boolean) {
-    NetSalesCard(LumioColors.bgSelected, liveSince = figures.readAt.takeIf { figures.isLive }) {
-        Amount(figures.netSales, LumioTypography.headline)
-        HorizontalDivider(color = LumioColors.borderDefault)
-        if (figures.hasActivity) {
-            Stats {
-                Stat(stringResource(R.string.dashboard_sales_count)) {
-                    Text(formatNumber(figures.salesCount.toLong()), style = LumioTypography.titleS)
-                }
-                if (figures.average != null) {
-                    Stat(stringResource(R.string.dashboard_average)) { Amount(figures.average) }
-                }
-                Stat(stringResource(R.string.dashboard_refund)) { Amount(figures.refund) }
-            }
-        } else {
-            NoSales(isReadOnly)
-        }
-    }
+private fun Figures(figures: DashboardUiState.Figures, isReadOnly: Boolean, onOutlet: (OutletFigures) -> Unit) {
+    SalesCard(
+        label = stringResource(R.string.dashboard_net_sales),
+        netSales = figures.netSales,
+        salesCount = figures.salesCount,
+        average = figures.average,
+        refund = figures.refund,
+        hasActivity = figures.hasActivity,
+        liveSince = figures.readAt.takeIf { figures.isLive },
+        isReadOnly = isReadOnly,
+    )
     if (figures.outlets.isNotEmpty()) {
         OutletSection(count = figures.outlets.size) {
             figures.outlets.forEachIndexed { index, outlet ->
-                key(outlet.id) { OutletRow(outlet, divided = index > 0) }
+                key(outlet.id) { OutletRow(outlet, divided = index > 0, onOpen = { onOutlet(outlet) }) }
             }
         }
     }
@@ -198,15 +193,7 @@ private fun Figures(figures: DashboardUiState.Figures, isReadOnly: Boolean) {
 /** What the app knows by itself is real text. Only what the server sends is a block. */
 @Composable
 private fun LoadingFigures() {
-    NetSalesCard(LumioColors.bgSurface, liveSince = null) {
-        SkeletonBlock(200.dp, 28.dp, Modifier.padding(vertical = LumioSpace.space4))
-        HorizontalDivider(color = LumioColors.borderDefault)
-        Stats {
-            Stat(stringResource(R.string.dashboard_sales_count)) { StatSkeleton(LumioSpace.space32) }
-            Stat(stringResource(R.string.dashboard_average)) { StatSkeleton(LumioSpace.space64) }
-            Stat(stringResource(R.string.dashboard_refund)) { StatSkeleton(LumioSpace.space64) }
-        }
-    }
+    LoadingSalesCard(stringResource(R.string.dashboard_net_sales))
     OutletSection(count = null) {
         SkeletonRows.forEachIndexed { index, (name, detail) ->
             CardRow(divided = index > 0, chip = { IconChip(LumioColors.bgSubtle) }) {
@@ -225,13 +212,66 @@ private fun StatSkeleton(width: Dp) {
     SkeletonBlock(width, 14.dp, Modifier.padding(top = LumioSpace.space2, bottom = LumioSpace.space4))
 }
 
-/** [liveSince] is null while the figures do not follow the sales. */
+/**
+ * The sales of today of all outlets, or of the one with [outletName]. [liveSince] is null while the figures
+ * do not follow the sales.
+ */
 @Composable
-private fun NetSalesCard(fill: Color, liveSince: Instant?, content: @Composable ColumnScope.() -> Unit) {
+internal fun SalesCard(
+    label: String,
+    netSales: Long,
+    salesCount: Int,
+    average: Long?,
+    refund: Long,
+    hasActivity: Boolean,
+    liveSince: Instant?,
+    isReadOnly: Boolean,
+    outletName: String? = null,
+) {
+    NetSalesCard(LumioColors.bgSelected, outletName, label, liveSince) {
+        Amount(netSales, LumioTypography.headline)
+        HorizontalDivider(color = LumioColors.borderDefault)
+        if (hasActivity) {
+            Stats {
+                Stat(stringResource(R.string.dashboard_sales_count)) {
+                    Text(formatNumber(salesCount.toLong()), style = LumioTypography.titleS)
+                }
+                if (average != null) Stat(stringResource(R.string.dashboard_average)) { Amount(average) }
+                Stat(stringResource(R.string.dashboard_refund)) { Amount(refund) }
+            }
+        } else {
+            NoSales(isReadOnly)
+        }
+    }
+}
+
+/** A [SalesCard] that is still loading. */
+@Composable
+internal fun LoadingSalesCard(label: String, outletName: String? = null) {
+    NetSalesCard(LumioColors.bgSurface, outletName, label, liveSince = null) {
+        SkeletonBlock(200.dp, 28.dp, Modifier.padding(vertical = LumioSpace.space4))
+        HorizontalDivider(color = LumioColors.borderDefault)
+        Stats {
+            Stat(stringResource(R.string.dashboard_sales_count)) { StatSkeleton(LumioSpace.space32) }
+            Stat(stringResource(R.string.dashboard_average)) { StatSkeleton(LumioSpace.space64) }
+            Stat(stringResource(R.string.dashboard_refund)) { StatSkeleton(LumioSpace.space64) }
+        }
+    }
+}
+
+@Composable
+private fun NetSalesCard(
+    fill: Color,
+    outletName: String?,
+    label: String,
+    liveSince: Instant?,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
         modifier = Modifier.card(fill).padding(LumioSpace.space16),
         verticalArrangement = Arrangement.spacedBy(LumioSpace.space12),
     ) {
+        if (outletName != null) Text(outletName, style = LumioTypography.titleS)
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -239,7 +279,7 @@ private fun NetSalesCard(fill: Color, liveSince: Instant?, content: @Composable 
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = stringResource(R.string.dashboard_net_sales),
+                text = label,
                 modifier = Modifier.padding(end = LumioSpace.space8),
                 color = LumioColors.textSecondary,
                 style = LumioTypography.bodyM,
@@ -324,26 +364,28 @@ private fun OutletSection(count: Int?, rows: @Composable ColumnScope.() -> Unit)
 }
 
 @Composable
-private fun OutletRow(outlet: OutletFigures, divided: Boolean) {
-    CardRow(
-        divided = divided,
-        modifier = Modifier.semantics(mergeDescendants = true) {},
-        chip = { IconChip(LumioColors.bgSelected, DesignR.drawable.ic_storefront, LumioColors.textBrand) },
-    ) {
-        NameAndValue(
-            name = { Text(outlet.name, style = LumioTypography.titleS) },
-            value = { Amount(outlet.netSales) },
-        )
-        Text(
-            text = listOfNotNull(
-                stringResource(R.string.dashboard_outlet_sales, formatNumber(outlet.salesCount.toLong())),
-                outlet.share?.let(::formatPercent),
-                outlet.zone?.let(::zoneAbbreviation),
-            ).joinToString(" · "),
-            color = LumioColors.textSecondary,
-            style = LumioTypography.caption,
-        )
-        if (outlet.share != null) ShareBar(outlet.share)
+private fun OutletRow(outlet: OutletFigures, divided: Boolean, onOpen: () -> Unit) {
+    Tappable(onOpen) { focused ->
+        CardRow(
+            divided = divided,
+            focused = focused,
+            chip = { IconChip(LumioColors.bgSelected, DesignR.drawable.ic_storefront, LumioColors.textBrand) },
+        ) {
+            NameAndValue(
+                name = { Text(outlet.name, style = LumioTypography.titleS) },
+                value = { Amount(outlet.netSales) },
+            )
+            Text(
+                text = listOfNotNull(
+                    stringResource(R.string.dashboard_outlet_sales, formatNumber(outlet.salesCount.toLong())),
+                    outlet.share?.let(::formatPercent),
+                    outlet.zone?.let(::zoneAbbreviation),
+                ).joinToString(" · "),
+                color = LumioColors.textSecondary,
+                style = LumioTypography.caption,
+            )
+            if (outlet.share != null) ShareBar(outlet.share)
+        }
     }
 }
 

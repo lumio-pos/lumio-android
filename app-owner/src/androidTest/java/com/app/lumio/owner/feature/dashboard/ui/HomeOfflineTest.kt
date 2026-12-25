@@ -78,7 +78,7 @@ class HomeOfflineTest {
 
     @Test
     fun theLastFiguresStayOfflineAndAreLiveAgainAfterwards() = runBlocking(Dispatchers.Main) {
-        screen.show { DashboardScreen(viewModel, PaddingValues()) }
+        screen.show { DashboardScreen(viewModel, PaddingValues(), onOutlet = {}) }
         waitUntil(true) { "Rp\u00A01.120.000" in screen.texts() && isLive() }
         assertEquals(listOf(GRACE), banners())
 

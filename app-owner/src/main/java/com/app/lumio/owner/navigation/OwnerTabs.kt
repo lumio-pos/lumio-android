@@ -38,6 +38,19 @@ class OwnerTabs(
     }
 
     /**
+     * Selects [tab] and shows its root, without the pages that were open there. A link inside a page
+     * passes that page as [from]. When it is no longer the page that shows, this does nothing and returns
+     * false. Null is for a call from outside the pages.
+     */
+    fun openRoot(tab: OwnerTab, from: NavKey?): Boolean {
+        if (from != null && stack.last() != from) return false
+        val target = stacks.getValue(tab)
+        while (target.size > 1) target.removeLastOrNull()
+        select(tab)
+        return true
+    }
+
+    /**
      * Opens [page] on top of [from]. Does nothing when [from] is no longer the page that shows, because
      * a page takes taps until it has faded out.
      */

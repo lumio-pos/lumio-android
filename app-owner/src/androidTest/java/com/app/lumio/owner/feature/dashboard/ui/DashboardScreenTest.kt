@@ -83,7 +83,7 @@ class DashboardScreenTest {
     }
 
     private suspend fun show() {
-        screen.show { DashboardScreen(viewModel, PaddingValues()) }
+        screen.show { DashboardScreen(viewModel, PaddingValues(), onOutlet = {}) }
         waitUntil(true) { SALES in screen.texts() }
     }
 
