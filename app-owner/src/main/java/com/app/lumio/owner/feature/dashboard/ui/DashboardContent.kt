@@ -79,10 +79,12 @@ internal fun DashboardContent(
     businessName: String?,
     now: LocalDateTime,
     banner: HomeBanner?,
+    lowStock: LowStockState,
     isReadOnly: Boolean,
     onRetry: () -> Unit,
     onCloseBanner: () -> Unit,
     onOutlet: (OutletFigures) -> Unit,
+    onOpenStock: () -> Unit,
     contentPadding: PaddingValues,
 ) {
     Column(
@@ -97,13 +99,15 @@ internal fun DashboardContent(
         Column(Modifier.padding(LumioSpace.space16), Arrangement.spacedBy(LumioSpace.space16)) {
             if (banner != null) Banner(banner, onCloseBanner)
             when (state) {
-                DashboardUiState.Loading -> LoadingFigures()
+                DashboardUiState.Loading -> LoadingFigures { LowStockSection(lowStock, onOpenStock) }
                 DashboardUiState.Failed -> LoadFailed(onRetry)
                 DashboardUiState.NoPermission -> NoAccess(
                     title = stringResource(R.string.dashboard_no_access_title),
                     body = stringResource(R.string.dashboard_no_access_body),
                 )
-                is DashboardUiState.Figures -> Figures(state, isReadOnly, onOutlet)
+                is DashboardUiState.Figures -> Figures(state, isReadOnly, onOutlet) {
+                    LowStockSection(lowStock, onOpenStock)
+                }
             }
         }
     }
@@ -169,8 +173,14 @@ private val DayPart.greeting: Int
         DayPart.Night -> R.string.dashboard_night
     }
 
+/** [attention] stands between the sales of today and the outlets. */
 @Composable
-private fun Figures(figures: DashboardUiState.Figures, isReadOnly: Boolean, onOutlet: (OutletFigures) -> Unit) {
+private fun Figures(
+    figures: DashboardUiState.Figures,
+    isReadOnly: Boolean,
+    onOutlet: (OutletFigures) -> Unit,
+    attention: @Composable () -> Unit,
+) {
     SalesCard(
         label = stringResource(R.string.dashboard_net_sales),
         netSales = figures.netSales,
@@ -181,6 +191,7 @@ private fun Figures(figures: DashboardUiState.Figures, isReadOnly: Boolean, onOu
         liveSince = figures.readAt.takeIf { figures.isLive },
         isReadOnly = isReadOnly,
     )
+    attention()
     if (figures.outlets.isNotEmpty()) {
         OutletSection(count = figures.outlets.size) {
             figures.outlets.forEachIndexed { index, outlet ->
@@ -192,8 +203,9 @@ private fun Figures(figures: DashboardUiState.Figures, isReadOnly: Boolean, onOu
 
 /** What the app knows by itself is real text. Only what the server sends is a block. */
 @Composable
-private fun LoadingFigures() {
+private fun LoadingFigures(attention: @Composable () -> Unit) {
     LoadingSalesCard(stringResource(R.string.dashboard_net_sales))
+    attention()
     OutletSection(count = null) {
         SkeletonRows.forEachIndexed { index, (name, detail) ->
             CardRow(divided = index > 0, chip = { IconChip(LumioColors.bgSubtle) }) {

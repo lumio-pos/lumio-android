@@ -14,6 +14,9 @@ import com.app.lumio.owner.feature.dashboard.domain.TodayState
 import com.app.lumio.owner.feature.signin.domain.AccessRefresh
 import com.app.lumio.owner.feature.signin.domain.AccessRepository
 import com.app.lumio.owner.feature.signin.domain.Profile
+import com.app.lumio.owner.feature.stock.domain.LowStockCount
+import com.app.lumio.owner.feature.stock.domain.StockRepository
+import com.app.lumio.owner.feature.stock.domain.StockResult
 import com.app.lumio.owner.shared.outlet.Outlet
 import com.app.lumio.owner.shared.outlet.OutletRepository
 import com.app.lumio.owner.shared.outlet.OutletsResult
@@ -29,6 +32,7 @@ import kotlin.time.Instant as ApiInstant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -40,6 +44,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -50,6 +55,7 @@ class DashboardViewModelTest {
     private val business = FakeBusiness()
     private val outlets = FakeOutlets()
     private val access = FakeAccess()
+    private val stock = FakeStock()
     private val screen = CoroutineScope(Dispatchers.Unconfined)
 
     /** Every wait that began. It ends when the test completes it. */
@@ -472,6 +478,151 @@ class DashboardViewModelTest {
         assertEquals(HomeBanner.ReadOnly(since), viewModel.banner.value)
     }
 
+    @Test
+    fun `the low stock loads once and later reads keep the last count`() {
+        assertEquals(LowStockState.Hidden, viewModel.lowStock.value)
+        viewModel.refreshLowStock(canView = true, online = true)
+        assertEquals(LowStockState.Loading, viewModel.lowStock.value)
+        stock.answer(items = 6, outlets = 2)
+        assertEquals(LowStockState.Shown(6, 2), viewModel.lowStock.value)
+
+        viewModel.refreshLowStock(canView = true, online = true)
+        assertEquals(LowStockState.Shown(6, 2), viewModel.lowStock.value)
+        stock.answer(items = 0, outlets = 0)
+        assertEquals(LowStockState.Hidden, viewModel.lowStock.value)
+
+        viewModel.refreshLowStock(canView = true, online = true)
+        assertEquals("no second skeleton", LowStockState.Hidden, viewModel.lowStock.value)
+        stock.answer(items = 7, outlets = 2)
+        assertEquals(LowStockState.Shown(7, 2), viewModel.lowStock.value)
+    }
+
+    @Test
+    fun `without the permission nothing is asked until it arrives`() {
+        viewModel.refreshLowStock(canView = false, online = true)
+        assertEquals(LowStockState.Hidden, viewModel.lowStock.value)
+        assertEquals(0, stock.reads.size)
+
+        viewModel.refreshLowStock(canView = true, online = true)
+        assertEquals(LowStockState.Loading, viewModel.lowStock.value)
+        stock.answer(items = 6, outlets = 2)
+        assertEquals(LowStockState.Shown(6, 2), viewModel.lowStock.value)
+    }
+
+    @Test
+    fun `a permission that is lost hides the count, also when a read still answers`() {
+        viewModel.refreshLowStock(canView = true, online = true)
+        stock.answer(items = 6, outlets = 2)
+        viewModel.refreshLowStock(canView = true, online = true)
+
+        viewModel.refreshLowStock(canView = false, online = true)
+        assertEquals(LowStockState.Hidden, viewModel.lowStock.value)
+        stock.answer(items = 7, outlets = 2)
+
+        assertEquals(LowStockState.Hidden, viewModel.lowStock.value)
+        assertEquals(2, stock.reads.size)
+    }
+
+    @Test
+    fun `the late answer of an older read does not replace the newer one`() {
+        viewModel.refreshLowStock(canView = true, online = true)
+        viewModel.refreshLowStock(canView = true, online = true)
+        assertEquals(LowStockState.Loading, viewModel.lowStock.value)
+
+        stock.answer(items = 7, outlets = 2, read = 1)
+        stock.answer(items = 6, outlets = 2, read = 0)
+
+        assertEquals(LowStockState.Shown(7, 2), viewModel.lowStock.value)
+    }
+
+    @Test
+    fun `a failed read is tried again after growing pauses until it answers`() {
+        viewModel.refreshLowStock(canView = true, online = true)
+        stock.fail(StockResult.Failure.NoAnswer())
+        assertEquals(LowStockState.Hidden, viewModel.lowStock.value)
+        waits.last().second.complete(Unit)
+        stock.fail(StockResult.Failure.NoConnection)
+        waits.last().second.complete(Unit)
+        stock.fail(StockResult.Failure.NoAnswer(retryAfter = 30.seconds))
+        assertEquals(listOf(2, 4, 30).map { it.seconds }, waits.map { it.first })
+        assertEquals(3, stock.reads.size)
+
+        waits.last().second.complete(Unit)
+        stock.answer(items = 6, outlets = 2)
+
+        assertEquals(LowStockState.Shown(6, 2), viewModel.lowStock.value)
+        assertEquals(3 to 4, waits.size to stock.reads.size)
+    }
+
+    @Test
+    fun `a count that shows stays while the API does not answer`() {
+        viewModel.refreshLowStock(canView = true, online = true)
+        stock.answer(items = 6, outlets = 2)
+        viewModel.refreshLowStock(canView = true, online = true)
+
+        stock.fail(StockResult.Failure.NoAnswer())
+
+        assertEquals(LowStockState.Shown(6, 2), viewModel.lowStock.value)
+    }
+
+    @Test
+    fun `a read without access is not tried again`() {
+        viewModel.refreshLowStock(canView = true, online = true)
+
+        stock.fail(StockResult.Failure.NoAccess)
+
+        assertEquals(LowStockState.Hidden, viewModel.lowStock.value)
+        assertEquals(0 to 1, waits.size to stock.reads.size)
+    }
+
+    @Test
+    fun `nothing is tried again after Beranda left the front`() {
+        viewModel.refreshLowStock(canView = true, online = true)
+        stock.fail(StockResult.Failure.NoAnswer())
+
+        viewModel.stopLowStock()
+        waits.single().second.complete(Unit)
+
+        assertEquals(1, stock.reads.size)
+    }
+
+    @Test
+    fun `offline nothing is asked, the skeleton ends and a count stays`() {
+        viewModel.refreshLowStock(canView = true, online = false)
+        assertEquals(LowStockState.Hidden, viewModel.lowStock.value)
+        assertEquals(0, stock.reads.size)
+
+        viewModel.refreshLowStock(canView = true, online = true)
+        assertEquals(LowStockState.Loading, viewModel.lowStock.value)
+        viewModel.refreshLowStock(canView = true, online = false)
+        assertEquals(LowStockState.Hidden, viewModel.lowStock.value)
+
+        viewModel.refreshLowStock(canView = true, online = true)
+        stock.answer(items = 6, outlets = 2)
+        viewModel.refreshLowStock(canView = true, online = false)
+        assertEquals(LowStockState.Shown(6, 2), viewModel.lowStock.value)
+        assertEquals(2 to 0, stock.reads.size to waits.size)
+    }
+
+    @Test
+    fun `the sales and the low stock do not touch each other when one of them fails`() {
+        open()
+        openBanner()
+        dashboard.show(live(net = 1_000))
+        val sales = viewModel.state.value
+        viewModel.refreshLowStock(canView = true, online = true)
+        stock.fail(StockResult.Failure.NoAnswer())
+        assertEquals(LowStockState.Hidden, viewModel.lowStock.value)
+        assertEquals(sales to null, viewModel.state.value to viewModel.banner.value)
+
+        viewModel.refreshLowStock(canView = true, online = true)
+        stock.answer(items = 6, outlets = 2)
+        dashboard.show(TodayState(null, LiveStatus.Failed))
+
+        assertEquals(DashboardUiState.Failed, viewModel.state.value)
+        assertEquals(LowStockState.Shown(6, 2), viewModel.lowStock.value)
+    }
+
     private fun viewModel(
         dashboard: DashboardRepository = this.dashboard,
         business: BusinessRepository = this.business,
@@ -481,6 +632,7 @@ class DashboardViewModelTest {
         business,
         outlets,
         access,
+        stock,
         wait = { time -> CompletableDeferred<Unit>().also { waits += time to it }.await() },
         scope = CoroutineScope(Dispatchers.Unconfined),
     )
@@ -554,6 +706,28 @@ class DashboardViewModelTest {
             reads++
             return answer
         }
+    }
+
+    /** Goes on after a cancel, as the API does while it renews the tokens. */
+    private class FakeStock : StockRepository {
+        val reads = mutableListOf<CompletableDeferred<StockResult<LowStockCount>>>()
+
+        fun answer(items: Int, outlets: Int, read: Int = reads.lastIndex) {
+            reads[read].complete(StockResult.Success(LowStockCount(items, outlets)))
+        }
+
+        fun fail(failure: StockResult.Failure) {
+            reads.last().complete(failure)
+        }
+
+        override suspend fun lowStockCount(): StockResult<LowStockCount> {
+            val answer = CompletableDeferred<StockResult<LowStockCount>>().also { reads += it }
+            return withContext(NonCancellable) { answer.await() }
+        }
+
+        override suspend fun lowStock() = error("Beranda shows only the count")
+
+        override suspend fun stock(outletId: String) = error("Beranda shows only the count")
     }
 
     private class FakeAccess : AccessRepository {

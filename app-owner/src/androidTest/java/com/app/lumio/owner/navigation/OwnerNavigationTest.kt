@@ -55,9 +55,12 @@ import com.app.lumio.owner.feature.signin.domain.Profile
 import com.app.lumio.owner.feature.signin.domain.SessionRepository
 import com.app.lumio.owner.feature.signin.domain.SignInResult
 import com.app.lumio.owner.feature.signin.domain.SignOutResult
+import com.app.lumio.owner.feature.stock.domain.LowStockCount
 import com.app.lumio.owner.feature.stock.domain.OutletAlerts
+import com.app.lumio.owner.feature.stock.domain.StockItem
 import com.app.lumio.owner.feature.stock.domain.StockRepository
 import com.app.lumio.owner.feature.stock.domain.StockResult
+import com.app.lumio.owner.feature.stock.ui.StockViewModel
 import com.app.lumio.owner.shared.connection.Connection
 import com.app.lumio.owner.shared.outlet.Outlet
 import com.app.lumio.owner.shared.outlet.OutletRepository
@@ -108,6 +111,7 @@ class OwnerNavigationTest {
     private val accounts = FakeAccounts()
     private val accountOutlets = SalesOutlets()
     private val sales = SalesPages({ receipts }, { outlets }, { FakeDashboard(net = 0) }, connection)
+    private val stockPages = StockPages({ stock }, { outlets }, connection)
 
     /** One for each sign-in. The n-th sold n thousand rupiah. */
     private var dashboards = 0
@@ -119,7 +123,10 @@ class OwnerNavigationTest {
         { FakeBusiness() },
         { FakeOutlets() },
         { access },
+        { stock },
+        connection,
         sales,
+        stockPages,
     )
     private var viewModels = PartViewModels()
     private var pagesBuilt = 0
@@ -160,7 +167,7 @@ class OwnerNavigationTest {
                         listOf(
                             home,
                             sales,
-                            StockPages({ stock }, { FakeOutlets() }, connection),
+                            stockPages,
                             AccountPages(accounts, connection, session, access, accountOutlets, sales),
                             pages,
                         )
@@ -1391,6 +1398,91 @@ class OwnerNavigationTest {
 
     private fun showsFactsOfDenpasar() = title() == "Denpasar" && "WITA (UTC+8)" in texts()
 
+    @Test
+    fun theLowStockOpensStokWithAllOutletsAndBackLeadsToBeranda() = runBlocking(Dispatchers.Main) {
+        stock.count = StockResult.Success(LowStockCount(items = 6, outlets = 2))
+        outlets.answer = OutletsResult.Loaded(listOf(BINTARO, DENPASAR))
+        signIn()
+        openTab("Stok")
+        waitUntil(2) { stockList().state.value.outlets.size }
+        stockList().chooseOutlet("bintaro", online = true)
+        assertEquals("bintaro", stockList().state.value.picked?.id)
+        openTab("Beranda")
+        waitUntil(true) { SIX_LOW in texts() }
+
+        repeat(2) { tap("Stok menipis") }
+
+        waitUntil("Stok") { title() }
+        assertEquals(listOf("Stok"), selectedTabs())
+        assertNull(stockList().state.value.picked)
+
+        goBack()
+        waitUntil(HOME) { title() }
+        assertEquals(listOf("Beranda"), selectedTabs())
+    }
+
+    @Test
+    fun aPermissionThatArrivesLateBringsTheLowStockToTheOpenBeranda() = runBlocking(Dispatchers.Main) {
+        stock.count = StockResult.Success(LowStockCount(items = 6, outlets = 2))
+        access.stored = null
+        signIn(tabs = emptyList())
+        waitUntil(HOME) { title() }
+
+        access.permissions.value = setOf("sales.view")
+        waitUntil(listOf("Beranda", "Transaksi", "Akun")) { tabLabels() }
+        assertEquals(0, stock.counts)
+        assertFalse(LOW_STOCK in headings())
+
+        access.permissions.value = BOTH
+        waitUntil(true) { SIX_LOW in texts() }
+        assertEquals(1, stock.counts)
+
+        access.permissions.value = setOf("sales.view")
+        waitUntil(false) { LOW_STOCK in headings() }
+        assertEquals(1, stock.counts)
+    }
+
+    @Test
+    fun theLowStockIsCountedAtEachReturnToBerandaAndWhenTheConnectionReturns() = runBlocking(Dispatchers.Main) {
+        stock.count = StockResult.Success(LowStockCount(items = 5, outlets = 2))
+        signIn()
+        waitUntil(true) { "5 barang di 2 outlet" in texts() }
+        assertEquals(1, stock.counts)
+
+        openTab("Akun")
+        stock.count = StockResult.Success(LowStockCount(items = 6, outlets = 2))
+        openTab("Beranda")
+        waitUntil(true) { SIX_LOW in texts() }
+        assertEquals(2, stock.counts)
+
+        connection.state.value = false
+        // Longer than the screen needs to follow the connection.
+        delay(500.milliseconds)
+        assertTrue(SIX_LOW in texts())
+        assertEquals("asked while offline", 2, stock.counts)
+
+        stock.count = StockResult.Success(LowStockCount(items = 7, outlets = 2))
+        connection.state.value = true
+        waitUntil(true) { "7 barang di 2 outlet" in texts() }
+        assertEquals(3, stock.counts)
+    }
+
+    @Test
+    fun aFailedCountIsTriedAgainOnlyWhileBerandaShows() = runBlocking(Dispatchers.Main) {
+        stock.count = StockResult.Failure.NoAnswer()
+        signIn()
+        waitUntil(2) { stock.counts }
+
+        openTab("Akun")
+        // Longer than the second pause, which lasts 4 seconds.
+        delay(4500.milliseconds)
+        assertEquals("asked behind another tab", 2, stock.counts)
+
+        stock.count = StockResult.Success(LowStockCount(items = 6, outlets = 2))
+        openTab("Beranda")
+        waitUntil(true) { SIX_LOW in texts() }
+    }
+
     /** Beranda and Transaksi with the outlets Bintaro and Denpasar. */
     private suspend fun showOutletsOnHome() {
         outletsToday = listOf(
@@ -1407,6 +1499,9 @@ class OwnerNavigationTest {
     /** The one that Transaksi uses. */
     private fun receiptList(): ReceiptListViewModel =
         viewModels.get(signedIn = true) { error("Transaksi was never open") }
+
+    /** The one that Stok uses. */
+    private fun stockList(): StockViewModel = viewModels.get(signedIn = true) { error("Stok was never open") }
 
     private suspend fun showReceipts() {
         outlets.answer = OutletsResult.Loaded(listOf(BINTARO))
@@ -1600,7 +1695,16 @@ class OwnerNavigationTest {
             return answer.await()
         }
 
-        override suspend fun stock(outletId: String) = error("No test picks an outlet")
+        /** Nothing is low by default, so that Beranda has no section for it. */
+        var count: StockResult<LowStockCount> = StockResult.Success(LowStockCount(items = 0, outlets = 0))
+        var counts = 0
+
+        override suspend fun lowStockCount(): StockResult<LowStockCount> {
+            counts++
+            return count
+        }
+
+        override suspend fun stock(outletId: String): StockResult<List<StockItem>> = StockResult.Success(emptyList())
     }
 
     private class FakeAccess : AccessRepository {
@@ -1802,7 +1906,7 @@ class OwnerNavigationTest {
         val BOTH = setOf("sales.view", "stock.view")
         val WITH_OUTLETS = BOTH + "outlets.view"
         /** Headings inside a page, which are not its title. */
-        val SECTIONS = setOf("Pengaturan", "Komponen", "Teks lisensi", "Aktif", "Diarsipkan")
+        val SECTIONS = setOf("Pengaturan", "Komponen", "Teks lisensi", "Aktif", "Diarsipkan", LOW_STOCK)
         val TABS = setOf("Beranda", "Transaksi", "Stok", "Akun")
 
         /** Longer than the first pause before a failed read is tried again. */
@@ -1827,6 +1931,8 @@ class OwnerNavigationTest {
             OutletSales("denpasar", "Denpasar", TODAY, Sales(count = 31, netAmount = 865_000, refundAmount = 0))
         val ALL_OUTLETS = OutletsResult.Loaded(listOf(BINTARO, DENPASAR, DEPOK))
         const val RECEIPTS_OF_TODAY = "Lihat transaksi hari ini"
+        const val LOW_STOCK = "Perlu dicek"
+        const val SIX_LOW = "6 barang di 2 outlet"
         const val FIRST = "Halaman pertama"
         const val SECOND = "Halaman kedua"
         const val GRACE = "Langganan belum dibayar"

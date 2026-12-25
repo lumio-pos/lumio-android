@@ -9,6 +9,7 @@ import com.app.lumio.network.askedPause
 import com.app.lumio.network.isRejectedWith
 import com.app.lumio.network.listStockAlerts
 import com.app.lumio.network.listStockLevels
+import com.app.lumio.owner.feature.stock.domain.LowStockCount
 import com.app.lumio.owner.feature.stock.domain.OutletAlerts
 import com.app.lumio.owner.feature.stock.domain.StockItem
 import com.app.lumio.owner.feature.stock.domain.StockRepository
@@ -45,6 +46,15 @@ class ApiStockRepository internal constructor(
         } else {
             listOfNotNull(outletsResult.toStockFailure(), (alertsResult as? ApiResult.Failure)?.toStockFailure()).asOne()
         }
+    }
+
+    // The API leaves the archived outlets out of the alerts, so the outlets are not needed here.
+    override suspend fun lowStockCount(): StockResult<LowStockCount> = when (val result = alerts()) {
+        is ApiResult.Success -> {
+            val rows = result.value
+            StockResult.Success(LowStockCount(items = rows.size, outlets = rows.distinctBy { it.outletId }.size))
+        }
+        is ApiResult.Failure -> result.toStockFailure()
     }
 
     override suspend fun stock(outletId: String): StockResult<List<StockItem>> =

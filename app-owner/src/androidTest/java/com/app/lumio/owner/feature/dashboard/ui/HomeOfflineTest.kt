@@ -11,6 +11,7 @@ import com.app.lumio.owner.feature.dashboard.domain.BusinessRepository
 import com.app.lumio.owner.feature.signin.domain.AccessRefresh
 import com.app.lumio.owner.feature.signin.domain.AccessRepository
 import com.app.lumio.owner.feature.signin.domain.Profile
+import com.app.lumio.owner.feature.stock.domain.StockRepository
 import com.app.lumio.owner.shared.connection.DeviceConnection
 import com.app.lumio.owner.shared.outlet.OutletRepository
 import com.app.lumio.owner.shared.outlet.OutletsResult
@@ -60,6 +61,7 @@ class HomeOfflineTest {
             override suspend fun outlets() = OutletsResult.NoAccess
         },
         access = InGrace(),
+        stock = NoStock,
         scope = scope,
     )
 
@@ -78,7 +80,7 @@ class HomeOfflineTest {
 
     @Test
     fun theLastFiguresStayOfflineAndAreLiveAgainAfterwards() = runBlocking(Dispatchers.Main) {
-        screen.show { DashboardScreen(viewModel, PaddingValues(), onOutlet = {}) }
+        screen.show { DashboardScreen(viewModel, PaddingValues(), onOutlet = {}, onOpenStock = {}) }
         waitUntil(true) { "Rp\u00A01.120.000" in screen.texts() && isLive() }
         assertEquals(listOf(GRACE), banners())
 
@@ -101,6 +103,15 @@ class HomeOfflineTest {
     private suspend fun airplaneMode(on: Boolean) = withContext(Dispatchers.IO) {
         shell("cmd connectivity airplane-mode ${if (on) "enable" else "disable"}")
         waitUntil(!on) { connection.isOnline() }
+    }
+
+    /** The screen itself asks for no stock. The page around it does. */
+    private object NoStock : StockRepository {
+        override suspend fun lowStock() = error("not read here")
+
+        override suspend fun lowStockCount() = error("not read here")
+
+        override suspend fun stock(outletId: String) = error("not read here")
     }
 
     private class InGrace : AccessRepository {

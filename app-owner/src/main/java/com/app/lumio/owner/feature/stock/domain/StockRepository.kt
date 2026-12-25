@@ -9,9 +9,15 @@ interface StockRepository {
      */
     suspend fun lowStock(): StockResult<List<OutletAlerts>>
 
+    /** How many low items [lowStock] has, without the reads for their units and the names of the outlets. */
+    suspend fun lowStockCount(): StockResult<LowStockCount>
+
     /** Every item of one outlet that has had a movement or a threshold there, by name. */
     suspend fun stock(outletId: String): StockResult<List<StockItem>>
 }
+
+/** An item that is low in two outlets counts twice in [items]. [outlets] have at least one low item. */
+data class LowStockCount(val items: Int, val outlets: Int)
 
 sealed interface StockResult<out T> {
     data class Success<T>(val value: T) : StockResult<T>

@@ -7,6 +7,9 @@ import com.app.lumio.owner.feature.dashboard.domain.DashboardRepository
 import com.app.lumio.owner.feature.dashboard.domain.LiveStatus
 import com.app.lumio.owner.feature.dashboard.domain.TodayState
 import com.app.lumio.owner.feature.signin.domain.AccessRepository
+import com.app.lumio.owner.feature.stock.domain.StockRepository
+import com.app.lumio.owner.feature.stock.domain.StockResult
+import com.app.lumio.owner.shared.connection.retryWithPauses
 import com.app.lumio.owner.shared.outlet.OutletRepository
 import com.app.lumio.owner.shared.outlet.OutletsResult
 import com.app.lumio.owner.shared.subscription.Subscription
@@ -15,8 +18,11 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -38,6 +44,7 @@ class DashboardViewModel(
     private val business: BusinessRepository,
     private val outlets: OutletRepository,
     access: AccessRepository,
+    private val stock: StockRepository,
     private val wait: suspend (Duration) -> Unit = { delay(it) },
     scope: CoroutineScope = MainScope(),
 ) : ViewModel(scope) {
@@ -110,6 +117,49 @@ class DashboardViewModel(
 
     /** Null until it is read. */
     val businessName: StateFlow<String?> = name.asStateFlow()
+
+    private val shownLowStock = MutableStateFlow<LowStockState>(LowStockState.Hidden)
+    private var lowStockRead: Job? = null
+
+    /** On its own, so that a failed read of the stock never touches the sales, and the other way round. */
+    val lowStock: StateFlow<LowStockState> = shownLowStock.asStateFlow()
+
+    /**
+     * Reads the count again, in place of a read that is under way, and after a failure with growing pauses.
+     * Sends nothing when the phone is not [online], or for a role that may not see the stock ([canView] is
+     * false). Only the first read shows that it loads.
+     */
+    fun refreshLowStock(canView: Boolean, online: Boolean) {
+        stopLowStock()
+        if (!canView) {
+            shownLowStock.value = LowStockState.Hidden
+            return
+        }
+        if (!online) {
+            shownLowStock.update { it.after(StockResult.Failure.NoConnection) }
+            return
+        }
+        if (lowStockRead == null) shownLowStock.value = LowStockState.Loading
+        lowStockRead = viewModelScope.launch { retryWithPauses(wait) { readLowStock() } }
+    }
+
+    /** Beranda calls this when it leaves the front, so that nothing is asked in the background. */
+    fun stopLowStock() {
+        lowStockRead?.cancel()
+    }
+
+    /** Returns null when another read would not help, else how long the API asks to wait. */
+    private suspend fun readLowStock(): Duration? {
+        val result = stock.lowStockCount()
+        // A cancelled read can still return, and must not write over a newer one.
+        currentCoroutineContext().ensureActive()
+        shownLowStock.update { it.after(result) }
+        return when (result) {
+            StockResult.Failure.NoConnection -> Duration.ZERO
+            is StockResult.Failure.NoAnswer -> result.retryAfter
+            is StockResult.Success, StockResult.Failure.NoAccess, StockResult.Failure.OutletLost -> null
+        }
+    }
 
     /** Asks again at once, also after [today] has ended. */
     fun retry() = retries.update { it + 1 }

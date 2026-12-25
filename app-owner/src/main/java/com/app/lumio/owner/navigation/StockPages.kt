@@ -21,7 +21,7 @@ class StockPages @Inject constructor(
 ) : TabPages {
     override fun EntryProviderScope<NavKey>.add(tabs: OwnerTabs, viewModels: PartViewModels) {
         entry<StockRoot> {
-            val viewModel = viewModels.get(signedIn = true) { StockViewModel(stock.get(), outlets.get()) }
+            val viewModel = stockList(viewModels)
             val state by viewModel.state.collectAsState()
             val online by connection.collectIsOnline()
             LifecycleResumeEffect(viewModel, online) {
@@ -36,5 +36,17 @@ class StockPages @Inject constructor(
                 onRetry = { viewModel.refresh(online) },
             )
         }
+    }
+
+    /** Shows the low items of all outlets on Stok. [from] is the page with the link. */
+    fun openAllOutlets(tabs: OwnerTabs, viewModels: PartViewModels, from: NavKey) {
+        if (tabs.openRoot(OwnerTab.StockTab, from)) {
+            stockList(viewModels).chooseOutlet(id = null, online = connection.isOnline())
+        }
+    }
+
+    /** The same one for the page and for a link to it, also when Stok was never open. */
+    private fun stockList(viewModels: PartViewModels) = viewModels.get(signedIn = true) {
+        StockViewModel(stock.get(), outlets.get())
     }
 }
