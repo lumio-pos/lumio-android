@@ -2,6 +2,7 @@
 
 ## v0.1.0
 
+- 24 chore: add a title and a close button to the status banner LUM-259
 - 23 feat: show the sales of today on Beranda LUM-271
 - 22 chore: build the menu item and its menu LUM-262
 - 21 feat: show the owner app in four tabs that fit the role LUM-267

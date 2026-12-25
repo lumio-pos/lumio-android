@@ -58,12 +58,15 @@ class ComponentRule : ExternalResource() {
         instrumentation.waitForIdleSync()
     }
 
-    /** Runs [block] on the main thread with the nodes that TalkBack sees. */
-    fun <T> nodes(block: (List<SemanticsNode>) -> T): T {
+    /**
+     * Runs [block] on the main thread with the nodes that TalkBack sees. A merged node has the layout of its first
+     * text only, so a test of the other texts reads the nodes that are not [merged].
+     */
+    fun <T> nodes(merged: Boolean = true, block: (List<SemanticsNode>) -> T): T {
         var result: Result<T>? = null
         waitForFrame()
         instrumentation.runOnMainSync {
-            result = runCatching { block(root().semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)) }
+            result = runCatching { block(root().semanticsOwner.getAllSemanticsNodes(mergingEnabled = merged)) }
         }
         return checkNotNull(result).getOrThrow()
     }
