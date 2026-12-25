@@ -1,0 +1,13 @@
+<resources>
+    <string name="notification_on_detail">Kabar dari outlet kamu masuk ke HP ini.</string>
+    <string name="notification_off_detail">Kabar stok tidak masuk.</string>
+    <string name="notification_blocked_detail">Diblokir di pengaturan Android. Izinkan Lumio dan \"Stok menipis\" di sana.</string>
+    <string name="notification_types">Yang dikirim</string>
+    <!-- Also the name of the channel in the settings of Android. -->
+    <string name="notification_low_stock">Stok menipis</string>
+    <string name="notification_low_stock_detail">Saat barang sampai di batas stok</string>
+    <string name="notification_note">Jenis notifikasi tidak bisa dipilih satu per satu. Notifikasi berhenti saat kamu keluar dari akun.</string>
+    <string name="notification_turn_on">Nyalakan notifikasi</string>
+    <string name="notification_open_settings">Buka pengaturan Android</string>
+    <string name="notification_settings_not_opened">Pengaturan tidak bisa dibuka dari sini. Buka Pengaturan Android, lalu pilih Lumio.</string>
+</resources>

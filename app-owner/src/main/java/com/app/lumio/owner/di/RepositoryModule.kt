@@ -1,8 +1,12 @@
 package com.app.lumio.owner.di
 
+import android.content.Context
 import com.app.lumio.network.LumioApi
 import com.app.lumio.owner.feature.account.data.ApiAccountRepository
 import com.app.lumio.owner.feature.account.domain.AccountRepository
+import com.app.lumio.owner.feature.alert.data.DeviceNotificationAccess
+import com.app.lumio.owner.feature.alert.data.LOW_STOCK_CHANNEL
+import com.app.lumio.owner.feature.alert.domain.NotificationAccess
 import com.app.lumio.owner.feature.dashboard.data.ApiBusinessRepository
 import com.app.lumio.owner.feature.dashboard.data.LiveDashboardRepository
 import com.app.lumio.owner.feature.dashboard.domain.BusinessRepository
@@ -18,6 +22,7 @@ import com.app.lumio.owner.shared.outlet.OutletRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 
 /** The repositories of the signed-in part. None is a singleton, so that no data outlives its sign-in. */
@@ -43,4 +48,8 @@ object RepositoryModule {
     @Provides
     fun accountRepository(api: LumioApi, access: AccessRepository): AccountRepository =
         ApiAccountRepository(api, access)
+
+    @Provides
+    fun notificationAccess(@ApplicationContext context: Context): NotificationAccess =
+        DeviceNotificationAccess(context, LOW_STOCK_CHANNEL)
 }

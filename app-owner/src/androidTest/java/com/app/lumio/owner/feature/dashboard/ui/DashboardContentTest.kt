@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.app.lumio.designsystem.LumioTheme
 import com.app.lumio.owner.ScreenRule
+import com.app.lumio.owner.isCut
 import com.app.lumio.owner.shared.stale.StaleReason
 import com.app.lumio.owner.texts
 import com.app.lumio.owner.waitUntil
@@ -382,11 +383,6 @@ class DashboardContentTest {
         val layouts = mutableListOf<TextLayoutResult>()
         config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
         return layouts.single()
-    }
-
-    /** `hasVisualOverflow` is also true for a whole text whose width is not fixed. */
-    private fun TextLayoutResult.isCut() = didOverflowHeight || (0 until lineCount).any {
-        isLineEllipsized(it) || getLineRight(it) - getLineLeft(it) > size.width + 1
     }
 
     private companion object {

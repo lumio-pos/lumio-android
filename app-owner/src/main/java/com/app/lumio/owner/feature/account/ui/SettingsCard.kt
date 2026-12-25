@@ -19,13 +19,22 @@ fun SettingsCard(modifier: Modifier = Modifier, content: @Composable ColumnScope
     CardSection(stringResource(R.string.account_settings), note = null, modifier = modifier, rows = content)
 }
 
+/** [warning] colors the chip, for a setting that needs attention. */
 @Composable
-fun SettingsRow(@DrawableRes icon: Int?, title: String, detail: String?, onClick: () -> Unit) {
+fun SettingsRow(
+    @DrawableRes icon: Int?,
+    title: String,
+    detail: String?,
+    onClick: () -> Unit,
+    warning: Boolean = false,
+) {
+    val chipFill = if (warning) LumioColors.statusWarningBg else LumioColors.bgSubtle
+    val iconColor = if (warning) LumioColors.statusWarningFg else LumioColors.textPrimary
     Tappable(onClick) { focused ->
         CardRow(
             divided = false,
             focused = focused,
-            chip = icon?.let { { IconChip(LumioColors.bgSubtle, it, LumioColors.textPrimary) } },
+            chip = icon?.let { { IconChip(chipFill, it, iconColor) } },
         ) {
             Text(title, style = LumioTypography.titleS)
             if (detail != null) Text(detail, color = LumioColors.textSecondary, style = LumioTypography.caption)
