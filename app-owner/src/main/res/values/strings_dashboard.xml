@@ -1,0 +1,23 @@
+<resources>
+    <!-- Greeting, weekday, date. -->
+    <string name="dashboard_greeting">%1$s · %2$s, %3$s</string>
+    <string name="dashboard_morning">Selamat pagi</string>
+    <string name="dashboard_midday">Selamat siang</string>
+    <string name="dashboard_afternoon">Selamat sore</string>
+    <string name="dashboard_night">Selamat malam</string>
+
+    <string name="dashboard_net_sales">Penjualan bersih hari ini</string>
+    <string name="dashboard_live">Langsung · %1$s</string>
+    <string name="dashboard_sales_count">Transaksi</string>
+    <string name="dashboard_average">Rata-rata</string>
+    <string name="dashboard_refund">Refund</string>
+    <string name="dashboard_no_sales_title">Belum ada penjualan hari ini</string>
+    <string name="dashboard_no_sales_body">Angka muncul setelah transaksi pertama dari kasir masuk.</string>
+
+    <string name="dashboard_outlets">Per outlet</string>
+    <string name="dashboard_outlet_count">%1$s outlet</string>
+    <string name="dashboard_outlet_sales">%1$s transaksi</string>
+
+    <string name="dashboard_no_access_title">Angka penjualan tidak bisa dibuka</string>
+    <string name="dashboard_no_access_body">Peranmu belum punya akses ke laporan. Minta pemilik usaha untuk mengaturnya.</string>
+</resources>

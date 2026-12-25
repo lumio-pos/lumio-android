@@ -12,7 +12,7 @@ android {
     defaultConfig {
         applicationId = "com.app.lumio"
         targetSdk = 37
-        versionCode = 22
+        versionCode = 23
         versionName = "0.1.0"
     }
 
@@ -30,6 +30,7 @@ android {
 
 dependencies {
     implementation(project(":core-designsystem"))
+    implementation(project(":core-model"))
     implementation(project(":core-network"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

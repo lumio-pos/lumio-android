@@ -26,12 +26,22 @@ import androidx.navigation3.runtime.NavKey
 import androidx.test.platform.app.InstrumentationRegistry
 import com.app.lumio.designsystem.TopBar
 import com.app.lumio.owner.MainActivity
+import com.app.lumio.owner.feature.dashboard.domain.BusinessRepository
+import com.app.lumio.owner.feature.dashboard.domain.DashboardRepository
+import com.app.lumio.owner.feature.dashboard.domain.LiveStatus
+import com.app.lumio.owner.feature.dashboard.domain.Sales
+import com.app.lumio.owner.feature.dashboard.domain.TodaySales
+import com.app.lumio.owner.feature.dashboard.domain.TodayState
 import com.app.lumio.owner.feature.signin.domain.AccessRefresh
 import com.app.lumio.owner.feature.signin.domain.AccessRepository
 import com.app.lumio.owner.feature.signin.domain.Profile
 import com.app.lumio.owner.feature.signin.domain.SessionRepository
 import com.app.lumio.owner.feature.signin.domain.SignInResult
 import com.app.lumio.owner.shared.connection.Connection
+import com.app.lumio.owner.shared.outlet.OutletRepository
+import com.app.lumio.owner.shared.outlet.OutletsResult
+import com.app.lumio.owner.waitUntil
+import java.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -61,6 +71,10 @@ class OwnerNavigationTest {
     private val access = FakeAccess()
     private val connection = FakeConnection()
     private val pages = TestPages()
+
+    /** One for each sign-in. The n-th sold n thousand rupiah. */
+    private var dashboards = 0
+    private val home = HomePages({ FakeDashboard(net = ++dashboards * 1_000L) }, { FakeBusiness() }, { FakeOutlets() })
     private var viewModels = PartViewModels()
     private var pagesBuilt = 0
     private lateinit var saved: SaveableStateRegistry
@@ -89,7 +103,7 @@ class OwnerNavigationTest {
                     viewModels = viewModels,
                     pages = {
                         pagesBuilt++
-                        listOf(HomePages(), SalesPages(), StockPages(), AccountPages(session), pages)
+                        listOf(home, SalesPages(), StockPages(), AccountPages(session), pages)
                     },
                 )
             }
@@ -345,7 +359,7 @@ class OwnerNavigationTest {
     @Test
     fun eachTabShowsItsOwnPage() = runBlocking(Dispatchers.Main) {
         signIn()
-        assertEquals("Beranda", title())
+        waitUntil(HOME) { title() }
 
         for (tab in listOf("Transaksi", "Stok", "Akun", "Beranda")) {
             openTab(tab)
@@ -364,7 +378,7 @@ class OwnerNavigationTest {
         waitUntil("Stok") { title() }
 
         goBack()
-        waitUntil("Beranda") { title() }
+        waitUntil(HOME) { title() }
         assertEquals(listOf("Beranda"), selectedTabs())
         assertFalse(activity.onBackPressedDispatcher.hasEnabledCallbacks())
     }
@@ -412,12 +426,12 @@ class OwnerNavigationTest {
         assertNull(title())
 
         access.phoneReads.complete(Unit)
-        waitUntil("Beranda") { title() }
+        waitUntil(HOME) { title() }
         assertEquals(emptyList<String>(), tabLabels())
 
         access.permissions.value = setOf("stock.view")
         waitUntil(listOf("Beranda", "Stok", "Akun")) { tabLabels() }
-        assertEquals("Beranda", title())
+        waitUntil(HOME) { title() }
     }
 
     @Test
@@ -426,7 +440,7 @@ class OwnerNavigationTest {
         openPageInStock()
 
         access.permissions.value = setOf("sales.view")
-        waitUntil("Beranda") { title() }
+        waitUntil(HOME) { title() }
         assertEquals(listOf("Beranda", "Transaksi", "Akun"), tabLabels())
         assertEquals(listOf("Beranda"), selectedTabs())
         assertFalse(activity.onBackPressedDispatcher.hasEnabledCallbacks())
@@ -513,7 +527,7 @@ class OwnerNavigationTest {
         }
 
         assertTrue("Akun was gone before the first tap", taps > 0)
-        assertEquals("Beranda", title())
+        waitUntil(HOME) { title() }
         assertEquals(true, session.state.value)
     }
 
@@ -542,10 +556,26 @@ class OwnerNavigationTest {
             assertTrue("the view model outlives its user", viewModel.cleared)
 
             signIn()
-            assertEquals("Beranda", title())
+            waitUntil(HOME) { title() }
             assertEquals(built + 1, pagesBuilt)
             for (tab in listOf("Transaksi", "Stok", "Beranda")) openTab(tab)
         }
+    }
+
+    @Test
+    fun theNextUserDoesNotSeeTheFiguresOfTheLastOne() = runBlocking(Dispatchers.Main) {
+        signIn()
+        waitUntil(true) { "Rp\u00A01.000" in texts() }
+        openTab("Akun")
+        tap("Keluar")
+        waitUntil("signed-out") { shownPart() }
+        assertEquals(1, dashboards)
+
+        signIn()
+
+        waitUntil(true) { "Rp\u00A02.000" in texts() }
+        assertFalse("Rp\u00A01.000" in texts())
+        assertEquals(2, dashboards)
     }
 
     @Test
@@ -588,7 +618,7 @@ class OwnerNavigationTest {
 
     private suspend fun openTab(name: String) {
         tap(name)
-        waitUntil(name) { title() }
+        waitUntil(if (name == "Beranda") HOME else name) { title() }
     }
 
     private suspend fun openPageInStock() {
@@ -626,11 +656,6 @@ class OwnerNavigationTest {
         ?.isVisible(WindowInsetsCompat.Type.ime())
 
     private fun isSecure() = activity.window.attributes.flags and FLAG_SECURE != 0
-
-    private suspend fun <T> waitUntil(expected: T, actual: () -> T) {
-        withTimeoutOrNull(30.seconds) { while (actual() != expected) delay(20.milliseconds) }
-        assertEquals(expected, actual())
-    }
 
     private fun shownPart() = nodes().firstNotNullOfOrNull { it.config.getOrNull(SemanticsProperties.TestTag) }
 
@@ -751,6 +776,22 @@ class OwnerNavigationTest {
         }
     }
 
+    /** Without outlets, so that the name of the business is the only heading on Beranda. */
+    private class FakeDashboard(net: Long) : DashboardRepository {
+        private val sales = Sales(count = 1, netAmount = net, refundAmount = 0)
+
+        override val today =
+            MutableStateFlow(TodayState(TodaySales(emptyList(), sales, Instant.EPOCH), LiveStatus.Live))
+    }
+
+    private class FakeBusiness : BusinessRepository {
+        override suspend fun name() = HOME
+    }
+
+    private class FakeOutlets : OutletRepository {
+        override suspend fun outlets() = OutletsResult.Loaded(emptyList())
+    }
+
     /** Two pages that stand in for those of later features. */
     private class TestPages : TabPages {
         lateinit var tabs: OwnerTabs
@@ -784,6 +825,7 @@ class OwnerNavigationTest {
         val BOTH = setOf("sales.view", "stock.view")
         /** Longer than the first pause before a failed read is tried again. */
         val FIRST_PAUSE_OVER = 2500.milliseconds
+        const val HOME = "Kedai Kopi Senja"
         const val FIRST = "Halaman pertama"
         const val SECOND = "Halaman kedua"
         const val OFFLINE = "Sambungkan ke internet untuk masuk."
