@@ -2,6 +2,7 @@
 
 ## v0.1.0
 
+- 27 chore: close the gaps in /open-pr, /release and pr-rules LUM-325
 - 26 feat: warn on Beranda before the subscription ends LUM-272
 - 25 feat: help owners who forgot their password LUM-269
 - 24 chore: add a title and a close button to the status banner LUM-259

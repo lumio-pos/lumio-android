@@ -2,7 +2,7 @@ name: Pull request
 
 on:
   pull_request:
-    branches: [develop]
+    branches: [develop, 'epic/**']
     types: [opened, synchronize, reopened, edited]
 
 permissions:
@@ -21,9 +21,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # The checkout is the merge of the pull request into develop, so its first parent is develop.
+      # The checkout is the merge of the pull request into its base branch, so its first parent is that branch.
       # The author writes the title. As a variable it cannot become part of the command.
       - run: .github/scripts/check-pr.sh HEAD^1
         env:
           TITLE: ${{ github.event.pull_request.title }}
           BRANCH: ${{ github.head_ref }}
+          TARGET: ${{ github.base_ref }}

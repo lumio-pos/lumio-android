@@ -12,7 +12,7 @@ android {
     defaultConfig {
         applicationId = "com.app.lumio"
         targetSdk = 37
-        versionCode = 26
+        versionCode = 27
         versionName = "0.1.0"
     }
 
