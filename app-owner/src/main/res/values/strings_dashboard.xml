@@ -26,4 +26,10 @@
 
     <string name="dashboard_no_access_title">Angka penjualan tidak bisa dibuka</string>
     <string name="dashboard_no_access_body">Peranmu belum punya akses ke laporan. Minta pemilik usaha untuk mengaturnya.</string>
+
+    <!-- The business date of the outlet. -->
+    <string name="outlet_sales_net">Penjualan bersih · %1$s</string>
+    <string name="outlet_sales_net_loading">Penjualan bersih</string>
+    <string name="outlet_sales_receipts">Lihat transaksi hari ini</string>
+    <string name="outlet_sales_gone">Penjualan outlet ini tidak bisa dilihat lagi.</string>
 </resources>

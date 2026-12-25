@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -43,6 +44,7 @@ class DashboardContentTest {
     private var isReadOnly by mutableStateOf(false)
     private var retries = 0
     private var closes = 0
+    private val opened = mutableListOf<String>()
 
     @Test
     fun theFiguresAreWrittenInIndonesian() = runBlocking(Dispatchers.Main) {
@@ -119,6 +121,19 @@ class DashboardContentTest {
         waitUntil(false) { "Gagal memuat" in screen.texts() }
         assertFalse(hasAmount())
         assertTrue("Kedai Kopi Senja" in screen.texts())
+    }
+
+    @Test
+    fun aRowIsOneButtonThatOpensItsOutlet() = runBlocking(Dispatchers.Main) {
+        show()
+        waitUntil(true) { hasAmount() }
+
+        for (outlet in listOf(DENPASAR, BINTARO)) {
+            assertEquals(Role.Button, row(outlet.name).config[SemanticsProperties.Role])
+            screen.tap(outlet.name)
+        }
+
+        assertEquals(listOf(DENPASAR.id, BINTARO.id), opened)
     }
 
     @Test
@@ -277,6 +292,7 @@ class DashboardContentTest {
                             isReadOnly = isReadOnly,
                             onRetry = { retries++ },
                             onCloseBanner = { closes++ },
+                            onOutlet = { opened += it.id },
                             contentPadding = PaddingValues(),
                         )
                     }
@@ -318,9 +334,25 @@ class DashboardContentTest {
         val READ_ONLY = HomeBanner.ReadOnly(since = LocalDate.of(2026, 12, 19))
         val STALE = HomeBanner.Stale(StaleReason.Offline, Instant.parse("2026-12-20T06:58:00Z"))
 
-        val BINTARO = OutletFigures("a0", "Kopi Senja · Bintaro", 1_120_000, 44, share = 23, zone = null)
-        val DENPASAR =
-            OutletFigures("a1", "Kopi Senja · Denpasar", 865_000, 31, share = 18, ZoneId.of("Asia/Makassar"))
+        val BINTARO = OutletFigures(
+            id = "a0",
+            name = "Kopi Senja · Bintaro",
+            netSales = 1_120_000,
+            salesCount = 44,
+            refund = 28_000,
+            share = 23,
+            zone = null,
+            businessDate = LocalDate.of(2026, 12, 20),
+        )
+        val DENPASAR = BINTARO.copy(
+            id = "a1",
+            name = "Kopi Senja · Denpasar",
+            netSales = 865_000,
+            salesCount = 31,
+            refund = 26_000,
+            share = 18,
+            zone = ZoneId.of("Asia/Makassar"),
+        )
         val DRAWN = DashboardUiState.Figures(
             netSales = 4_865_000,
             salesCount = 186,

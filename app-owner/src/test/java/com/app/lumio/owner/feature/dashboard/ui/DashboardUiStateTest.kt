@@ -33,10 +33,10 @@ class DashboardUiStateTest {
             readAt = READ_AT,
             isLive = true,
             outlets = listOf(
-                OutletFigures("Bintaro", "Kopi Bintaro", 1_120_000, 44, share = 23, zone = null),
-                OutletFigures("Denpasar", "Kopi Denpasar", 865_000, 31, 18, ZoneId.of("Asia/Makassar")),
-                OutletFigures("Kemang", "Kopi Kemang", 1_684_000, 63, 35, null),
-                OutletFigures("Sudirman", "Kopi Sudirman", 1_196_000, 48, 25, null),
+                OutletFigures("Bintaro", "Kopi Bintaro", 1_120_000, 44, refund = 28_000, share = 23, zone = null, DAY),
+                OutletFigures("Denpasar", "Kopi Denpasar", 865_000, 31, 0, 18, ZoneId.of("Asia/Makassar"), DAY),
+                OutletFigures("Kemang", "Kopi Kemang", 1_684_000, 63, 26_000, 35, null, DAY),
+                OutletFigures("Sudirman", "Kopi Sudirman", 1_196_000, 48, 0, 25, null, DAY),
             ),
         )
         assertEquals(expected, state)
@@ -128,6 +128,13 @@ class DashboardUiStateTest {
     }
 
     @Test
+    fun `each outlet has its own business date`() {
+        val state = figures(outlet("Bintaro"), outlet("Jayapura", day = DAY.plusDays(1)))
+
+        assertEquals(listOf(DAY, DAY.plusDays(1)), state.outlets.map { it.businessDate })
+    }
+
+    @Test
     fun `figures stay in every status but only Live says that they are live`() {
         val sales = sales(outlet("Bintaro", count = 1, net = 1_000))
 
@@ -178,8 +185,8 @@ class DashboardUiStateTest {
 
     private fun DashboardUiState.Figures.shares() = outlets.map { it.share }
 
-    private fun outlet(id: String, count: Int = 0, net: Long = 0, refund: Long = 0) =
-        OutletSales(id, "Kopi $id", LocalDate.of(2026, 12, 20), Sales(count, net, refund))
+    private fun outlet(id: String, count: Int = 0, net: Long = 0, refund: Long = 0, day: LocalDate = DAY) =
+        OutletSales(id, "Kopi $id", day, Sales(count, net, refund))
 
     private fun sales(vararg outlets: OutletSales) = TodaySales(
         outlets = outlets.toList(),
@@ -193,5 +200,6 @@ class DashboardUiStateTest {
 
     private companion object {
         val READ_AT: Instant = Instant.parse("2026-12-20T07:32:00Z")
+        val DAY: LocalDate = LocalDate.of(2026, 12, 20)
     }
 }

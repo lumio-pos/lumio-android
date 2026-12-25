@@ -16,7 +16,7 @@ import com.app.lumio.designsystem.LumioTypography
 
 /** Takes the place of the content that the user may not see. The page around it scrolls and has the side margin. */
 @Composable
-fun NoAccess(title: String, body: String, modifier: Modifier = Modifier) {
+fun NoAccess(title: String, body: String?, modifier: Modifier = Modifier) {
     Message(title, body, modifier.padding(top = LumioSpace.space24))
 }
 

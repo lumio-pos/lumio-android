@@ -7,6 +7,7 @@ import com.app.lumio.owner.feature.dashboard.domain.LiveStatus
 import com.app.lumio.owner.feature.dashboard.domain.TodaySales
 import com.app.lumio.owner.feature.dashboard.domain.TodayState
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
@@ -36,7 +37,8 @@ sealed interface DashboardUiState {
 
 /**
  * [share] is a whole percent from 0 to 100, and null for every outlet when one of them or the total does
- * not allow it. [zone] is there only when it is known and is not WIB.
+ * not allow it. [zone] is there only when it is known and is not WIB. [netSales] is without the [refund].
+ * Outlets in other time zones can be on another [businessDate].
  */
 // Compose cannot tell that a ZoneId never changes, and would draw every row again for one sale.
 @Immutable
@@ -45,8 +47,10 @@ data class OutletFigures(
     val name: String,
     val netSales: Long,
     val salesCount: Int,
+    val refund: Long,
     val share: Long?,
     val zone: ZoneId?,
+    val businessDate: LocalDate,
 )
 
 /** [zones] are the time zones of the outlets by id, as far as they are known. */
@@ -78,8 +82,10 @@ private fun TodaySales.toFigures(isLive: Boolean, zones: Map<String, ZoneId>): D
                 name = it.name,
                 netSales = it.sales.netAmount,
                 salesCount = it.sales.count,
+                refund = it.sales.refundAmount,
                 share = if (hasShares) sharePercent(it.sales.netAmount, total) else null,
                 zone = zones[it.outletId]?.takeIf { zone -> zone != WIB },
+                businessDate = it.businessDate,
             )
         },
     )
