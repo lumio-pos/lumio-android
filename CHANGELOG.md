@@ -2,6 +2,7 @@
 
 ## v0.1.0
 
+- 37 feat: show the owner account and subscription on Akun LUM-280
 - 36 feat: show the whole stock of one outlet LUM-278
 - 35 fix: tell TalkBack when a button is loading LUM-301
 - 34 fix: keep other apps out of the task of the owner app LUM-303

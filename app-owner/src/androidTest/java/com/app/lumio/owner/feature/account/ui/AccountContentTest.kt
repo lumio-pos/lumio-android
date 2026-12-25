@@ -1,0 +1,272 @@
+package com.app.lumio.owner.feature.account.ui
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import com.app.lumio.designsystem.LumioTheme
+import com.app.lumio.owner.ScreenRule
+import com.app.lumio.owner.feature.account.domain.Account
+import com.app.lumio.owner.feature.account.domain.Role
+import com.app.lumio.owner.shared.stale.StaleReason
+import com.app.lumio.owner.shared.subscription.Subscription
+import com.app.lumio.owner.texts
+import com.app.lumio.owner.waitUntil
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.TimeZone
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertFalse
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.ExternalResource
+
+/** The phone stands in WIT, two hours ahead of the days of the subscription. */
+class AccountContentTest {
+    /** Before the activity starts, because it reads the zone. */
+    @get:Rule(order = 0)
+    val phoneInWit = object : ExternalResource() {
+        private val zoneOfThePhone = TimeZone.getDefault()
+
+        override fun before() = TimeZone.setDefault(TimeZone.getTimeZone(WIT))
+
+        override fun after() = TimeZone.setDefault(zoneOfThePhone)
+    }
+
+    @get:Rule(order = 1)
+    val screen = ScreenRule()
+
+    private var retries = 0
+    private var signOuts = 0
+
+    @Test
+    fun eachStateSaysWhatItMeansAndWhoCanChangeIt() = runBlocking(Dispatchers.Main) {
+        for (state in STATES) {
+            show(loaded(OWNER.copy(subscription = state.subscription)))
+            waitForTexts(state.title, state.ownerMessage)
+
+            show(loaded(MANAGER.copy(subscription = state.subscription)))
+            waitForTexts(state.title, state.staffMessage)
+        }
+    }
+
+    @Test
+    fun aDateDoesNotBreakAtTheEndOfALine() = runBlocking(Dispatchers.Main) {
+        for (state in STATES) {
+            show(loaded(OWNER.copy(subscription = state.subscription)))
+            waitForTexts(state.title, state.ownerMessage)
+            for (text in screen.texts()) assertFalse(text, Regex("\\d (Jan|Des)|(Jan|Des) \\d").containsMatchIn(text))
+        }
+    }
+
+    @Test
+    fun aStateTheAppDoesNotKnowLeavesTheSectionOut() = runBlocking(Dispatchers.Main) {
+        show(loaded(OWNER))
+        waitForTexts("Langganan")
+
+        show(loaded(OWNER.copy(subscription = null)))
+
+        waitForTexts(OWNER.businessName, "Keluar")
+        assertFalse("Langganan" in texts())
+    }
+
+    @Test
+    fun theDaysLeftFollowTheDayInWib() = runBlocking(Dispatchers.Main) {
+        val messages = mapOf(
+            "2027-01-09T16:59:59Z" to "1 hari lagi. Diatur di back office.",
+            "2027-01-09T17:00:00Z" to "Hari ini hari terakhir. Diatur di back office.",
+            "2027-01-10T16:59:59Z" to "Hari ini hari terakhir. Diatur di back office.",
+            "2027-01-10T17:00:00Z" to "Diatur di back office.",
+        )
+        for ((now, message) in messages) {
+            show(loaded(OWNER, now = Instant.parse(now)))
+            waitForTexts("Masa coba sampai 10 Jan 2027", message)
+        }
+    }
+
+    @Test
+    fun theCardNamesTheUserAndTheRole() = runBlocking(Dispatchers.Main) {
+        val roles = mapOf(
+            OWNER to "Pemilik · semua outlet",
+            MANAGER to "Manajer · 2 outlet",
+            MANAGER.copy(role = Role.Cashier, outletCount = 1) to "Kasir · 1 outlet",
+            MANAGER.copy(role = Role.Named("Supervisor"), outletCount = 0) to "Supervisor · 0 outlet",
+        )
+        for ((account, role) in roles) {
+            show(loaded(account))
+            waitForTexts(account.businessName, account.email, role)
+        }
+    }
+
+    @Test
+    fun theNoteNamesOnlyWhatTheUserCanChange() = runBlocking(Dispatchers.Main) {
+        show(loaded(OWNER))
+        waitForTexts("Kata sandi, staf, dan langganan diubah di back office.")
+
+        show(loaded(MANAGER))
+        waitForTexts("Kata sandi dan staf diubah di back office.")
+    }
+
+    @Test
+    fun oldDataSaysWhyAndFromWhenInTheZoneOfThePhone() = runBlocking(Dispatchers.Main) {
+        val today = LocalDate.now(ZoneId.of(WIT)).atTime(13, 58).atZone(ZoneId.of(WIT)).toInstant()
+        val reasons = mapOf(
+            StaleReason.Offline to "Offline. Data dari",
+            StaleReason.NoAnswer to "Lumio belum merespons. Data dari",
+        )
+        for ((reason, text) in reasons) {
+            show(loaded(OWNER, readAt = today, stale = reason))
+            waitForTexts("$text pukul 13.58.", OWNER.businessName)
+
+            show(loaded(OWNER, readAt = ANOTHER_DAY, stale = reason))
+            waitForTexts("$text 19 Des pukul 13.58.", OWNER.businessName)
+        }
+    }
+
+    @Test
+    fun theUserCanSignOutInEveryState() = runBlocking(Dispatchers.Main) {
+        val states = listOf(AccountState.Loading, AccountState.Failed, loaded(OWNER))
+        for ((index, state) in states.withIndex()) {
+            show(state)
+            waitForTexts("Keluar")
+            tap("Keluar")
+            waitUntil(index + 1) { signOuts }
+        }
+    }
+
+    @Test
+    fun aFailedPageCanBeLoadedAgain() = runBlocking(Dispatchers.Main) {
+        show(AccountState.Failed)
+        waitForTexts("Gagal memuat", "Coba lagi")
+
+        tap("Coba lagi")
+
+        waitUntil(1) { retries }
+    }
+
+    /** The apps show no prices and no way to buy. */
+    @Test
+    fun noStateShowsAPriceOrALink() = runBlocking(Dispatchers.Main) {
+        for (state in STATES) {
+            for (account in listOf(OWNER, MANAGER)) {
+                show(loaded(account.copy(subscription = state.subscription)))
+                waitForTexts(state.title)
+                for (word in listOf("Rp", "harga", "http", "www", "transfer")) {
+                    assertFalse("$word in ${texts()}", texts().any { it.contains(word, ignoreCase = true) })
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theLongestTextsAreNotCutOffWithLargeText() = runBlocking(Dispatchers.Main) {
+        val name = "Kedai Kopi Senja ".repeat(6).take(100)
+        val account = MANAGER.copy(
+            businessName = name,
+            subscription = Subscription.ReadOnly(LocalDate.of(2026, 12, 19)),
+        )
+
+        show(loaded(account, stale = StaleReason.NoAnswer), fontScale = 2f)
+        waitForTexts(name, "Keluar")
+
+        for (node in screen.nodes(merged = false)) {
+            val layoutOf = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: continue
+            val layouts = mutableListOf<TextLayoutResult>()
+            layoutOf(layouts)
+            for (layout in layouts) {
+                val text = layout.layoutInput.text.text
+                assertFalse(text, layout.didOverflowHeight)
+                assertFalse(text, (0 until layout.lineCount).any(layout::isLineEllipsized))
+            }
+        }
+    }
+
+    private fun loaded(
+        account: Account,
+        readAt: Instant = ANOTHER_DAY,
+        now: Instant = NOW,
+        stale: StaleReason? = null,
+    ) = AccountState.Loaded(account, readAt, now, stale)
+
+    private fun show(state: AccountState, fontScale: Float = 1f) = screen.show {
+        LumioTheme {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                AccountContent(
+                    state = state,
+                    onRetry = { retries++ },
+                    onSignOut = { signOuts++ },
+                    contentPadding = PaddingValues(),
+                )
+            }
+        }
+    }
+
+    /** All of [expected] show, each as a whole text. */
+    private suspend fun waitForTexts(vararg expected: String) =
+        waitUntil(emptyList()) { expected.filter { it !in texts() } }
+
+    private fun tap(label: String) = screen.nodes()
+        .single { label in it.texts() && SemanticsActions.OnClick in it.config }
+        .config[SemanticsActions.OnClick].action!!.invoke()
+
+    /** A no-break space keeps a date together and reads the same. */
+    private fun texts() = screen.texts().map { it.replace('\u00A0', ' ') }
+
+    private class Case(
+        val subscription: Subscription,
+        val title: String,
+        val ownerMessage: String,
+        val staffMessage: String,
+    )
+
+    private companion object {
+        const val WIT = "Asia/Jayapura"
+        val NOW: Instant = Instant.parse("2026-12-20T07:32:00Z")
+        val ANOTHER_DAY: Instant = Instant.parse("2026-12-19T04:58:00Z")
+        val OWNER = Account(
+            businessName = "Kedai Kopi Senja",
+            email = "dewi@kedaikopisenja.example",
+            role = Role.Owner,
+            outletCount = 5,
+            subscription = Subscription.Trial(LocalDate.of(2027, 1, 10)),
+            managesBilling = true,
+        )
+        val MANAGER = OWNER.copy(
+            email = "dewi.anggraini@kedaikopisenja.example",
+            role = Role.Manager,
+            outletCount = 2,
+            managesBilling = false,
+        )
+        val STATES = listOf(
+            Case(
+                Subscription.Trial(LocalDate.of(2027, 1, 10)),
+                "Masa coba sampai 10 Jan 2027",
+                "21 hari lagi. Diatur di back office.",
+                "21 hari lagi. Diatur di back office.",
+            ),
+            Case(
+                Subscription.Active(LocalDate.of(2027, 1, 31)),
+                "Aktif sampai 31 Jan 2027",
+                "Diatur di back office.",
+                "Diatur di back office.",
+            ),
+            Case(
+                Subscription.Grace(LocalDate.of(2027, 1, 3)),
+                "Belum dibayar · masa tenggang",
+                "Kasir berhenti jualan mulai 3 Jan 2027. Diatur di back office.",
+                "Kasir berhenti jualan mulai 3 Jan 2027. Minta pemilik membayar langganan.",
+            ),
+            Case(
+                Subscription.ReadOnly(LocalDate.of(2026, 12, 19)),
+                "Langganan berhenti sejak 19 Des",
+                "Kasir tidak bisa jualan. Laporan tetap bisa dibuka. Diatur di back office.",
+                "Kasir tidak bisa jualan. Laporan tetap bisa dibuka. Minta pemilik membayar langganan.",
+            ),
+        )
+    }
+}

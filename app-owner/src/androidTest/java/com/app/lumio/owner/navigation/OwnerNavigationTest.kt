@@ -27,6 +27,10 @@ import androidx.navigation3.runtime.NavKey
 import androidx.test.platform.app.InstrumentationRegistry
 import com.app.lumio.designsystem.TopBar
 import com.app.lumio.owner.MainActivity
+import com.app.lumio.owner.feature.account.domain.Account
+import com.app.lumio.owner.feature.account.domain.AccountRepository
+import com.app.lumio.owner.feature.account.domain.AccountResult
+import com.app.lumio.owner.feature.account.domain.Role
 import com.app.lumio.owner.feature.dashboard.domain.BusinessRepository
 import com.app.lumio.owner.feature.dashboard.domain.DashboardRepository
 import com.app.lumio.owner.feature.dashboard.domain.LiveStatus
@@ -140,7 +144,7 @@ class OwnerNavigationTest {
                             home,
                             sales,
                             StockPages({ stock }, { FakeOutlets() }, connection),
-                            AccountPages(session),
+                            AccountPages(FakeAccounts, connection, session),
                             pages,
                         )
                     },
@@ -1099,6 +1103,19 @@ class OwnerNavigationTest {
             clears++
             permissions.value = null
         }
+    }
+
+    private object FakeAccounts : AccountRepository {
+        override suspend fun load() = AccountResult.Loaded(
+            Account(
+                businessName = "Warung Siti",
+                email = "siti@warungsiti.example",
+                role = Role.Owner,
+                outletCount = 1,
+                subscription = null,
+                managesBilling = true,
+            ),
+        )
     }
 
     private class FakeSession : SessionRepository {
