@@ -2,6 +2,7 @@
 
 ## v0.1.0
 
+- 29 docs: protect the commits of others in a force push LUM-333
 - 28 feat: list the receipts of an outlet for the owner LUM-273
 - 27 chore: close the gaps in /open-pr, /release and pr-rules LUM-325
 - 26 feat: warn on Beranda before the subscription ends LUM-272
