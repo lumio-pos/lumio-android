@@ -15,6 +15,12 @@ interface SaleRepository {
         status: ReceiptStatus?,
         cursor: String?,
     ): SaleResult<ReceiptPage>
+
+    /**
+     * Reads one receipt with its refunds. Null when it does not exist, or when it is in an outlet that
+     * the user does not work in.
+     */
+    suspend fun receipt(saleId: String): SaleResult<ReceiptDetail?>
 }
 
 /** [nextCursor] is null on the last page. */

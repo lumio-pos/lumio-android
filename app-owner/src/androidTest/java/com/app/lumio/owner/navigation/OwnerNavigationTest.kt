@@ -34,6 +34,9 @@ import com.app.lumio.owner.feature.dashboard.domain.LiveStatus
 import com.app.lumio.owner.feature.dashboard.domain.Sales
 import com.app.lumio.owner.feature.dashboard.domain.TodaySales
 import com.app.lumio.owner.feature.dashboard.domain.TodayState
+import com.app.lumio.owner.feature.sale.domain.Receipt
+import com.app.lumio.owner.feature.sale.domain.ReceiptDetail
+import com.app.lumio.owner.feature.sale.domain.ReceiptLine
 import com.app.lumio.owner.feature.sale.domain.ReceiptPage
 import com.app.lumio.owner.feature.sale.domain.ReceiptStatus
 import com.app.lumio.owner.feature.sale.domain.SaleRepository
@@ -44,12 +47,15 @@ import com.app.lumio.owner.feature.signin.domain.Profile
 import com.app.lumio.owner.feature.signin.domain.SessionRepository
 import com.app.lumio.owner.feature.signin.domain.SignInResult
 import com.app.lumio.owner.shared.connection.Connection
+import com.app.lumio.owner.shared.outlet.Outlet
 import com.app.lumio.owner.shared.outlet.OutletRepository
 import com.app.lumio.owner.shared.outlet.OutletsResult
 import com.app.lumio.owner.shared.subscription.Subscription
 import com.app.lumio.owner.waitUntil
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -91,8 +97,9 @@ class OwnerNavigationTest {
         { access },
     )
     private val browser = FakeBrowser()
-    private val sales =
-        SalesPages({ FakeSales() }, { LoadingOutlets() }, { FakeDashboard(net = 0) }, connection)
+    private val receipts = FakeSales()
+    private val outlets = SalesOutlets()
+    private val sales = SalesPages({ receipts }, { outlets }, { FakeDashboard(net = 0) }, connection)
     private var viewModels = PartViewModels()
     private var pagesBuilt = 0
     private lateinit var saved: SaveableStateRegistry
@@ -798,6 +805,113 @@ class OwnerNavigationTest {
         assertEquals(listOf("Stok"), selectedTabs())
     }
 
+    @Test
+    fun aRowOpensItsReceiptAndBackReturnsToTheList() = runBlocking(Dispatchers.Main) {
+        showReceipts()
+
+        tapRow(1)
+        waitUntil(listOf("Struk A01-1")) { pageTitles() }
+        waitUntil(true) { showsItemsOf(1) }
+        assertEquals(listOf("Transaksi"), selectedTabs())
+
+        tap(BACK)
+        waitUntil(listOf("Transaksi")) { pageTitles() }
+        assertTrue(rows(1).isNotEmpty())
+        assertEquals(listOf("s1"), receipts.opened)
+    }
+
+    @Test
+    fun anotherReceiptNeverShowsTheItemsOfTheLastOne() = runBlocking(Dispatchers.Main) {
+        showReceipts()
+        tapRow(1)
+        waitUntil(true) { showsItemsOf(1) }
+        goBack()
+        waitUntil(listOf("Transaksi")) { pageTitles() }
+
+        val apiAnswers = CompletableDeferred<Unit>()
+        receipts.apiAnswers = apiAnswers
+        tapRow(2)
+        waitUntil(listOf("Struk A01-2")) {
+            assertFalse(showsItemsOf(1))
+            pageTitles()
+        }
+
+        apiAnswers.complete(Unit)
+        waitUntil(true) { showsItemsOf(2) }
+        assertFalse(showsItemsOf(1))
+    }
+
+    @Test
+    fun aDoubleTapOrATapOnTwoRowsOpensOneReceipt() = runBlocking(Dispatchers.Main) {
+        showReceipts()
+
+        tapRow(1)
+        tapRow(1)
+        tapRow(2)
+        waitUntil(listOf("Struk A01-1")) { pageTitles() }
+
+        goBack()
+        waitUntil(listOf("Transaksi")) { pageTitles() }
+        assertEquals(listOf("s1"), receipts.opened)
+    }
+
+    @Test
+    fun aReceiptStaysOfflineAndIsReadAgainWhenTheConnectionReturns() = runBlocking(Dispatchers.Main) {
+        showReceipts()
+        tapRow(1)
+        waitUntil(true) { showsItemsOf(1) }
+
+        receipts.failure = SaleResult.NoConnection
+        connection.state.value = false
+        waitUntil(true) { showsOffline() }
+        assertTrue(showsItemsOf(1))
+
+        receipts.failure = null
+        connection.state.value = true
+        waitUntil(false) { showsOffline() }
+        assertTrue(showsItemsOf(1))
+        assertEquals(List(3) { "s1" }, receipts.opened)
+    }
+
+    @Test
+    fun aNewProcessReadsTheOpenReceiptAgain() = runBlocking(Dispatchers.Main) {
+        showReceipts()
+        tapRow(1)
+        waitUntil(true) { showsItemsOf(1) }
+
+        viewModels = PartViewModels()
+        show(restored = saved.performSave())
+
+        waitUntil(listOf("Struk A01-1")) { pageTitles() }
+        waitUntil(true) { showsItemsOf(1) }
+        assertEquals(listOf("s1", "s1"), receipts.opened)
+        goBack()
+        waitUntil(listOf("Transaksi")) { pageTitles() }
+    }
+
+    private suspend fun showReceipts() {
+        outlets.answer = OutletsResult.Loaded(listOf(BINTARO))
+        signIn()
+        tap("Transaksi")
+        waitUntil(listOf(1, 1)) { listOf(rows(1).size, rows(2).size) }
+    }
+
+    /** The rows of the list. A receipt has the same words, but nothing to tap there. */
+    private fun rows(number: Int) = nodes().filter { node ->
+        SemanticsActions.OnClick in node.config && node.label().any { it.endsWith("Pesanan A-$number") }
+    }
+
+    private fun tapRow(number: Int) {
+        rows(number).single().config[SemanticsActions.OnClick].action!!.invoke()
+    }
+
+    /** Two while one page makes way for the next. */
+    private fun pageTitles() = headings().filter { it == "Transaksi" || it.startsWith("Struk ") }
+
+    private fun showsItemsOf(number: Int) = texts().any { it.endsWith("Kopi $number") }
+
+    private fun showsOffline() = texts().any { it.startsWith("Offline.") }
+
     private suspend fun signIn(tabs: List<String> = listOf("Beranda", "Transaksi", "Stok", "Akun")) {
         session.state.value = true
         waitUntil("signed-in") { shownPart() }
@@ -1001,18 +1115,59 @@ class OwnerNavigationTest {
         }
     }
 
-    /** Never answers, so that the title is the only heading on Transaksi. */
-    private class LoadingOutlets : OutletRepository {
-        override suspend fun outlets(): OutletsResult = awaitCancellation()
+    /** Loads for ever without an [answer], so that the title is the only heading on Transaksi. */
+    private class SalesOutlets : OutletRepository {
+        var answer: OutletsResult? = null
+
+        override suspend fun outlets(): OutletsResult = answer ?: awaitCancellation()
     }
 
+    /** Two receipts, `s1` and `s2`. The item of each one names it. */
     private class FakeSales : SaleRepository {
+        val opened = mutableListOf<String>()
+        var failure: SaleResult<Nothing>? = null
+        var apiAnswers = CompletableDeferred(Unit)
+
         override suspend fun receipts(
             outletId: String,
             days: ClosedRange<LocalDate>?,
             status: ReceiptStatus?,
             cursor: String?,
-        ): SaleResult<ReceiptPage> = SaleResult.Failed
+        ): SaleResult<ReceiptPage> = SaleResult.Success(ReceiptPage(listOf(row(2), row(1)), nextCursor = null))
+
+        override suspend fun receipt(saleId: String): SaleResult<ReceiptDetail?> {
+            opened += saleId
+            apiAnswers.await()
+            return failure ?: SaleResult.Success(detail(saleId.removePrefix("s").toInt()))
+        }
+
+        private fun row(number: Int) = Receipt(
+            id = "s$number",
+            receiptNumber = "A01-$number",
+            businessDate = LocalDate.of(2026, 12, 20),
+            soldAt = SOLD_AT,
+            orderNumber = "A-$number",
+            totalAmount = 18_000,
+            payments = emptyList(),
+            status = ReceiptStatus.Paid,
+            flagged = false,
+        )
+
+        private fun detail(number: Int) = ReceiptDetail(
+            receiptNumber = "A01-$number",
+            orderNumber = "A-$number",
+            soldAt = SOLD_AT,
+            totalAmount = 18_000,
+            discountAmount = 0,
+            taxAmount = 0,
+            taxIncluded = true,
+            status = ReceiptStatus.Paid,
+            flags = emptyList(),
+            lines = listOf(ReceiptLine(1, "Kopi $number", 18_000, emptyList(), emptyList(), refundedQuantity = 0)),
+            orderDiscounts = emptyList(),
+            payments = emptyList(),
+            refunds = emptyList(),
+        )
     }
 
     /** Two pages that stand in for those of later features. */
@@ -1051,6 +1206,17 @@ class OwnerNavigationTest {
         /** Longer than the first pause before a failed read is tried again. */
         val FIRST_PAUSE_OVER = 2500.milliseconds
         const val HOME = "Kedai Kopi Senja"
+        val SOLD_AT: Instant = Instant.parse("2026-12-20T07:28:10Z")
+        val BINTARO = Outlet(
+            id = "bintaro",
+            name = "Bintaro",
+            address = null,
+            phone = null,
+            zone = ZoneId.of("Asia/Jakarta"),
+            cutoff = LocalTime.of(4, 0),
+            scheduleFrom = null,
+            isActive = true,
+        )
         const val FIRST = "Halaman pertama"
         const val SECOND = "Halaman kedua"
         const val OFFLINE = "Sambungkan ke internet untuk masuk."

@@ -6,8 +6,11 @@ import kotlin.math.abs
 
 private const val MINUS = "\u2212"
 
-// Keeps "Rp" and a unit on the same line as their number.
+// Keeps "Rp", a unit or a month on the same line as its number.
 private const val NO_BREAK_SPACE = "\u00A0"
+
+/** Keeps a text such as `19 Des` on one line. */
+fun String.unbroken(): String = replace(" ", NO_BREAK_SPACE)
 
 /** A whole number with a dot between thousands: `1.250`. */
 fun formatNumber(value: Long): String = formatDecimal(value.toString())

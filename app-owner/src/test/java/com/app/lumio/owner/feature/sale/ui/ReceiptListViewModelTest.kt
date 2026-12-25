@@ -7,6 +7,7 @@ import com.app.lumio.owner.feature.dashboard.domain.Sales
 import com.app.lumio.owner.feature.dashboard.domain.TodaySales
 import com.app.lumio.owner.feature.dashboard.domain.TodayState
 import com.app.lumio.owner.feature.sale.domain.Receipt
+import com.app.lumio.owner.feature.sale.domain.ReceiptDetail
 import com.app.lumio.owner.feature.sale.domain.ReceiptPage
 import com.app.lumio.owner.feature.sale.domain.ReceiptStatus
 import com.app.lumio.owner.feature.sale.domain.SaleRepository
@@ -1007,6 +1008,8 @@ class ReceiptListViewModelTest {
             }
             return answer
         }
+
+        override suspend fun receipt(saleId: String): SaleResult<ReceiptDetail?> = error("The list reads no receipt")
 
         private fun page(cursor: String?): ReceiptPage {
             val newest = cursor?.let { it.removePrefix("after-s").toInt() - 1 } ?: count

@@ -99,6 +99,12 @@ class AmountTextTest {
     }
 
     @Test
+    fun `an unbroken text has no space that breaks`() {
+        assertEquals("Sab,\u00A019\u00A0Des\u00A02026", "Sab, 19 Des 2026".unbroken())
+        assertEquals("", "".unbroken())
+    }
+
+    @Test
     fun `the language of the phone changes nothing`() {
         for (tag in listOf("ar-EG", "th-TH-u-nu-thai", "tr-TR", "en-US")) {
             Locale.setDefault(Locale.forLanguageTag(tag))

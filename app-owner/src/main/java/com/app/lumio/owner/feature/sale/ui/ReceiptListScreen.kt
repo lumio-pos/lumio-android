@@ -80,13 +80,13 @@ private val statusFilters = listOf(null, ReceiptStatus.Paid, ReceiptStatus.Parti
 /** The widths of the title and the payments in each row while the first page loads. */
 private val SkeletonRows = listOf(136.dp to 104.dp, 152.dp to 120.dp, 128.dp to 96.dp, 144.dp to 112.dp)
 
-/** [contentPadding] is the room that the bar with the tabs takes. The rows cannot be tapped without [onOpen]. */
+/** [contentPadding] is the room that the bar with the tabs takes. */
 @Composable
 fun ReceiptListScreen(
     viewModel: ReceiptListViewModel,
     online: Boolean,
     contentPadding: PaddingValues,
-    onOpen: ((Receipt) -> Unit)? = null,
+    onOpen: (Receipt, Outlet) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val todayCount by viewModel.todayCount.collectAsStateWithLifecycle()
@@ -126,7 +126,7 @@ internal fun ReceiptListContent(
     onShow: (SalesFilter) -> Unit,
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
-    onOpen: ((Receipt) -> Unit)?,
+    onOpen: (Receipt, Outlet) -> Unit,
 ) {
     val content = state.content
     LoadMoreNearEnd(content, listState, onLoadMore)
@@ -198,7 +198,7 @@ private fun BannerAndFilters(state: ReceiptListState, onShow: (SalesFilter) -> U
             }
         }
         CategoryRow(
-            labels = statusFilters.map { stringResource(it.label) },
+            labels = statusFilters.map { stringResource(it?.label ?: R.string.sales_status_all) },
             selectedIndex = statusFilters.indexOf(state.filter.status),
             onSelect = { onShow(state.filter.copy(status = statusFilters[it])) },
         )
@@ -262,20 +262,12 @@ private val Period.label: Int
         Period.All -> R.string.sales_all_dates
     }
 
-private val ReceiptStatus?.label: Int
-    get() = when (this) {
-        null -> R.string.sales_status_all
-        ReceiptStatus.Paid -> R.string.sales_status_paid
-        ReceiptStatus.PartiallyRefunded -> R.string.sales_status_partially_refunded
-        ReceiptStatus.Refunded -> R.string.sales_status_refunded
-    }
-
 private fun LazyListScope.receipts(
     content: ReceiptContent.Loaded,
     outlet: Outlet,
     todayCount: Int?,
     onRetry: () -> Unit,
-    onOpen: ((Receipt) -> Unit)?,
+    onOpen: (Receipt, Outlet) -> Unit,
 ) {
     val receipts = content.receipts
     val thisYear = businessDate(content.readAt, outlet.zone, outlet.cutoff).year
@@ -290,7 +282,7 @@ private fun LazyListScope.receipts(
                 zone = outlet.zone,
                 first = first,
                 last = if (next == null) content.more == More.None else next.businessDate != date,
-                onOpen = onOpen,
+                onOpen = { onOpen(receipt, outlet) },
             )
         }
     }
