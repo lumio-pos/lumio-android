@@ -28,7 +28,7 @@ The letter in a question ID says who decides: O the owner, D the Android develop
   - Fetch GET /openapi.json from a running API, local or on a test server.
   - The owner sends each new version of the file.
 - **Recommendation:** Assessment: read access now, with a copy committed here and refreshed by a script, because it always shows the current develop contract while the API is built, and the release attachment from the first API release, so each app version can name the contract version it targets. Today the Android developer is a collaborator on this repository only. The same question is open for the API, the web back office and the desktop cashier, and the owner decides them together. It is O8 in the API repository.
-- **Waits on it:** The API client generator spike (D3). The sign-in call in `core-network` was written from the released file, <https://api.lumiopos.com/openapi.json>.
+- **Waits on it:** The API client generator spike (D3). The calls in `core-network` were written by hand from the contract. The released file is at <https://api.lumiopos.com/openapi.json>.
 - **Read more:** [research/network-and-auth.md](research/network-and-auth.md), [stack.md](stack.md)
 
 ### O8. How do builds reach devices, what does a GitHub Release carry, and which signing key is used?
@@ -250,7 +250,7 @@ The letter in a question ID says who decides: O the owner, D the Android develop
   - OpenAPI Generator 7.28.0 kotlin.
   - Hand-written DTOs.
 - **Recommendation:** Assessment: run both generators on the real utoipa spec and keep whichever produces correct models. Neither has been tested on the spec, and their 3.1 and polymorphism support is weak or unstated. Which OpenAPI version utoipa 6.0.0 declares is not settled.
-- **Waits on it:** The models after sign-in. The few models of sign-in are written by hand in `core-network` ([LUM-147](https://kerkom.youtrack.cloud/issue/LUM-147)). The spike needs the real spec first (O6).
+- **Waits on it:** The models of the cashier app. Those of the owner app are written by hand in `core-network`, first for sign-in ([LUM-147](https://kerkom.youtrack.cloud/issue/LUM-147)) and then for its other screens. The spike needs the real spec first (O6).
 - **Read more:** [research/network-and-auth.md](research/network-and-auth.md), [stack.md](stack.md)
 
 ## The team decides

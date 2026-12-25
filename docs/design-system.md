@@ -14,7 +14,7 @@ Both apps follow the Lumio Design System, the one visual style of every Lumio ap
 | App screens (cashier and owner) | The file "Android-Lumio" in the Figma team Lumio |
 | Overview for the whole team | [UI/UX (LUM-A-31)](https://kerkom.youtrack.cloud/articles/LUM-A-31) |
 
-The library is version 0.1 and work in progress. Its components have not been tested on a real app screen yet, so sizes and variants may still change.
+The library is version 0.1 and work in progress. The screens of the owner app use its components. Those that only the cashier app needs have not been tested on a real screen yet, so their sizes and variants may still change.
 
 ## Decisions
 
