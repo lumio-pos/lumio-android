@@ -2,11 +2,13 @@ package com.app.lumio.owner.shared.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -119,12 +121,19 @@ fun NameAndValue(
     }
 }
 
+/** The surface of a card over the whole width. The padding comes after it. */
+fun Modifier.card(fill: Color = LumioColors.bgSurface): Modifier {
+    val shape = RoundedCornerShape(LumioRadius.radius16)
+    return fillMaxWidth().background(fill, shape).border(1.dp, LumioColors.borderDefault, shape)
+}
+
 /**
  * The slice of a card behind one row, with the side margin of the page. A card around all rows would be a
  * single item of a lazy list, and the list would lay out hundreds of rows at once. What follows this
  * modifier, such as a click, leaves the margin out.
  */
 fun Modifier.cardSlice(first: Boolean, last: Boolean): Modifier = this
+    .fillMaxWidth()
     .padding(horizontal = LumioSpace.space16)
     .drawWithCache {
         val line = 1.dp.toPx()

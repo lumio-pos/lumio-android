@@ -1,31 +1,21 @@
 package com.app.lumio.owner.feature.sale.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.app.lumio.designsystem.Badge
 import com.app.lumio.designsystem.BadgeTone
 import com.app.lumio.designsystem.LumioColors
-import com.app.lumio.designsystem.LumioRadius
 import com.app.lumio.designsystem.LumioSpace
 import com.app.lumio.designsystem.LumioTypography
-import com.app.lumio.designsystem.collectIsVisiblyPressedAsState
 import com.app.lumio.model.formatRupiah
 import com.app.lumio.model.formatTime
 import com.app.lumio.owner.R
@@ -34,6 +24,7 @@ import com.app.lumio.owner.feature.sale.domain.ReceiptStatus
 import com.app.lumio.owner.shared.ui.CardRow
 import com.app.lumio.owner.shared.ui.NameAndValue
 import com.app.lumio.owner.shared.ui.SkeletonBlock
+import com.app.lumio.owner.shared.ui.Tappable
 import com.app.lumio.owner.shared.ui.cardSlice
 import java.time.ZoneId
 
@@ -46,36 +37,25 @@ internal fun ReceiptRow(
     last: Boolean,
     onOpen: () -> Unit,
 ) {
-    val interactions = remember { MutableInteractionSource() }
-    val pressed by interactions.collectIsVisiblyPressedAsState()
-    val focused by interactions.collectIsFocusedAsState()
-    CardRow(
-        divided = !first,
-        modifier = Modifier
-            .cardSlice(first, last)
-            .background(
-                color = if (pressed) LumioColors.actionNeutralPressed else LumioColors.bgSurface,
-                shape = RoundedCornerShape(LumioRadius.radius12),
+    Tappable(onOpen, Modifier.cardSlice(first, last)) { focused ->
+        CardRow(divided = !first, focused = focused) {
+            val title = stringResource(
+                R.string.sales_row_title,
+                formatTime(receipt.soldAt.atZone(zone).toLocalTime()),
+                receipt.orderNumber,
             )
-            .clickable(interactions, indication = null, role = Role.Button, onClick = onOpen),
-        focused = focused,
-    ) {
-        val title = stringResource(
-            R.string.sales_row_title,
-            formatTime(receipt.soldAt.atZone(zone).toLocalTime()),
-            receipt.orderNumber,
-        )
-        NameAndValue(
-            name = { Text(title, style = LumioTypography.titleS) },
-            value = { Text(formatRupiah(receipt.totalAmount), style = LumioTypography.titleS) },
-        )
-        // A sale of Rp 0 has no payment and keeps the line empty, so that it is as high as the others.
-        Text(
-            text = receipt.payments.map { tenderName(it) }.distinct().joinToString(" + "),
-            color = LumioColors.textSecondary,
-            style = LumioTypography.caption,
-        )
-        Badges(receipt)
+            NameAndValue(
+                name = { Text(title, style = LumioTypography.titleS) },
+                value = { Text(formatRupiah(receipt.totalAmount), style = LumioTypography.titleS) },
+            )
+            // A sale of Rp 0 has no payment and keeps the line empty, so that it is as high as the others.
+            Text(
+                text = receipt.payments.map { tenderName(it) }.distinct().joinToString(" + "),
+                color = LumioColors.textSecondary,
+                style = LumioTypography.caption,
+            )
+            Badges(receipt)
+        }
     }
 }
 

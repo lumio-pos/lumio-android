@@ -1,7 +1,6 @@
 package com.app.lumio.owner.feature.sale.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -28,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import com.app.lumio.designsystem.Badge
 import com.app.lumio.designsystem.BadgeTone
 import com.app.lumio.designsystem.LumioColors
-import com.app.lumio.designsystem.LumioRadius
 import com.app.lumio.designsystem.LumioSpace
 import com.app.lumio.designsystem.LumioTypography
 import com.app.lumio.designsystem.StatusBanner
@@ -45,6 +42,7 @@ import com.app.lumio.owner.shared.ui.NameAndValue
 import com.app.lumio.owner.shared.ui.NoAccess
 import com.app.lumio.owner.shared.ui.SectionHead
 import com.app.lumio.owner.shared.ui.SkeletonBlock
+import com.app.lumio.owner.shared.ui.card
 import java.time.ZoneId
 
 /**
@@ -234,12 +232,9 @@ private fun Section(title: String, rows: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(LumioRadius.radius16)
     Column(
         modifier = modifier
-            .fillMaxWidth()
-            .background(LumioColors.bgSurface, shape)
-            .border(1.dp, LumioColors.borderDefault, shape)
+            .card()
             .padding(horizontal = LumioSpace.space16, vertical = LumioSpace.space12),
         verticalArrangement = Arrangement.spacedBy(LumioSpace.space8),
         content = content,

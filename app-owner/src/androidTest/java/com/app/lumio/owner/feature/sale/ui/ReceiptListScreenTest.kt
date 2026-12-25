@@ -226,20 +226,16 @@ class ReceiptListScreenTest {
         show { ReceiptListScreen(viewModel, online = true, PaddingValues(), onOpen = { _, _ -> }) }
         waitUntil(false) { row("A-1").isEmpty() }
 
-        tap("Semua")
+        screen.tap("Semua")
         delay(500.milliseconds)
         assertEquals(1, sales.requests)
 
-        tap("Lunas")
+        screen.tap("Lunas")
         waitUntil(2) { sales.requests }
     }
 
     private fun scrollTo(index: Int) = screen.nodes().single { SemanticsActions.ScrollToIndex in it.config }
         .config[SemanticsActions.ScrollToIndex].action!!.invoke(index)
-
-    private fun tap(label: String) = screen.nodes()
-        .single { label in it.texts() && SemanticsActions.OnClick in it.config }
-        .config[SemanticsActions.OnClick].action!!.invoke()
 
     private fun viewModel() = ReceiptListViewModel(
         sales = sales,

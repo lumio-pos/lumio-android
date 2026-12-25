@@ -833,6 +833,61 @@ class OwnerNavigationTest {
     }
 
     @Test
+    fun theLicencesLeadBackToTheAppAndThenToAkun() = runBlocking(Dispatchers.Main) {
+        signIn()
+        openTab("Akun")
+
+        for (back in waysBack) {
+            repeat(2) { tap(ABOUT) }
+            waitUntil(ABOUT) { title() }
+            repeat(2) { tap(LICENSES) }
+            waitUntil(LICENSES) { title() }
+            waitUntil(true) { texts().any { "Plus Jakarta Sans" in it } }
+            assertEquals(listOf("Akun"), selectedTabs())
+
+            back()
+            waitUntil(ABOUT) { title() }
+            back()
+            waitUntil("Akun") { title() }
+        }
+    }
+
+    @Test
+    fun aNewProcessShowsTheLicencesWithTheAppBelow() = runBlocking(Dispatchers.Main) {
+        openAbout()
+        tap(LICENSES)
+        waitUntil(LICENSES) { title() }
+
+        viewModels = PartViewModels()
+        show(restored = saved.performSave())
+
+        waitUntil(LICENSES) { title() }
+        waitUntil(true) { texts().any { "Plus Jakarta Sans" in it } }
+        goBack()
+        waitUntil(ABOUT) { title() }
+    }
+
+    @Test
+    fun theAppShowsItsOwnVersion() = runBlocking(Dispatchers.Main) {
+        val app = activity.packageManager.getPackageInfo(activity.packageName, 0)
+        openAbout()
+
+        waitUntil(true) { "Versi ${app.versionName} (${app.longVersionCode})" in texts() }
+    }
+
+    @Test
+    fun theTermsOpenInTheBrowserOrThePageSaysWhere() = runBlocking(Dispatchers.Main) {
+        openAbout()
+
+        tap(TERMS)
+        assertEquals("https://lumiopos.com/syarat-layanan", browser.opened.single().dataString)
+
+        browser.installed = false
+        tap(TERMS)
+        waitUntil(true) { NO_BROWSER_FOR_TERMS in texts() }
+    }
+
+    @Test
     fun theNextUserStartsOnBerandaWithNoPageOfTheLastOne() = runBlocking(Dispatchers.Main) {
         val waysOut = listOf<suspend () -> Unit>(
             { signOut() },
@@ -1069,6 +1124,13 @@ class OwnerNavigationTest {
         waitUntil(FIRST) { title() }
     }
 
+    private suspend fun openAbout() {
+        signIn()
+        openTab("Akun")
+        tap(ABOUT)
+        waitUntil(ABOUT) { title() }
+    }
+
     private suspend fun openForm() {
         session.state.value = false
         waitUntil("welcome") { shownScreen() }
@@ -1114,7 +1176,7 @@ class OwnerNavigationTest {
     private fun SemanticsNode.opensForm() = "Masuk dengan email" in label() && SemanticsActions.OnClick in config
 
     /** Null while one page makes way for the next, because both are there then. */
-    private fun title() = headings().singleOrNull()
+    private fun title() = headings().singleOrNull { it !in SECTIONS }
 
     private fun headings() = nodes().filter { SemanticsProperties.Heading in it.config }.flatMap { it.label() }
 
@@ -1390,6 +1452,8 @@ class OwnerNavigationTest {
 
     private companion object {
         val BOTH = setOf("sales.view", "stock.view")
+        /** Headings inside a page, which are not its title. */
+        val SECTIONS = setOf("Pengaturan", "Komponen", "Teks lisensi")
         val TABS = setOf("Beranda", "Transaksi", "Stok", "Akun")
 
         /** Longer than the first pause before a failed read is tried again. */
@@ -1414,6 +1478,11 @@ class OwnerNavigationTest {
         const val FORGOT_PASSWORD = "Lupa kata sandi?"
         const val SHOW_PASSWORD = "Tampilkan kata sandi"
         const val HIDE_PASSWORD = "Sembunyikan kata sandi"
+        const val ABOUT = "Tentang aplikasi"
+        const val LICENSES = "Lisensi pihak ketiga"
+        const val TERMS = "Syarat layanan"
+        const val NO_BROWSER_FOR_TERMS =
+            "Browser tidak ditemukan. Buka lumiopos.com/syarat-layanan lewat perangkat lain."
         const val BACK = "Kembali"
         const val SIGN_OUT = "Keluar dari Lumio Owner?"
         const val SIGN_OUT_OFFLINE =

@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
@@ -64,6 +65,11 @@ class ScreenRule : ExternalResource() {
     }
 
     fun texts() = nodes().flatMap { it.texts() }
+
+    /** Taps the only button with this text. */
+    fun tap(label: String) = nodes()
+        .single { label in it.texts() && SemanticsActions.OnClick in it.config }
+        .config[SemanticsActions.OnClick].action!!.invoke()
 }
 
 internal fun SemanticsNode.texts() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }

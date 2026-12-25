@@ -1,7 +1,15 @@
 package com.app.lumio.owner.feature.account.ui
 
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.ViewConfiguration
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
@@ -19,8 +27,11 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.TimeZone
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
@@ -43,6 +54,7 @@ class AccountContentTest {
 
     private var retries = 0
     private var signOuts = 0
+    private var abouts = 0
 
     @Test
     fun eachStateSaysWhatItMeansAndWhoCanChangeIt() = runBlocking(Dispatchers.Main) {
@@ -134,8 +146,20 @@ class AccountContentTest {
         for ((index, state) in states.withIndex()) {
             show(state)
             waitForTexts("Keluar")
-            tap("Keluar")
+            screen.tap("Keluar")
             waitUntil(index + 1) { signOuts }
+        }
+    }
+
+    /** Offline and after a failure too, because the licences must stay within reach. */
+    @Test
+    fun theAppAndItsVersionCanBeOpenedInEveryState() = runBlocking(Dispatchers.Main) {
+        val states = listOf(AccountState.Loading, AccountState.Failed, loaded(OWNER))
+        for ((index, state) in states.withIndex()) {
+            show(state)
+            waitForTexts("Pengaturan", "Tentang aplikasi", "Lumio Owner 1.2.3")
+            screen.tap("Tentang aplikasi")
+            waitUntil(index + 1) { abouts }
         }
     }
 
@@ -144,9 +168,30 @@ class AccountContentTest {
         show(AccountState.Failed)
         waitForTexts("Gagal memuat", "Coba lagi")
 
-        tap("Coba lagi")
+        screen.tap("Coba lagi")
 
         waitUntil(1) { retries }
+    }
+
+    @Test
+    fun theSecondTapOnRetryDoesNotOpenTheRowThatMovedThere() = runBlocking(Dispatchers.Main) {
+        val doubleTapTime = ViewConfiguration.getDoubleTapTimeout().milliseconds
+        var state by mutableStateOf<AccountState>(AccountState.Failed)
+        screen.show { LumioTheme { Content(state) } }
+        waitForTexts("Coba lagi", "Tentang aplikasi")
+        val oldPlace = aboutRow()
+        // The first showing ignores taps for a moment too, and this test is about the change.
+        delay(doubleTapTime * 2)
+
+        state = AccountState.Loading
+        val changedAt = SystemClock.uptimeMillis()
+        waitUntil(true) { aboutRow() != oldPlace }
+        tapAt(aboutRow(), changedAt)
+        assertEquals(0, abouts)
+
+        delay(doubleTapTime * 2)
+        tapAt(aboutRow(), SystemClock.uptimeMillis())
+        waitUntil(1) { abouts }
     }
 
     /** The apps show no prices and no way to buy. */
@@ -196,23 +241,35 @@ class AccountContentTest {
     private fun show(state: AccountState, fontScale: Float = 1f) = screen.show {
         LumioTheme {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-                AccountContent(
-                    state = state,
-                    onRetry = { retries++ },
-                    onSignOut = { signOuts++ },
-                    contentPadding = PaddingValues(),
-                )
+                Content(state)
             }
+        }
+    }
+
+    @Composable
+    private fun Content(state: AccountState) = AccountContent(
+        state = state,
+        onRetry = { retries++ },
+        onSignOut = { signOuts++ },
+        version = "1.2.3",
+        onAbout = { abouts++ },
+        contentPadding = PaddingValues(),
+    )
+
+    private fun aboutRow() = screen.nodes().single { "Tentang aplikasi" in it.texts() }.boundsInWindow.center
+
+    /** A real touch that starts at [time], because the click action of the semantics would skip the finger. */
+    private fun tapAt(place: Offset, time: Long) {
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(time, time, action, place.x, place.y, 0)
+            screen.activity.dispatchTouchEvent(event)
+            event.recycle()
         }
     }
 
     /** All of [expected] show, each as a whole text. */
     private suspend fun waitForTexts(vararg expected: String) =
         waitUntil(emptyList()) { expected.filter { it !in texts() } }
-
-    private fun tap(label: String) = screen.nodes()
-        .single { label in it.texts() && SemanticsActions.OnClick in it.config }
-        .config[SemanticsActions.OnClick].action!!.invoke()
 
     /** A no-break space keeps a date together and reads the same. */
     private fun texts() = screen.texts().map { it.replace('\u00A0', ' ') }

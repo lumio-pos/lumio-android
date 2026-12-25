@@ -2,7 +2,6 @@ package com.app.lumio.owner.feature.dashboard.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,6 +62,7 @@ import com.app.lumio.owner.shared.ui.NameAndValue
 import com.app.lumio.owner.shared.ui.NoAccess
 import com.app.lumio.owner.shared.ui.SectionHead
 import com.app.lumio.owner.shared.ui.SkeletonBlock
+import com.app.lumio.owner.shared.ui.card
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -316,7 +316,7 @@ private fun OutletSection(count: Int?, rows: @Composable ColumnScope.() -> Unit)
             note = count?.let { stringResource(R.string.dashboard_outlet_count, formatNumber(it.toLong())) },
         )
         Column(
-            modifier = Modifier.card(LumioColors.bgSurface).padding(LumioSpace.space4),
+            modifier = Modifier.card().padding(LumioSpace.space4),
             verticalArrangement = Arrangement.spacedBy(LumioSpace.space4),
             content = rows,
         )
@@ -372,9 +372,4 @@ private fun Amount(amount: Long, style: TextStyle = LumioTypography.titleS) {
         maxLines = 1,
         style = style,
     )
-}
-
-private fun Modifier.card(fill: Color): Modifier {
-    val shape = RoundedCornerShape(LumioRadius.radius16)
-    return fillMaxWidth().background(fill, shape).border(1.dp, LumioColors.borderDefault, shape)
 }
