@@ -13,14 +13,14 @@
 Assessment: the order below starts with the work that no open question holds back.
 
 1. Read the Fixed list in [CLAUDE.md](../CLAUDE.md). It holds the decisions of the owner.
-2. Create the Gradle project with the toolchain of layer 1 in [stack.md](stack.md): its Fixed parts, plus KSP and the Default versions unless the Android developer changes them (D1). No page states that KSP 2.3.15 works with Kotlin 2.5.0, so test that pair in the first build.
+2. Read [architecture.md](architecture.md) and the owner app in `app-owner`. It is the first app with screens, and the cashier app follows the same pattern.
 
 Work that waits on an open question:
 
 - The database driver setup waits on O14 (database encryption) and the database library line (D2). The sync approach is fixed as a custom operation log in [CLAUDE.md](../CLAUDE.md).
 - The PIN failure lock waits on T6 (threshold and release).
 - minSdk, the ABI filter and the first printer and scanner drivers wait on O2 (device floor and day-one hardware).
-- The generated API client waits on O6 (how the Android developer gets openapi.json), then on the generator spike (D3).
+- A generated API client waits on O6 (how the Android developer gets openapi.json), then on the generator spike (D3). The models of the owner app are written by hand until then.
 - The signing key, the distribution channels and the registration for Android developer verification wait on O8.
 
 These docs do not name who registers the organisation for Android developer verification or who supplies the test devices. Ask the owner.

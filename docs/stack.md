@@ -35,7 +35,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 | 15 | Token storage and device key | Android Keystore signing key and wrapping key | platform API (no library), optional Tink 1.24.0 | Default |
 | 16 | Staff PIN and the 7-day offline lock | Profile pick and 6-digit PIN, device checks server-made PIN verifiers, lock on powered-on time | platform APIs (PBKDF2WithHmacSHA256 since API 26, elapsedRealtime) | PIN rules and 7-day limit Fixed, lock threshold Open (T6), time rule Open (O13) |
 | 17 | Kiosk and shift operation | Screen pinning, lock task only on managed devices | platform APIs | Open (O19) |
-| 18 | Localisation, money and time | Indonesian strings, Long rupiah, outlet time zone | kotlinx-datetime 0.8.0 (Maven 2026-05-07) | UI language and tax rule Fixed, cash rounding pending O15, rest Default |
+| 18 | Localisation, money and time | Indonesian strings, Long rupiah, outlet time zone | platform APIs (java.time) | UI language and tax rule Fixed, cash rounding pending O15, rest Default |
 | 19 | Images and product photos | Coil 3 with sized caches and offline thumbnails in app storage | Coil 3.7.0 (2026-12-08) | Default (D1) |
 | 20 | Receipt printing | One Printer interface, Sunmi and ESC/POS drivers, iMin if O2 adds it | com.sunmi:printerx 1.0.20 (2026-06-24), com.sunmi:printerlibrary 1.0.24 (2025-05-06), com.github.iminsoftware:IminPrinterLibrary V2.0.0.18 and V1.0.0.15 (dates not shown) | Default, vendor drivers Open (O2) |
 | 21 | Barcode scanning | Keyboard wedge, vendor broadcasts, then CameraX with ML Kit | CameraX 1.7.0 (2026-11-18), ML Kit barcode-scanning 17.3.0 (Maven 2024-08-07) | Default, vendor broadcasts Open (O2) |
@@ -184,7 +184,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 13. API client generation from the OpenAPI document
 
-- **Status.** Default (D3). The Android developer chooses the generator in a spike on the real spec.
+- **Status.** Default (D3). The Android developer chooses the generator in a spike on the real spec. Until then the models are written by hand in `core-network`, which holds all that the owner app reads.
 - **Pick.** Generate Kotlin models (kotlinx.serialization) from the utoipa spec and call them through a thin hand-written Ktor client. Choose the generator in a spike on the real spec: Fabrikt or OpenAPI Generator's kotlin generator with kotlinx_serialization.
 - **Version.** Fabrikt 30.0.0 (Maven 2026-12-09, GitHub 2026-12-08), OpenAPI Generator 7.28.0 (2026-11-26)
 - **Maturity.** stable releases. OpenAPI 3.1 support is beta in OpenAPI Generator and unstated in Fabrikt.
@@ -196,7 +196,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 ### 14. Live updates for the owner app
 
 - **Status.** Default
-- **Pick.** A plain streaming GET with the Ktor client on the OkHttp engine. `core-network` reads the server-sent events from the body itself and the repository connects again, open only while the dashboard is on screen. Every event holds the whole dashboard, so nothing resumes from an event id.
+- **Pick.** Built in the owner app. A plain streaming GET with the Ktor client on the OkHttp engine. `core-network` reads the server-sent events from the body itself and the repository connects again, open only while the dashboard is on screen. Every event holds the whole dashboard, so nothing resumes from an event id.
 - **Version.** Ktor 3.6.3 (2026-12-16)
 - **Maturity.** stable
 - **Why.** The backend's working default for the live dashboard is SSE with a capped number of open streams. Polling with ETag is its fallback, and the owner has not confirmed the choice. The owner phone app is opened rarely and can fall into the restricted bucket, so it must not depend on background work. The SSE plugin of Ktor connects in a job of the client, so a screen that closes while it connects does not cancel it, and the stream could hold one of the 50 places of the API for up to 15 minutes (read in the source of 3.6.3 on 24 December 2026, not reproduced). A GET ends with its caller and shares the error handling of the other calls.
@@ -240,12 +240,12 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 ### 18. Localisation, money and time
 
 - **Status.** Fixed for the UI language: Indonesian, decided by the design owner on 19 December 2026. Fixed for the PBJT rule, decided by the owner on 17 and 18 December 2026: a rate per tenant with an outlet override, one tenant switch for prices with or without PBJT, and a PBJT flag per item. No default cash rounding, decided by the owner on 10 December 2026 and pending confirmation (O15). Default for the rest.
-- **Pick.** The pick is an assessment, apart from the PBJT rule and the UI language. Indonesian UI strings as the default resource set. Amounts as Long whole rupiah in core-model. One in-house formatter for screen and receipt covered by the shared test vectors. PBJT rate from the tenant setting or the outlet override. Business day and receipt time in the outlet time zone from device configuration, not the device time zone. Date arithmetic with kotlinx-datetime or java.time.
-- **Version.** kotlinx-datetime 0.8.0 (Maven 2026-05-07)
-- **Maturity.** stable but pre-1.0 (0.x)
+- **Pick.** The pick is an assessment, apart from the PBJT rule and the UI language. Indonesian UI strings as the default resource set. Amounts as Long whole rupiah in core-model. One in-house formatter for screen and receipt covered by the shared test vectors. PBJT rate from the tenant setting or the outlet override. Business day and receipt time in the outlet time zone from device configuration, not the device time zone. Date arithmetic with java.time, which minSdk 28 has without desugaring. The formatters for rupiah, quantities, dates and times are in `core-model` and write the digits and names by hand, so they do not follow the language of the phone.
+- **Version.** platform APIs (java.time since API 26)
+- **Maturity.** stable
 - **Why.** Shops span WIB, WITA and WIT, and the tenant enters its own PBJT rate with no default cash rounding. A fixed formatter avoids differences in platform id-ID locale output across Android 10 to 17 (not checked, assessment).
-- **Risk.** kotlinx-datetime moved Instant to kotlin.time in 0.7.0 and may change again. java.time desugaring was not checked. The earlier project research does not cover rupiah formatting.
-- **Alternative.** Platform NumberFormat for id-ID
+- **Risk.** A minSdk below 26 (O2) would need desugaring for java.time, which was not checked. The earlier project research does not cover rupiah formatting.
+- **Alternative.** Platform NumberFormat for id-ID. kotlinx-datetime 0.8.0, still before 1.0.
 - **Sources.** <https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-datetime/maven-metadata.xml>, <https://raw.githubusercontent.com/Kotlin/kotlinx-datetime/master/CHANGELOG.md>, decided by the owner on 10 December 2026
 
 ### 19. Images and product photos
