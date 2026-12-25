@@ -4,7 +4,11 @@ import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
@@ -37,17 +41,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import com.app.lumio.designsystem.Button
+import com.app.lumio.designsystem.IconButton
 import com.app.lumio.designsystem.LumioColors
 import com.app.lumio.designsystem.LumioRadius
 import com.app.lumio.designsystem.LumioSize
@@ -56,15 +70,19 @@ import com.app.lumio.designsystem.LumioTypography
 import com.app.lumio.designsystem.StatusBanner
 import com.app.lumio.designsystem.StatusBannerTone
 import com.app.lumio.designsystem.TextField
+import com.app.lumio.designsystem.collectIsVisiblyPressedAsState
+import com.app.lumio.designsystem.focusRing
 import com.app.lumio.owner.R
 import com.app.lumio.owner.feature.signin.domain.SignInResult
 import kotlin.math.ceil
 import kotlin.time.DurationUnit
 import com.app.lumio.designsystem.R as DesignR
 
+private const val FORGOT_PASSWORD_URL = "https://app.lumiopos.com/forgot-password"
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SignInScreen(viewModel: SignInViewModel) {
+fun SignInScreen(viewModel: SignInViewModel, online: Boolean, onBack: () -> Unit) {
     val scroll = rememberScrollState()
     val typing = WindowInsets.isImeVisible
     SecureWindow()
@@ -75,7 +93,7 @@ fun SignInScreen(viewModel: SignInViewModel) {
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
     ) {
         // Below 480 dp, a phone in landscape, the brand and a field do not both fit above the keyboard.
-        if (!typing || LocalWindowInfo.current.containerDpSize.height >= 480.dp) Brand()
+        if (!typing || LocalWindowInfo.current.containerDpSize.height >= 480.dp) Brand(onBack)
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -90,7 +108,7 @@ fun SignInScreen(viewModel: SignInViewModel) {
                 .padding(horizontal = LumioSpace.space16),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Form(viewModel, typing, overflow = scroll.maxValue)
+            Form(viewModel, online, typing, overflow = scroll.maxValue)
             if (!typing) {
                 Text(
                     text = stringResource(R.string.sign_in_no_account),
@@ -115,32 +133,49 @@ private fun SecureWindow() {
 }
 
 @Composable
-private fun Brand() {
+private fun Brand(onBack: () -> Unit) {
     Row(
         modifier = Modifier
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            .padding(start = LumioSpace.space16, top = LumioSpace.space8, end = LumioSpace.space16, bottom = LumioSpace.space16)
+            .padding(horizontal = LumioSpace.space8)
+            .padding(top = LumioSpace.space8, bottom = LumioSpace.space16)
             .heightIn(min = LumioSize.control48),
         horizontalArrangement = Arrangement.spacedBy(LumioSpace.space8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        IconButton(painterResource(DesignR.drawable.ic_arrow_left), stringResource(DesignR.string.top_bar_back), onBack)
         Image(
             painter = painterResource(DesignR.drawable.logo_32),
             contentDescription = null,
             modifier = Modifier.padding(end = LumioSpace.space4),
         )
         Text(stringResource(R.string.app_name), color = LumioColors.textBrand, style = LumioTypography.titleL)
-        Text(stringResource(R.string.app_mode), color = LumioColors.textSecondary, style = LumioTypography.bodyM)
+        Text(
+            text = stringResource(R.string.app_mode),
+            color = LumioColors.textSecondary,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
+            style = LumioTypography.bodyM,
+        )
     }
 }
 
 /** [overflow] is the height of what does not fit on the screen. It changes with the keyboard and with each message. */
 @Composable
-private fun Form(viewModel: SignInViewModel, typing: Boolean, overflow: Int) {
+private fun Form(viewModel: SignInViewModel, online: Boolean, typing: Boolean, overflow: Int) {
     val state = viewModel.state
-    val message = remember { BringIntoViewRequester() }
-    LaunchedEffect(typing, overflow, state.failure) {
-        if (!typing && state.failure != null) message.bringIntoView()
+    val offline = !online || state.failure == SignInResult.NoConnection
+    var noBrowser by remember(online) { mutableStateOf(false) }
+    val failureView = remember { BringIntoViewRequester() }
+    val noticeView = remember { BringIntoViewRequester() }
+    // The phone itself says that it is offline, and the failure would outlast the return of the connection.
+    LaunchedEffect(online, state.failure) { if (!online) viewModel.forgetMissingConnection() }
+    LaunchedEffect(typing, overflow, state.failure, offline, noBrowser) {
+        if (!typing) {
+            // A requester whose banner is not shown does nothing.
+            failureView.bringIntoView()
+            noticeView.bringIntoView()
+        }
     }
     Column(
         modifier = Modifier.padding(vertical = LumioSpace.space24),
@@ -161,43 +196,74 @@ private fun Form(viewModel: SignInViewModel, typing: Boolean, overflow: Int) {
         if (state.sessionEnded) {
             StatusBanner(stringResource(R.string.sign_in_session_ended), tone = StatusBannerTone.Warning)
         }
-        if (state.failure != SignInResult.NoConnection) FailureBanner(state.failure, message)
-        Fields(viewModel, typing, overflow)
-        if (state.failure == SignInResult.NoConnection) FailureBanner(state.failure, message)
-    }
-}
-
-@Composable
-private fun FailureBanner(failure: SignInResult.Failure?, requester: BringIntoViewRequester) {
-    val (message, tone) = when (failure) {
-        null -> return
-        SignInResult.Refused -> stringResource(R.string.sign_in_refused) to StatusBannerTone.Error
-        is SignInResult.TooManyAttempts -> {
-            val minutes = ceil(failure.retryAfter.toDouble(DurationUnit.MINUTES)).toInt()
-            stringResource(R.string.sign_in_too_many_attempts, minutes) to StatusBannerTone.Warning
+        FailureBanner(state.failure, Modifier.bringIntoViewRequester(failureView))
+        Fields(viewModel, online, typing, overflow, onNoBrowser = { noBrowser = it })
+        if (offline) {
+            StatusBanner(
+                message = stringResource(R.string.sign_in_no_connection),
+                modifier = Modifier.bringIntoViewRequester(noticeView),
+                icon = painterResource(DesignR.drawable.ic_wifi_slash),
+            )
+        } else if (noBrowser) {
+            StatusBanner(stringResource(R.string.sign_in_no_browser), Modifier.bringIntoViewRequester(noticeView))
         }
-        SignInResult.NoConnection -> stringResource(R.string.sign_in_no_connection) to StatusBannerTone.Neutral
-        SignInResult.NoAnswer -> stringResource(R.string.sign_in_no_answer) to StatusBannerTone.Error
     }
-    StatusBanner(message, Modifier.bringIntoViewRequester(requester), tone)
+}
+
+/** Every failure but a missing connection, which has its banner under the form. */
+@Composable
+private fun FailureBanner(failure: SignInResult.Failure?, modifier: Modifier) {
+    when (failure) {
+        null, SignInResult.NoConnection -> Unit
+        SignInResult.Refused ->
+            StatusBanner(stringResource(R.string.sign_in_refused), modifier, StatusBannerTone.Error)
+        is SignInResult.TooManyAttempts -> StatusBanner(
+            message = stringResource(
+                R.string.sign_in_too_many_attempts,
+                ceil(failure.retryAfter.toDouble(DurationUnit.MINUTES)).toInt(),
+            ),
+            modifier = modifier,
+            tone = StatusBannerTone.Warning,
+            title = stringResource(R.string.sign_in_too_many_attempts_title),
+        )
+        SignInResult.NoAnswer ->
+            StatusBanner(stringResource(R.string.sign_in_no_answer), modifier, StatusBannerTone.Error)
+    }
 }
 
 @Composable
-private fun Fields(viewModel: SignInViewModel, typing: Boolean, overflow: Int) {
+private fun Fields(
+    viewModel: SignInViewModel,
+    online: Boolean,
+    typing: Boolean,
+    overflow: Int,
+    onNoBrowser: (Boolean) -> Unit,
+) {
     val loading = viewModel.state.loading
     val email = remember { FieldRequesters() }
     val password = remember { FieldRequesters() }
+    val all = remember { BringIntoViewRequester() }
+    var allSize by remember { mutableStateOf(IntSize.Zero) }
     val button = remember { BringIntoViewRequester() }
     var focused by remember { mutableStateOf<FieldRequesters?>(null) }
+    val gap = with(LocalDensity.current) { LumioSpace.space8.toPx() }
     LaunchedEffect(typing, overflow, focused) {
         if (typing) {
-            // The keyboard may cover them. The field comes last, because it matters more when only one fits.
+            // The keyboard may cover them. What matters most comes last, for when not all of it fits.
+            // This one stops at the top of the email field when the link does not fit under it.
+            all.bringIntoView(allSize.toSize().let { Rect(0f, -gap, it.width, it.height) })
             button.bringIntoView()
             focused?.view?.bringIntoView()
         }
     }
     val keyboard = LocalSoftwareKeyboardController.current
     fun submit() {
+        onNoBrowser(false)
+        // The keyboard can submit while the button is disabled, and it covers the banner that says why.
+        if (!online) {
+            keyboard?.hide()
+            return
+        }
         viewModel.signIn()
         when {
             viewModel.emailInvalid -> email.focus.requestFocus()
@@ -206,7 +272,26 @@ private fun Fields(viewModel: SignInViewModel, typing: Boolean, overflow: Int) {
             else -> keyboard?.hide()
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(LumioSpace.space16)) {
+    val uriHandler = LocalUriHandler.current
+    fun openForgotPassword() {
+        // Its banner has the place of the one about the browser.
+        viewModel.forgetMissingConnection()
+        val opened = try {
+            uriHandler.openUri(FORGOT_PASSWORD_URL)
+            true
+        } catch (_: IllegalArgumentException) {
+            // No app on the phone opens a web address.
+            keyboard?.hide()
+            false
+        }
+        onNoBrowser(!opened)
+    }
+    Column(
+        modifier = Modifier
+            .bringIntoViewRequester(all)
+            .onSizeChanged { allSize = it },
+        verticalArrangement = Arrangement.spacedBy(LumioSpace.space16),
+    ) {
         Column(verticalArrangement = Arrangement.spacedBy(LumioSpace.space8)) {
             TextField(
                 state = viewModel.email,
@@ -237,16 +322,56 @@ private fun Fields(viewModel: SignInViewModel, typing: Boolean, overflow: Int) {
                 password = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 onKeyboardAction = { submit() },
+                passwordToggle = true,
             )
         }
-        Button(
-            label = stringResource(R.string.sign_in_submit),
-            onClick = ::submit,
-            modifier = Modifier
-                .bringIntoViewRequester(button)
-                .padding(bottom = LumioSpace.space8)
-                .fillMaxWidth(),
-            loading = loading,
+        Column(
+            verticalArrangement = Arrangement.spacedBy(LumioSpace.space8),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Button(
+                label = stringResource(R.string.sign_in_submit),
+                onClick = ::submit,
+                modifier = Modifier
+                    .bringIntoViewRequester(button)
+                    .fillMaxWidth(),
+                // A disabled button drops the keyboard focus, so a connection lost during a sign-in waits.
+                enabled = online || loading,
+                loading = loading,
+            )
+            ForgotPasswordLink(onClick = ::openForgotPassword, enabled = online && !loading)
+        }
+    }
+}
+
+@Composable
+private fun ForgotPasswordLink(onClick: () -> Unit, enabled: Boolean) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsVisiblyPressedAsState()
+    val focused by interactionSource.collectIsFocusedAsState()
+    Box(
+        modifier = Modifier
+            .focusRing(visible = focused)
+            .background(
+                color = if (enabled && pressed) LumioColors.actionNeutralPressed else Color.Transparent,
+                shape = RoundedCornerShape(LumioRadius.radius12),
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .heightIn(min = LumioSize.control48)
+            .padding(horizontal = LumioSpace.space20),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(R.string.sign_in_forgot_password),
+            color = if (enabled) LumioColors.textBrand else LumioColors.textDisabled,
+            textAlign = TextAlign.Center,
+            style = LumioTypography.label,
         )
     }
 }

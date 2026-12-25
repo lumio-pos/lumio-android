@@ -18,10 +18,13 @@
     <string name="sign_in_password_placeholder">Kata sandi kamu</string>
     <string name="sign_in_password_missing">Isi kata sandi dulu.</string>
     <string name="sign_in_submit">Masuk</string>
+    <string name="sign_in_forgot_password">Lupa kata sandi?</string>
     <string name="sign_in_refused">Email atau kata sandi salah. Coba lagi.</string>
-    <string name="sign_in_too_many_attempts">Terlalu banyak percobaan. Coba lagi dalam %1$d menit.</string>
+    <string name="sign_in_too_many_attempts_title">Terlalu banyak percobaan</string>
+    <string name="sign_in_too_many_attempts">Coba lagi dalam %1$d menit.</string>
     <string name="sign_in_session_ended">Sesi berakhir. Silakan masuk lagi.</string>
     <string name="sign_in_no_connection">Sambungkan ke internet untuk masuk.</string>
+    <string name="sign_in_no_browser">Browser tidak ditemukan. Buka app.lumiopos.com lewat perangkat lain.</string>
     <string name="sign_in_no_answer">Lumio belum merespons. Coba lagi.</string>
     <string name="sign_in_no_account">Belum punya akun? Daftarkan usahamu lewat back office Lumio di web.</string>
 
