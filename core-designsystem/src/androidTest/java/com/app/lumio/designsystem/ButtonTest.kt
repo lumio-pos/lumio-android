@@ -8,10 +8,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -50,6 +52,41 @@ class ButtonTest {
 
         assertEquals(0, taps)
         assertTrue(component.nodes { SemanticsProperties.Disabled in it.button("Simpan").config })
+    }
+
+    @Test
+    fun aButtonSaysThatItLoadsOnlyWhileItDoes() {
+        var loading by mutableStateOf(false)
+        component.show { Button("Simpan", {}, loading = loading) }
+        assertNull(state())
+
+        instrumentation.runOnMainSync { loading = true }
+        assertEquals("Memuat", state())
+
+        instrumentation.runOnMainSync { loading = false }
+        assertNull(state())
+    }
+
+    @Test
+    fun aDisabledButtonDoesNotSayThatItLoads() {
+        component.show { Button("Simpan", {}, enabled = false) }
+
+        assertNull(state())
+    }
+
+    /** As when the connection drops while the button loads. */
+    @Test
+    fun aLoadingButtonStaysTheSameWhenItIsDisabledToo() {
+        var enabled by mutableStateOf(true)
+        component.show { Button("Simpan", { taps++ }, enabled = enabled, loading = true) }
+        component.focus { it.button("Simpan") }
+
+        instrumentation.runOnMainSync { enabled = false }
+
+        assertTrue(component.nodes { it.button("Simpan").config[SemanticsProperties.Focused] })
+        assertEquals("Memuat", state())
+        component.tap { it.button("Simpan") }
+        assertEquals(0, taps)
     }
 
     @Test
@@ -92,6 +129,9 @@ class ButtonTest {
             assertTrue(label.size.height < button.size.height)
         }
     }
+
+    private fun state(): String? =
+        component.nodes { it.button("Simpan").config.getOrNull(SemanticsProperties.StateDescription) }
 
     private fun List<SemanticsNode>.button(label: String) =
         buttons().single { it.label() == label }

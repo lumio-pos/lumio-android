@@ -1,4 +1,5 @@
 <resources>
+    <string name="button_loading">Memuat</string>
     <string name="top_bar_back">Kembali</string>
     <string name="text_field_show_password">Tampilkan kata sandi</string>
     <string name="text_field_hide_password">Sembunyikan kata sandi</string>
