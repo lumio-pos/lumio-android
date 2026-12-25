@@ -1,6 +1,5 @@
 package com.app.lumio.owner.feature.dashboard.ui
 
-import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.test.platform.app.InstrumentationRegistry
 import com.app.lumio.network.OwnerDashboard
@@ -16,6 +15,7 @@ import com.app.lumio.owner.shared.connection.DeviceConnection
 import com.app.lumio.owner.shared.outlet.OutletRepository
 import com.app.lumio.owner.shared.outlet.OutletsResult
 import com.app.lumio.owner.shared.subscription.Subscription
+import com.app.lumio.owner.shell
 import com.app.lumio.owner.waitUntil
 import java.time.LocalDate
 import java.util.TimeZone
@@ -99,9 +99,7 @@ class HomeOfflineTest {
     private fun banners() = screen.texts().filter { it == GRACE || it.startsWith("Offline") }
 
     private suspend fun airplaneMode(on: Boolean) = withContext(Dispatchers.IO) {
-        val command = "cmd connectivity airplane-mode ${if (on) "enable" else "disable"}"
-        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
-            .use { it.readBytes() }
+        shell("cmd connectivity airplane-mode ${if (on) "enable" else "disable"}")
         waitUntil(!on) { connection.isOnline() }
     }
 

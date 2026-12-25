@@ -1,6 +1,7 @@
 package com.app.lumio.owner
 
 import android.content.Intent
+import android.os.ParcelFileDescriptor
 import android.view.ViewGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.node.RootForTest
@@ -71,4 +72,10 @@ internal fun SemanticsNode.texts() = config.getOrNull(SemanticsProperties.Text).
 internal suspend fun <T> waitUntil(expected: T, actual: () -> T) {
     withTimeoutOrNull(30.seconds) { while (actual() != expected) delay(20.milliseconds) }
     assertEquals(expected, actual())
+}
+
+/** Returns what [command] prints, once it has ended. */
+internal fun shell(command: String): String {
+    val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+    return ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes().decodeToString() }
 }

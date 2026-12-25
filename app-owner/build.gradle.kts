@@ -12,7 +12,7 @@ android {
     defaultConfig {
         applicationId = "com.app.lumio"
         targetSdk = 37
-        versionCode = 31
+        versionCode = 32
         versionName = "0.1.0"
     }
 
@@ -25,6 +25,13 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+    // The app is Indonesian on every phone. With a split, Google Play would leave the Indonesian texts of
+    // the libraries out on a phone in another language.
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
 }
 

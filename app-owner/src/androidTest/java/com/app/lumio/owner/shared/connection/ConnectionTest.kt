@@ -1,8 +1,8 @@
 package com.app.lumio.owner.shared.connection
 
-import android.os.ParcelFileDescriptor
 import android.os.Process
 import androidx.test.platform.app.InstrumentationRegistry
+import com.app.lumio.owner.shell
 import com.app.lumio.owner.waitUntil
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.cancelAndJoin
@@ -72,8 +72,4 @@ class ConnectionTest {
      */
     private fun registeredCallbacks() = shell("dumpsys connectivity").lines()
         .count { it.trim().startsWith("uid/pid:${Process.myUid()}/${Process.myPid()} ") }
-
-    private fun shell(command: String) =
-        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
-            .use { it.readBytes().decodeToString() }
 }

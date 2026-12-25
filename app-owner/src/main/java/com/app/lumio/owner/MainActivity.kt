@@ -1,5 +1,7 @@
 package com.app.lumio.owner
 
+import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -23,6 +25,7 @@ import com.app.lumio.owner.navigation.OwnerPages
 import com.app.lumio.owner.navigation.PartViewModels
 import com.app.lumio.owner.shared.connection.Connection
 import dagger.hilt.android.AndroidEntryPoint
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Provider
 
@@ -41,6 +44,17 @@ class MainActivity : ComponentActivity() {
     lateinit var pages: Provider<OwnerPages>
 
     private val viewModels: PartViewModels by viewModels()
+
+    /**
+     * The texts are Indonesian only. Without this Android takes them for the language of the phone, and
+     * TalkBack, the texts of Android itself and the layout direction follow that one. TalkBack hears of the
+     * language from Android 14 on. Before that its voice stays that of the phone.
+     */
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        // Everything that is not set here, such as the font size, stays that of the phone.
+        applyOverrideConfiguration(Configuration().apply { setLocale(Locale.forLanguageTag("id-ID")) })
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

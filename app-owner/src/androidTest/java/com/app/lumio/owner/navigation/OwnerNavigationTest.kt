@@ -4,7 +4,6 @@ import android.app.ActivityManager
 import android.app.Instrumentation
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.os.ParcelFileDescriptor
 import android.view.ViewGroup
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import androidx.compose.runtime.CompositionLocalProvider
@@ -51,6 +50,7 @@ import com.app.lumio.owner.shared.outlet.Outlet
 import com.app.lumio.owner.shared.outlet.OutletRepository
 import com.app.lumio.owner.shared.outlet.OutletsResult
 import com.app.lumio.owner.shared.subscription.Subscription
+import com.app.lumio.owner.shell
 import com.app.lumio.owner.waitUntil
 import java.time.Instant
 import java.time.LocalDate
@@ -295,7 +295,8 @@ class OwnerNavigationTest {
     fun theKeyboardStaysAwayAfterTheUserLeftAFocusedField() = runBlocking(Dispatchers.Main) {
         openForm()
         val email = field("Email").boundsInWindow.center
-        shell("input tap ${email.x.toInt()} ${email.y.toInt()}")
+        // Not on the main thread, because `input` waits until the app has handled the event.
+        withContext(Dispatchers.IO) { shell("input tap ${email.x.toInt()} ${email.y.toInt()}") }
         waitUntil(true) { isKeyboardVisible() }
         type("Email", "siti@warungsiti.example")
         // Not with a back, because the stylus toolbar of Gboard does not take it, and the form would close.
@@ -377,7 +378,7 @@ class OwnerNavigationTest {
 
         activity.moveTaskToBack(true)
         waitUntil(Lifecycle.State.CREATED) { activity.lifecycle.currentState }
-        shell("am start -n ${activity.componentName.flattenToString()}")
+        withContext(Dispatchers.IO) { shell("am start -n ${activity.componentName.flattenToString()}") }
         waitUntil(Lifecycle.State.RESUMED) { activity.lifecycle.currentState }
 
         waitUntil(SHOW_PASSWORD) { eye() }
@@ -947,12 +948,6 @@ class OwnerNavigationTest {
     }
 
     private fun goBack() = activity.onBackPressedDispatcher.onBackPressed()
-
-    /** Not on the main thread, because `input` waits until the app has handled the event. */
-    private suspend fun shell(command: String) = withContext(Dispatchers.IO) {
-        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
-            .use { it.readBytes() }
-    }
 
     private fun isKeyboardVisible() = ViewCompat.getRootWindowInsets(activity.window.decorView)
         ?.isVisible(WindowInsetsCompat.Type.ime())
