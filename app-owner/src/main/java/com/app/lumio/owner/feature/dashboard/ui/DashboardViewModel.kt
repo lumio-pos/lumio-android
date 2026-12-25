@@ -6,20 +6,28 @@ import com.app.lumio.owner.feature.dashboard.domain.BusinessRepository
 import com.app.lumio.owner.feature.dashboard.domain.DashboardRepository
 import com.app.lumio.owner.feature.dashboard.domain.LiveStatus
 import com.app.lumio.owner.feature.dashboard.domain.TodayState
+import com.app.lumio.owner.feature.signin.domain.AccessRepository
 import com.app.lumio.owner.shared.outlet.OutletRepository
 import com.app.lumio.owner.shared.outlet.OutletsResult
+import com.app.lumio.owner.shared.subscription.Subscription
 import java.time.ZoneId
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -29,6 +37,8 @@ class DashboardViewModel(
     private val dashboard: DashboardRepository,
     private val business: BusinessRepository,
     private val outlets: OutletRepository,
+    access: AccessRepository,
+    private val wait: suspend (Duration) -> Unit = { delay(it) },
     scope: CoroutineScope = MainScope(),
 ) : ViewModel(scope) {
     private val retries = MutableStateFlow(0)
@@ -67,11 +77,49 @@ class DashboardViewModel(
         dashboardUiState(today, zones.orEmpty())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), DashboardUiState.Loading)
 
+    /**
+     * A broken stream is often back within a second. The wait goes on while the status changes, and starts
+     * again when the app comes back.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val notLiveForLong = today
+        .map { it.hasOldFigures() }
+        .distinctUntilChanged()
+        .transformLatest { isOld ->
+            emit(false)
+            if (isOld) {
+                wait(5.seconds)
+                emit(true)
+            }
+        }
+
+    /** Keeps its value without a screen, so a banner that was there is there on the way back. */
+    private val stale: StateFlow<HomeBanner.Stale?> = combine(today, notLiveForLong) { today, notLiveForLong ->
+        staleBanner(today, notLiveForLong, before = shownStale())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
+
+    /** Only in memory, so the banner is back after the next start of the app. */
+    private val closedGrace = MutableStateFlow<Subscription.Grace?>(null)
+
+    /** Null until the API answers, and for a state that this version does not know. */
+    val subscription: StateFlow<Subscription?> = access.subscription
+
+    // Not null at the start when the subscription is known, or the banner would push the page down.
+    val banner: StateFlow<HomeBanner?> = combine(stale, subscription, closedGrace, ::homeBanner)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), homeBanner(null, subscription.value, null))
+
     /** Null until it is read. */
     val businessName: StateFlow<String?> = name.asStateFlow()
 
     /** Asks again at once, also after [today] has ended. */
     fun retry() = retries.update { it + 1 }
+
+    /** Hides the banner of this grace period. One that ends on another day shows again. */
+    fun closeBanner() {
+        closedGrace.value = subscription.value as? Subscription.Grace
+    }
+
+    private fun shownStale() = stale.value
 
     /** Still the status before the one that arrives. */
     private fun isLive() = today.value.status == LiveStatus.Live

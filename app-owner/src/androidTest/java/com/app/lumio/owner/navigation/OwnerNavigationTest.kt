@@ -42,6 +42,7 @@ import com.app.lumio.owner.feature.signin.domain.SignInResult
 import com.app.lumio.owner.shared.connection.Connection
 import com.app.lumio.owner.shared.outlet.OutletRepository
 import com.app.lumio.owner.shared.outlet.OutletsResult
+import com.app.lumio.owner.shared.subscription.Subscription
 import com.app.lumio.owner.waitUntil
 import java.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
@@ -77,7 +78,12 @@ class OwnerNavigationTest {
 
     /** One for each sign-in. The n-th sold n thousand rupiah. */
     private var dashboards = 0
-    private val home = HomePages({ FakeDashboard(net = ++dashboards * 1_000L) }, { FakeBusiness() }, { FakeOutlets() })
+    private val home = HomePages(
+        { FakeDashboard(net = ++dashboards * 1_000L) },
+        { FakeBusiness() },
+        { FakeOutlets() },
+        { access },
+    )
     private val browser = FakeBrowser()
     private var viewModels = PartViewModels()
     private var pagesBuilt = 0
@@ -913,6 +919,7 @@ class OwnerNavigationTest {
 
         override val permissions = MutableStateFlow<Set<String>?>(null)
         override val profile = MutableStateFlow<Profile?>(null)
+        override val subscription = MutableStateFlow<Subscription?>(null)
 
         override suspend fun load() {
             phoneReads.await()

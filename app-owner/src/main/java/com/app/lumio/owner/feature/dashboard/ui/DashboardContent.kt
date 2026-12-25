@@ -46,6 +46,8 @@ import com.app.lumio.designsystem.LumioRadius
 import com.app.lumio.designsystem.LumioSize
 import com.app.lumio.designsystem.LumioSpace
 import com.app.lumio.designsystem.LumioTypography
+import com.app.lumio.designsystem.StatusBanner
+import com.app.lumio.designsystem.StatusBannerTone
 import com.app.lumio.model.formatDate
 import com.app.lumio.model.formatNumber
 import com.app.lumio.model.formatPercent
@@ -54,10 +56,12 @@ import com.app.lumio.model.formatTime
 import com.app.lumio.model.weekdayName
 import com.app.lumio.model.zoneAbbreviation
 import com.app.lumio.owner.R
+import com.app.lumio.owner.shared.stale.StaleBanner
 import com.app.lumio.owner.shared.ui.LoadFailed
 import com.app.lumio.owner.shared.ui.NoAccess
 import com.app.lumio.owner.shared.ui.SkeletonBlock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import com.app.lumio.designsystem.R as DesignR
@@ -74,7 +78,10 @@ internal fun DashboardContent(
     state: DashboardUiState,
     businessName: String?,
     now: LocalDateTime,
+    banner: HomeBanner?,
+    isReadOnly: Boolean,
     onRetry: () -> Unit,
+    onCloseBanner: () -> Unit,
     contentPadding: PaddingValues,
 ) {
     Column(
@@ -87,6 +94,7 @@ internal fun DashboardContent(
     ) {
         Greeting(businessName, now)
         Column(Modifier.padding(LumioSpace.space16), Arrangement.spacedBy(LumioSpace.space16)) {
+            if (banner != null) Banner(banner, onCloseBanner)
             when (state) {
                 DashboardUiState.Loading -> LoadingFigures()
                 DashboardUiState.Failed -> LoadFailed(onRetry)
@@ -94,11 +102,32 @@ internal fun DashboardContent(
                     title = stringResource(R.string.dashboard_no_access_title),
                     body = stringResource(R.string.dashboard_no_access_body),
                 )
-                is DashboardUiState.Figures -> Figures(state)
+                is DashboardUiState.Figures -> Figures(state, isReadOnly)
             }
         }
     }
 }
+
+@Composable
+private fun Banner(banner: HomeBanner, onClose: () -> Unit) {
+    when (banner) {
+        is HomeBanner.Stale -> StaleBanner(banner.reason, banner.readAt)
+        is HomeBanner.Grace -> StatusBanner(
+            message = stringResource(R.string.dashboard_banner_grace, unbroken(banner.stopsOn, withYear = true)),
+            tone = StatusBannerTone.Warning,
+            title = stringResource(R.string.dashboard_banner_grace_title),
+            onClose = onClose,
+        )
+        is HomeBanner.ReadOnly -> StatusBanner(
+            message = stringResource(R.string.dashboard_banner_read_only),
+            tone = StatusBannerTone.Error,
+            title = stringResource(R.string.dashboard_banner_read_only_title, unbroken(banner.since)),
+        )
+    }
+}
+
+/** With no-break spaces, so that a date moves to the next line as a whole. */
+private fun unbroken(date: LocalDate, withYear: Boolean = false) = formatDate(date, withYear).replace(' ', '\u00A0')
 
 @Composable
 private fun Greeting(businessName: String?, now: LocalDateTime) {
@@ -140,7 +169,7 @@ private val DayPart.greeting: Int
     }
 
 @Composable
-private fun Figures(figures: DashboardUiState.Figures) {
+private fun Figures(figures: DashboardUiState.Figures, isReadOnly: Boolean) {
     NetSalesCard(LumioColors.bgSelected, liveSince = figures.readAt.takeIf { figures.isLive }) {
         Amount(figures.netSales, LumioTypography.headline)
         HorizontalDivider(color = LumioColors.borderDefault)
@@ -155,7 +184,7 @@ private fun Figures(figures: DashboardUiState.Figures) {
                 Stat(stringResource(R.string.dashboard_refund)) { Amount(figures.refund) }
             }
         } else {
-            NoSales()
+            NoSales(isReadOnly)
         }
     }
     if (figures.outlets.isNotEmpty()) {
@@ -260,7 +289,7 @@ private fun Stat(label: String, value: @Composable () -> Unit) {
 }
 
 @Composable
-private fun NoSales() {
+private fun NoSales(isReadOnly: Boolean) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(LumioSpace.space12),
         verticalAlignment = Alignment.CenterVertically,
@@ -269,7 +298,9 @@ private fun NoSales() {
         Column(Modifier.weight(1f), Arrangement.spacedBy(LumioSpace.space4)) {
             Text(stringResource(R.string.dashboard_no_sales_title), style = LumioTypography.titleS)
             Text(
-                text = stringResource(R.string.dashboard_no_sales_body),
+                text = stringResource(
+                    if (isReadOnly) R.string.dashboard_no_sales_read_only else R.string.dashboard_no_sales_body,
+                ),
                 color = LumioColors.textSecondary,
                 style = LumioTypography.bodyM,
             )

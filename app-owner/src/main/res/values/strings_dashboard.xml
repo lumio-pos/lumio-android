@@ -13,6 +13,12 @@
     <string name="dashboard_refund">Refund</string>
     <string name="dashboard_no_sales_title">Belum ada penjualan hari ini</string>
     <string name="dashboard_no_sales_body">Angka muncul setelah transaksi pertama dari kasir masuk.</string>
+    <string name="dashboard_no_sales_read_only">Kasir tidak bisa jualan selama langganan berhenti.</string>
+
+    <string name="dashboard_banner_grace_title">Langganan belum dibayar</string>
+    <string name="dashboard_banner_grace">Kasir berhenti jualan mulai %1$s.</string>
+    <string name="dashboard_banner_read_only_title">Langganan berhenti sejak %1$s</string>
+    <string name="dashboard_banner_read_only">Laporan tetap bisa dibuka.</string>
 
     <string name="dashboard_outlets">Per outlet</string>
     <string name="dashboard_outlet_count">%1$s outlet</string>

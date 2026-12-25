@@ -7,23 +7,33 @@ import com.app.lumio.owner.feature.dashboard.domain.OutletSales
 import com.app.lumio.owner.feature.dashboard.domain.Sales
 import com.app.lumio.owner.feature.dashboard.domain.TodaySales
 import com.app.lumio.owner.feature.dashboard.domain.TodayState
+import com.app.lumio.owner.feature.signin.domain.AccessRefresh
+import com.app.lumio.owner.feature.signin.domain.AccessRepository
+import com.app.lumio.owner.feature.signin.domain.Profile
 import com.app.lumio.owner.shared.outlet.Outlet
 import com.app.lumio.owner.shared.outlet.OutletRepository
 import com.app.lumio.owner.shared.outlet.OutletsResult
+import com.app.lumio.owner.shared.stale.StaleReason
+import com.app.lumio.owner.shared.subscription.Subscription
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -33,9 +43,12 @@ class DashboardViewModelTest {
     private val dashboard = FakeDashboard()
     private val business = FakeBusiness()
     private val outlets = FakeOutlets()
+    private val access = FakeAccess()
     private val screen = CoroutineScope(Dispatchers.Unconfined)
-    private val viewModel =
-        DashboardViewModel(dashboard, business, outlets, CoroutineScope(Dispatchers.Unconfined))
+
+    /** Every wait that began. It ends when the test completes it. */
+    private val waits = mutableListOf<Pair<Duration, CompletableDeferred<Unit>>>()
+    private val viewModel = viewModel()
 
     @After
     fun leave() = screen.cancel()
@@ -119,8 +132,7 @@ class DashboardViewModelTest {
         for (failure in listOf(OutletsResult.NoConnection, OutletsResult.Failed)) {
             val outlets = FakeOutlets().apply { answer = failure }
             val dashboard = FakeDashboard()
-            val viewModel =
-                DashboardViewModel(dashboard, FakeBusiness(), outlets, CoroutineScope(Dispatchers.Unconfined))
+            val viewModel = viewModel(dashboard, FakeBusiness(), outlets)
             open(viewModel)
             dashboard.show(live(net = 1_000))
             assertNull("$failure", (viewModel.state.value as DashboardUiState.Figures).outlets.single().zone)
@@ -212,6 +224,243 @@ class DashboardViewModelTest {
         assertEquals(2, business.reads)
     }
 
+    @Test
+    fun `old figures say so only after 5 seconds without an answer`() {
+        openBanner()
+        dashboard.show(live(net = 1_000))
+        dashboard.show(failed(net = 1_000))
+        assertNull(viewModel.banner.value)
+        assertEquals(listOf(5.seconds), waits.map { it.first })
+
+        waits.single().second.complete(Unit)
+
+        assertEquals(NO_ANSWER, viewModel.banner.value)
+        dashboard.show(live(net = 2_000))
+        assertNull(viewModel.banner.value)
+    }
+
+    @Test
+    fun `a failure that is over before the wait ends shows nothing and the next one waits again`() {
+        openBanner()
+        dashboard.show(failed(net = 1_000))
+        dashboard.show(live(net = 1_000))
+        waits.single().second.complete(Unit)
+        assertNull(viewModel.banner.value)
+
+        dashboard.show(failed(net = 1_000))
+
+        assertNull(viewModel.banner.value)
+        assertEquals(2, waits.size)
+    }
+
+    @Test
+    fun `new figures during a failure do not start the wait again`() {
+        openBanner()
+        dashboard.show(failed(net = 1_000))
+        dashboard.show(failed(net = 2_000))
+        assertEquals(1, waits.size)
+
+        waits.single().second.complete(Unit)
+
+        assertEquals(NO_ANSWER, viewModel.banner.value)
+    }
+
+    @Test
+    fun `a rotation keeps the banner of a long failure`() {
+        val firstScreen = openBanner()
+        dashboard.show(failed(net = 1_000))
+        waits.single().second.complete(Unit)
+
+        firstScreen.cancel()
+        assertEquals(listOf<HomeBanner?>(NO_ANSWER), shownBanners())
+    }
+
+    @Test
+    fun `old figures that only connect say so after 5 seconds`() {
+        openBanner()
+        dashboard.show(live(net = 1_000))
+        dashboard.show(old(LiveStatus.Connecting))
+        assertNull(viewModel.banner.value)
+
+        waits.single().second.complete(Unit)
+
+        assertEquals(NO_ANSWER, viewModel.banner.value)
+    }
+
+    @Test
+    fun `a short connecting after live figures shows nothing`() {
+        openBanner()
+        val shown = shownBanners()
+        dashboard.show(live(net = 1_000))
+        dashboard.show(old(LiveStatus.Connecting))
+        dashboard.show(live(net = 2_000))
+        waits.single().second.complete(Unit)
+
+        assertEquals(listOf<HomeBanner?>(null), shown)
+    }
+
+    @Test
+    fun `another status does not start the 5 seconds again`() {
+        openBanner()
+        dashboard.show(old(LiveStatus.Connecting))
+        dashboard.show(old(LiveStatus.Failed))
+        dashboard.show(old(LiveStatus.Connecting))
+        assertNull(viewModel.banner.value)
+
+        waits.single().second.complete(Unit)
+
+        assertEquals(NO_ANSWER, viewModel.banner.value)
+    }
+
+    @Test
+    fun `the banner of old figures stays while the status changes`() {
+        for (subscription in listOf(null, GRACE)) {
+            access.subscription.value = subscription
+            for ((first, second) in listOf(
+                LiveStatus.Failed to LiveStatus.Connecting,
+                LiveStatus.Offline to LiveStatus.Connecting,
+                LiveStatus.Offline to LiveStatus.Failed,
+            )) {
+                val case = "$first, $second, $subscription"
+                val dashboard = FakeDashboard()
+                val viewModel = viewModel(dashboard)
+                openBanner(viewModel)
+                dashboard.show(old(first))
+                if (first == LiveStatus.Failed) waits.last().second.complete(Unit)
+                val banner = if (first == LiveStatus.Failed) NO_ANSWER else OFFLINE
+                val shown = shownBanners(viewModel)
+
+                dashboard.show(old(second))
+                dashboard.show(old(first))
+
+                assertEquals(case, listOf<HomeBanner?>(banner), shown)
+                dashboard.show(live(net = 2_000))
+                assertEquals(case, subscription?.let { HomeBanner.Grace(it.stopsOn) }, viewModel.banner.value)
+            }
+        }
+    }
+
+    @Test
+    fun `the offline banner turns into no answer after 5 seconds without going away`() {
+        openBanner()
+        dashboard.show(old(LiveStatus.Offline))
+        val shown = shownBanners()
+
+        dashboard.show(old(LiveStatus.Failed))
+        waits.single().second.complete(Unit)
+
+        assertEquals(listOf<HomeBanner?>(OFFLINE, NO_ANSWER), shown)
+    }
+
+    @Test
+    fun `a connection that returns after long never says no answer`() {
+        openBanner()
+        val shown = shownBanners()
+        dashboard.show(old(LiveStatus.Offline))
+        waits.single().second.complete(Unit)
+
+        dashboard.show(old(LiveStatus.Connecting))
+        dashboard.show(live(net = 2_000))
+
+        assertEquals(listOf(null, OFFLINE, null), shown)
+    }
+
+    @Test
+    fun `the banner is still there when the app comes back after its stream closed`() = runBlocking {
+        access.subscription.value = GRACE
+        val firstScreen = openBanner()
+        dashboard.show(old(LiveStatus.Offline))
+        waits.single().second.complete(Unit)
+
+        firstScreen.cancel()
+        delay(5.5.seconds)
+        assertEquals(0, dashboard.running)
+        dashboard.first = old(LiveStatus.Connecting)
+        val shown = shownBanners()
+        dashboard.show(old(LiveStatus.Offline))
+
+        assertEquals(1 to 2, dashboard.running to dashboard.opened)
+        assertEquals(listOf<HomeBanner?>(OFFLINE), shown)
+    }
+
+    @Test
+    fun `the banner of a known subscription is there before the first frame`() {
+        access.subscription.value = GRACE
+
+        assertEquals(HomeBanner.Grace(GRACE.stopsOn), viewModel().banner.value)
+    }
+
+    @Test
+    fun `the banner and the figures share one stream`() {
+        open()
+        openBanner()
+
+        assertEquals(1 to 1, dashboard.running to dashboard.opened)
+    }
+
+    @Test
+    fun `a closed grace period stays closed until its day changes or the app starts again`() {
+        access.subscription.value = GRACE
+        openBanner()
+        assertEquals(HomeBanner.Grace(GRACE.stopsOn), viewModel.banner.value)
+
+        viewModel.closeBanner()
+
+        assertNull(viewModel.banner.value)
+        access.subscription.value = null
+        access.subscription.value = GRACE
+        assertNull(viewModel.banner.value)
+
+        val restarted = viewModel()
+        openBanner(restarted)
+        assertEquals(HomeBanner.Grace(GRACE.stopsOn), restarted.banner.value)
+
+        val later = GRACE.stopsOn.plusDays(1)
+        access.subscription.value = Subscription.Grace(later)
+        assertEquals(HomeBanner.Grace(later), viewModel.banner.value)
+    }
+
+    @Test
+    fun `the figures still follow the sales when the subscription is read-only`() {
+        val since = LocalDate.of(2026, 12, 19)
+        open()
+        openBanner()
+
+        access.subscription.value = Subscription.ReadOnly(since)
+        dashboard.show(live(net = 1_000))
+        dashboard.show(live(net = 2_000))
+
+        assertEquals(2_000L, figures().netSales)
+        assertEquals(HomeBanner.ReadOnly(since), viewModel.banner.value)
+    }
+
+    private fun viewModel(
+        dashboard: DashboardRepository = this.dashboard,
+        business: BusinessRepository = this.business,
+        outlets: OutletRepository = this.outlets,
+    ) = DashboardViewModel(
+        dashboard,
+        business,
+        outlets,
+        access,
+        wait = { time -> CompletableDeferred<Unit>().also { waits += time to it }.await() },
+        scope = CoroutineScope(Dispatchers.Unconfined),
+    )
+
+    private fun openBanner(viewModel: DashboardViewModel = this.viewModel) =
+        screen.launch { viewModel.banner.collect {} }
+
+    /** Everything that the banner shows from now on, starting with what is there. */
+    private fun shownBanners(viewModel: DashboardViewModel = this.viewModel): List<HomeBanner?> {
+        val shown = mutableListOf<HomeBanner?>()
+        screen.launch { viewModel.banner.collect { shown += it } }
+        return shown
+    }
+
+    private fun failed(net: Long) = live(net).copy(status = LiveStatus.Failed)
+
+    private fun old(status: LiveStatus) = live(net = 1_000).copy(status = status)
+
     private fun open(viewModel: DashboardViewModel = this.viewModel) {
         screen.launch { viewModel.state.collect {} }
     }
@@ -224,9 +473,10 @@ class DashboardViewModelTest {
         return TodayState(TodaySales(rows, sales, Instant.EPOCH), LiveStatus.Live)
     }
 
-    /** Like the real one it starts with Connecting and ends after NotAllowed. */
+    /** Like the real one it starts with Connecting and the last figures, here [first], and ends after NotAllowed. */
     private class FakeDashboard : DashboardRepository {
         private val states = MutableSharedFlow<TodayState>(extraBufferCapacity = 1)
+        var first = TodayState(null, LiveStatus.Connecting)
         var opened = 0
         var running = 0
 
@@ -234,7 +484,7 @@ class DashboardViewModelTest {
             opened++
             running++
             try {
-                emit(TodayState(null, LiveStatus.Connecting))
+                emit(first)
                 emitAll(states.transformWhile {
                     emit(it)
                     it.status != LiveStatus.NotAllowed
@@ -268,7 +518,22 @@ class DashboardViewModelTest {
         }
     }
 
+    private class FakeAccess : AccessRepository {
+        override val permissions = MutableStateFlow<Set<String>?>(null)
+        override val profile = MutableStateFlow<Profile?>(null)
+        override val subscription = MutableStateFlow<Subscription?>(null)
+
+        override suspend fun load() = Unit
+
+        override suspend fun refresh() = AccessRefresh.Done
+
+        override suspend fun clear() = Unit
+    }
+
     private companion object {
+        val OFFLINE = HomeBanner.Stale(StaleReason.Offline, Instant.EPOCH)
+        val NO_ANSWER = HomeBanner.Stale(StaleReason.NoAnswer, Instant.EPOCH)
+        val GRACE = Subscription.Grace(LocalDate.of(2027, 1, 3))
         val WITA: ZoneId = ZoneId.of("Asia/Makassar")
         val WIT: ZoneId = ZoneId.of("Asia/Jayapura")
         val DENPASAR =

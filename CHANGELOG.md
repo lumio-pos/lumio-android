@@ -2,6 +2,7 @@
 
 ## v0.1.0
 
+- 26 feat: warn on Beranda before the subscription ends LUM-272
 - 25 feat: help owners who forgot their password LUM-269
 - 24 chore: add a title and a close button to the status banner LUM-259
 - 23 feat: show the sales of today on Beranda LUM-271
