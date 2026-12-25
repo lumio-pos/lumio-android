@@ -69,6 +69,9 @@ class LiveDashboardRepository internal constructor(
                 hasFigures && answer is ApiResult.Success -> Unit
                 answer is ApiResult.SignedOut -> return stop(LiveStatus.Failed)
                 answer.isRejectedWith(NO_PERMISSION) -> return stop(LiveStatus.NotAllowed)
+                // The next request comes after a second and often works, so "offline" would only flash.
+                // After a longer pause it would stay away for too long.
+                result is ApiResult.NoConnection && last != null && pause == FIRST_PAUSE -> show(LiveStatus.Connecting)
                 answer is ApiResult.NoConnection -> show(LiveStatus.Offline)
                 else -> show(LiveStatus.Failed)
             }

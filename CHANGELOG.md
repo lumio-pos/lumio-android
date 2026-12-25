@@ -2,6 +2,7 @@
 
 ## v0.1.0
 
+- 31 fix: keep offline away after one failed request LUM-331
 - 30 feat: show a receipt in full to the owner LUM-274
 - 29 docs: protect the commits of others in a force push LUM-333
 - 28 feat: list the receipts of an outlet for the owner LUM-273

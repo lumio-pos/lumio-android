@@ -69,7 +69,6 @@ class LiveDashboardRepositoryTest {
     @Test
     fun `a failure keeps the figures and says what is wrong`() {
         val failures = mapOf(
-            ApiResult.NoConnection to LiveStatus.Offline,
             ApiResult.NoAnswer to LiveStatus.Failed,
             ApiResult.Unreadable(502) to LiveStatus.Failed,
             rejected("E-100004") to LiveStatus.Failed,
@@ -85,11 +84,48 @@ class LiveDashboardRepositoryTest {
     }
 
     @Test
+    fun `after a return only the second request in a row without a connection says offline`() {
+        val states = statesAfterReturn(noConnection, noConnection, { ApiResult.SignedOut })
+
+        assertEquals(
+            listOf(
+                TodayState(sales(net = 1_000), LiveStatus.Connecting),
+                TodayState(sales(net = 1_000), LiveStatus.Offline),
+                TodayState(null, LiveStatus.Failed),
+            ),
+            states,
+        )
+        assertEquals(listOf(1.seconds, 2.seconds), waits)
+    }
+
+    @Test
+    fun `one request without a connection is quiet after a return, but not during a longer failure`() {
+        val states = statesAfterReturn(noConnection, live(2_000), noAnswer, noConnection, { ApiResult.SignedOut })
+
+        assertEquals(
+            listOf(
+                LiveStatus.Connecting,
+                LiveStatus.Live,
+                LiveStatus.Failed,
+                LiveStatus.Offline,
+                LiveStatus.Failed,
+            ),
+            states.map { it.status },
+        )
+    }
+
+    @Test
+    fun `without figures the first request without a connection says offline`() {
+        val states = states(noConnection, { ApiResult.SignedOut })
+
+        assertEquals(listOf(LiveStatus.Connecting, LiveStatus.Offline, LiveStatus.Failed), states.map { it.status })
+    }
+
+    @Test
     fun `a stream that breaks after its figures is not live and tries again after a second`() {
         for (failure in listOf(ApiResult.NoAnswer, ApiResult.Unreadable(200))) {
             waits.clear()
-            val refused: Connection = { ApiResult.NoAnswer }
-            val states = states(refused, refused, { show ->
+            val states = states(noAnswer, noAnswer, { show ->
                 show(dashboard(1_000))
                 failure
             }, { ApiResult.SignedOut })
@@ -101,9 +137,7 @@ class LiveDashboardRepositoryTest {
 
     @Test
     fun `each failure waits longer, up to 30 seconds, until figures come again`() {
-        val failure: Connection = { ApiResult.NoAnswer }
-
-        states(*Array(7) { failure }, live(1_000), failure, { ApiResult.SignedOut })
+        states(*Array(7) { noAnswer }, live(1_000), noAnswer, { ApiResult.SignedOut })
 
         assertEquals(listOf(1, 2, 4, 8, 16, 30, 30, 1, 2).map { it.seconds }, waits)
     }
@@ -192,7 +226,7 @@ class LiveDashboardRepositoryTest {
     @Test
     fun `nothing runs offline, and a network that returns does not wait`() = runBlocking {
         val online = MutableStateFlow(true)
-        val repository = repository(online, { ApiResult.NoAnswer }, liveUntilClosed(1_000), wait = { awaitCancellation() })
+        val repository = repository(online, noAnswer, liveUntilClosed(1_000), wait = { awaitCancellation() })
         val states = Channel<TodayState>()
         val collector = launch { repository.today.collect { states.send(it) } }
 
@@ -225,6 +259,15 @@ class LiveDashboardRepositoryTest {
         withTimeout(60.seconds) { repository(MutableStateFlow(true), *script).today.toList() }
     }
 
+    /** The states of the second collector. The first one saw live figures and left. */
+    private fun statesAfterReturn(vararg script: Connection) = runBlocking {
+        val repository = repository(MutableStateFlow(true), liveUntilClosed(1_000), *script)
+        withTimeout(60.seconds) {
+            repository.today.take(2).toList()
+            repository.today.toList()
+        }
+    }
+
     private fun repository(
         online: Flow<Boolean>,
         vararg script: Connection,
@@ -249,6 +292,10 @@ class LiveDashboardRepositoryTest {
             wait = wait,
         )
     }
+
+    private val noConnection: Connection = { ApiResult.NoConnection }
+
+    private val noAnswer: Connection = { ApiResult.NoAnswer }
 
     private fun live(total: Long): Connection = { show ->
         show(dashboard(total))
