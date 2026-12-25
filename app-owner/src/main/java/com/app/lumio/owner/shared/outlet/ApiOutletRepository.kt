@@ -2,6 +2,7 @@ package com.app.lumio.owner.shared.outlet
 
 import com.app.lumio.network.ApiResult
 import com.app.lumio.network.LumioApi
+import com.app.lumio.network.NO_PERMISSION
 import com.app.lumio.network.Outlet as ApiOutlet
 import com.app.lumio.network.isRejectedWith
 import com.app.lumio.network.listOutlets
@@ -43,5 +44,3 @@ private fun ApiOutlet.toOutlet() = Outlet(
     scheduleFrom = businessDayEffectiveFrom?.toJavaInstant(),
     isActive = isActive,
 )
-
-private const val NO_PERMISSION = "E-110011"

@@ -23,7 +23,7 @@ class OwnerDashboardApiTest {
     fun `the dashboard is read with the access token`() = runBlocking {
         val engine = answers({ json("""{"result":${dashboard(5_280_000)},"meta":{}}""") })
 
-        val result = LumioApi(engine, FakeStorage(tokens(1))).getOwnerDashboard()
+        val result = signedInApi(engine).getOwnerDashboard()
 
         val totals = SalesTotals(salesCount = 120, totalAmount = 5_280_000, refundAmount = 44_000)
         val expected = OwnerDashboard(
@@ -41,7 +41,7 @@ class OwnerDashboardApiTest {
     fun `a date that cannot be read is unreadable and does not crash`() = runBlocking {
         val body = dashboard(1).replace("2026-12-21\"", "2026-02-30\"")
 
-        val result = LumioApi(answers({ json("""{"result":$body}""") }), FakeStorage(tokens(1))).getOwnerDashboard()
+        val result = signedInApi(answers({ json("""{"result":$body}""") })).getOwnerDashboard()
 
         assertEquals(ApiResult.Unreadable(200), result)
     }
@@ -80,7 +80,7 @@ class OwnerDashboardApiTest {
             { json(result(tokens(2))) },
             { events("event: dashboard\ndata: ${dashboard(2)}\n\n") },
         )
-        val api = LumioApi(engine, FakeStorage(tokens(1)))
+        val api = signedInApi(engine)
 
         assertEquals(ApiResult.Success(Unit), stream(api))
         assertEquals(ApiResult.Success(Unit), stream(api))
@@ -158,7 +158,7 @@ class OwnerDashboardApiTest {
         assertTrue(engine.requestHistory.isEmpty())
     }
 
-    private suspend fun stream(engine: MockEngine) = stream(LumioApi(engine, FakeStorage(tokens(1))))
+    private suspend fun stream(engine: MockEngine) = stream(signedInApi(engine))
 
     private suspend fun stream(api: LumioApi) = api.streamOwnerDashboard { received += it }
 

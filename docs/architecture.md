@@ -47,7 +47,7 @@ cashier/
 └── di/
 ```
 
-The owner app uses the same pattern in `com.app.lumio.owner`, with the features `signin`, `dashboard`, `report`, `stock`, `alert` and `account`. Each tab names its pages in one class in `navigation/`, for example `StockPages`.
+The owner app uses the same pattern in `com.app.lumio.owner`, with the features `signin`, `dashboard`, `sale`, `report`, `stock`, `alert` and `account`. Each tab names its pages in one class in `navigation/`, for example `StockPages`.
 
 The texts of a feature are in `res/values/strings_<feature>.xml`. `strings.xml` keeps the app name, the sign-in and what several features use.
 

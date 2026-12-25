@@ -88,9 +88,7 @@ class LumioApi internal constructor(
 
     internal suspend fun <T> get(path: String, result: KSerializer<T>): ApiResult<T> {
         val signIn = session.current() ?: return ApiResult.SignedOut
-        return signIn.authorized { accessToken ->
-            exchange { client.get(path) { bearerAuth(accessToken) }.read(SuccessBody.serializer(result)) }
-        }.map { it.result }
+        return signIn.getBody(path, SuccessBody.serializer(result)).map { it.result }
     }
 
     /**
@@ -107,16 +105,13 @@ class LumioApi internal constructor(
         val rows = mutableListOf<T>()
         var page = 1
         while (true) {
-            val result = signIn.authorized { accessToken ->
-                exchange {
-                    client.get(path) {
-                        bearerAuth(accessToken)
-                        for ((name, value) in query) parameter(name, value)
-                        parameter("page", page)
-                        parameter("pageSize", PAGE_SIZE)
-                    }.read(PageBody.serializer(row))
-                }
-            }
+            val result = signIn.getBody(
+                path,
+                PageBody.serializer(row),
+                *query,
+                "page" to page.toString(),
+                "pageSize" to PAGE_SIZE.toString(),
+            )
             when (result) {
                 is ApiResult.Failure -> return result
                 is ApiResult.Success -> {
@@ -128,6 +123,29 @@ class LumioApi internal constructor(
                 }
             }
             page++
+        }
+    }
+
+    /** Reads one page of a cursor list. The caller asks for the next one. A null value is left out of the query. */
+    internal suspend fun <T> getPage(
+        path: String,
+        row: KSerializer<T>,
+        vararg query: Pair<String, String?>,
+    ): ApiResult<Page<T>> {
+        val signIn = session.current() ?: return ApiResult.SignedOut
+        return signIn.getBody(path, CursorBody.serializer(row), *query).map { Page(it.result, it.meta.nextCursor) }
+    }
+
+    private suspend fun <T> AppSession.SignIn.getBody(
+        path: String,
+        body: KSerializer<T>,
+        vararg query: Pair<String, String?>,
+    ): ApiResult<T> = authorized { accessToken ->
+        exchange {
+            client.get(path) {
+                bearerAuth(accessToken)
+                for ((name, value) in query) parameter(name, value)
+            }.read(body)
         }
     }
 
@@ -256,6 +274,9 @@ class LumioApi internal constructor(
     )
 }
 
+/** [nextCursor] is null on the last page. */
+class Page<T>(val rows: List<T>, val nextCursor: String?)
+
 private const val NOT_SIGNED_IN = "E-110006"
 
 /** The most rows the API puts on a page. */
@@ -298,3 +319,9 @@ private class PageBody<T>(val result: List<T>, val meta: PageMeta)
 
 @Serializable
 private class PageMeta(val total: Int)
+
+@Serializable
+private class CursorBody<T>(val result: List<T>, val meta: CursorMeta)
+
+@Serializable
+private class CursorMeta(val nextCursor: String? = null)

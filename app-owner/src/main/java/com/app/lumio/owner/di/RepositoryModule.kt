@@ -5,6 +5,8 @@ import com.app.lumio.owner.feature.dashboard.data.ApiBusinessRepository
 import com.app.lumio.owner.feature.dashboard.data.LiveDashboardRepository
 import com.app.lumio.owner.feature.dashboard.domain.BusinessRepository
 import com.app.lumio.owner.feature.dashboard.domain.DashboardRepository
+import com.app.lumio.owner.feature.sale.data.ApiSaleRepository
+import com.app.lumio.owner.feature.sale.domain.SaleRepository
 import com.app.lumio.owner.shared.connection.Connection
 import com.app.lumio.owner.shared.outlet.ApiOutletRepository
 import com.app.lumio.owner.shared.outlet.OutletRepository
@@ -23,6 +25,9 @@ object RepositoryModule {
 
     @Provides
     fun businessRepository(api: LumioApi): BusinessRepository = ApiBusinessRepository(api)
+
+    @Provides
+    fun saleRepository(api: LumioApi): SaleRepository = ApiSaleRepository(api)
 
     @Provides
     fun outletRepository(api: LumioApi): OutletRepository = ApiOutletRepository(api)

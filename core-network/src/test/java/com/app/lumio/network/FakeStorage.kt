@@ -1,5 +1,6 @@
 package com.app.lumio.network
 
+import io.ktor.client.engine.HttpClientEngine
 import kotlin.time.Instant
 import kotlinx.serialization.json.Json
 
@@ -21,6 +22,8 @@ internal fun tokens(n: Int) = AppTokens(
     refreshToken = "refresh-$n",
     refreshExpiresAt = Instant.parse("2027-01-18T09:00:00Z"),
 )
+
+internal fun signedInApi(engine: HttpClientEngine) = LumioApi(engine, FakeStorage(tokens(1)))
 
 /** The answer of the API that hands out [tokens]. */
 internal fun result(tokens: AppTokens) = """{"result":${Json.encodeToString(tokens)}}"""

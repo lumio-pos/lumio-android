@@ -73,7 +73,7 @@ class SessionApiTest {
         )
     }
 
-    private suspend fun session(engine: MockEngine) = LumioApi(engine, FakeStorage(tokens(1))).getSession()
+    private suspend fun session(engine: MockEngine) = signedInApi(engine).getSession()
 
     private companion object {
         const val EXPIRED = """{"errors":[{"code":"E-110006","field":"_root","message":"No."}]}"""

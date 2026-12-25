@@ -31,5 +31,8 @@ sealed interface ApiResult<out T> {
 @Serializable
 data class ApiError(val code: String, val field: String)
 
+/** The role of the user does not have the permission that the route needs. */
+const val NO_PERMISSION = "E-110011"
+
 fun ApiResult<*>.isRejectedWith(code: String) =
     this is ApiResult.Rejected && errors.any { it.code == code }

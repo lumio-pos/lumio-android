@@ -14,7 +14,7 @@ class OutletApiTest {
     fun `the tenant is read with the access token`() = runBlocking {
         val engine = MockEngine { respond("""{"result":{"id":"7","name":"Kedai Kopi Senja","createdAt":"x"}}""") }
 
-        assertEquals(ApiResult.Success(Tenant("7", "Kedai Kopi Senja")), api(engine).getTenant())
+        assertEquals(ApiResult.Success(Tenant("7", "Kedai Kopi Senja")), signedInApi(engine).getTenant())
 
         val request = engine.requestHistory.single()
         assertEquals("https://api.lumiopos.com/tenant", request.url.toString())
@@ -41,7 +41,7 @@ class OutletApiTest {
             ),
             Outlet("2", "Outlet 2", null, null, "Asia/Jakarta", "04:00", null, isActive = true),
         )
-        assertEquals(ApiResult.Success(expected), api(engine).listOutlets())
+        assertEquals(ApiResult.Success(expected), signedInApi(engine).listOutlets())
         assertEquals(
             "https://api.lumiopos.com/outlets?sort=name&page=1&pageSize=200",
             engine.requestHistory.single().url.toString(),
@@ -74,14 +74,14 @@ class OutletApiTest {
             }
         }
 
-        assertEquals(ApiResult.Unreadable(502), api(engine).listOutlets())
+        assertEquals(ApiResult.Unreadable(502), signedInApi(engine).listOutlets())
     }
 
     @Test
     fun `a list without its total is unreadable`() = runBlocking {
         val engine = MockEngine { respond("""{"result":[${outlet(1)}],"meta":{}}""") }
 
-        assertEquals(ApiResult.Unreadable(200), api(engine).listOutlets())
+        assertEquals(ApiResult.Unreadable(200), signedInApi(engine).listOutlets())
     }
 
     private suspend fun idsAndRequests(total: Int, vararg pages: IntRange): Pair<List<Int>, Int> {
@@ -89,11 +89,9 @@ class OutletApiTest {
             val number = request.url.parameters["page"]!!.toInt()
             respond(page(pages[number - 1].map(::outlet), total))
         }
-        val result = api(engine).listOutlets() as ApiResult.Success
+        val result = signedInApi(engine).listOutlets() as ApiResult.Success
         return result.value.map { it.id.toInt() } to engine.requestHistory.size
     }
-
-    private fun api(engine: MockEngine) = LumioApi(engine, FakeStorage(tokens(1)))
 
     private fun page(outlets: List<String>, total: Int) =
         """{"result":[${outlets.joinToString()}],"meta":{"page":1,"pageSize":200,"total":$total}}"""

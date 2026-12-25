@@ -1,0 +1,30 @@
+<resources>
+    <string name="sales_outlet">Outlet</string>
+    <string name="sales_period">Periode</string>
+    <string name="sales_today">Hari ini</string>
+    <string name="sales_yesterday">Kemarin</string>
+    <string name="sales_last_7_days">7 hari terakhir</string>
+    <string name="sales_all_dates">Semua tanggal</string>
+
+    <string name="sales_status_all">Semua</string>
+    <string name="sales_status_paid">Lunas</string>
+    <string name="sales_status_partially_refunded">Refund sebagian</string>
+    <string name="sales_status_refunded">Direfund</string>
+    <string name="sales_flagged">Perlu dicek</string>
+
+    <string name="sales_count">%1$s transaksi</string>
+    <!-- Time, order number. -->
+    <string name="sales_row_title">%1$s · Pesanan %2$s</string>
+    <string name="sales_cash">Tunai</string>
+
+    <string name="sales_empty_today">Belum ada transaksi hari ini</string>
+    <string name="sales_empty_today_body">Transaksi muncul setelah penjualan pertama dari kasir masuk.</string>
+    <string name="sales_empty_yesterday">Tidak ada transaksi kemarin</string>
+    <string name="sales_empty_last_7_days">Tidak ada transaksi 7 hari terakhir</string>
+    <string name="sales_empty_all_dates">Belum ada transaksi</string>
+    <string name="sales_empty_status">Tidak ada transaksi dengan status ini</string>
+    <string name="sales_empty_status_body">Pilih status lain untuk melihat transaksi.</string>
+    <string name="sales_no_access_title">Transaksi tidak bisa dibuka</string>
+    <string name="sales_no_access_body">Transaksi butuh akses ke transaksi dan outlet. Minta pemilik usaha untuk mengaturnya.</string>
+    <string name="sales_no_outlet">Belum ada outlet</string>
+</resources>
