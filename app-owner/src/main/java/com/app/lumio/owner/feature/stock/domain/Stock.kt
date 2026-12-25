@@ -3,11 +3,15 @@ package com.app.lumio.owner.feature.stock.domain
 /** The order of the entries is the order of the rows on the screen. */
 enum class StockBadge { Minus, Empty, Low }
 
-/** For an item that is low or below 0. [onHand] is the decimal text of the API. */
-fun stockBadge(onHand: String, isNegative: Boolean): StockBadge = when {
+/**
+ * Null when nobody has to look at the item. [onHand] is the decimal text of the API. The API does not call an
+ * item at 0 low while it has no threshold, but it is empty all the same.
+ */
+fun stockBadge(onHand: String, isNegative: Boolean, isLow: Boolean): StockBadge? = when {
     isNegative -> StockBadge.Minus
     onHand.none { it in '1'..'9' } -> StockBadge.Empty
-    else -> StockBadge.Low
+    isLow -> StockBadge.Low
+    else -> null
 }
 
 /**
@@ -21,7 +25,8 @@ data class StockItem(
     /** Null when the API did not give one. The quantity then shows without a unit. */
     val unit: String?,
     val threshold: String?,
-    val badge: StockBadge,
+    /** Null when nobody has to look at the item. */
+    val badge: StockBadge?,
 )
 
 /** The low items of one outlet, at least one. */

@@ -43,9 +43,20 @@ class ApiStockRepository internal constructor(
         if (outletsResult is OutletsResult.Loaded && alertsResult is ApiResult.Success) {
             StockResult.Success(byOutlet(outletsResult.outlets, alertsResult.value))
         } else {
-            listOfNotNull(outletsResult.toStockFailure(), alertsResult.toStockFailure()).asOne()
+            listOfNotNull(outletsResult.toStockFailure(), (alertsResult as? ApiResult.Failure)?.toStockFailure()).asOne()
         }
     }
+
+    override suspend fun stock(outletId: String): StockResult<List<StockItem>> =
+        when (val result = levels(outletId, "all")) {
+            is ApiResult.Success -> StockResult.Success(result.value.map { it.toStockItem() })
+            is ApiResult.Failure ->
+                if (result.isRejectedWith(OUTLET_NOT_FOUND) || result.isRejectedWith(OUTLET_NOT_ALLOWED)) {
+                    StockResult.Failure.OutletLost
+                } else {
+                    result.toStockFailure()
+                }
+        }
 
     private suspend fun byOutlet(outlets: List<Outlet>, alerts: List<StockAlert>): List<OutletAlerts> {
         val byOutlet = alerts.groupBy { it.outletId }
@@ -91,7 +102,16 @@ private fun StockAlert.toStockItem(unit: String?) = StockItem(
     onHand = onHand,
     unit = unit,
     threshold = lowStockThreshold,
-    badge = stockBadge(onHand, isNegative),
+    badge = stockBadge(onHand, isNegative, isLow),
+)
+
+private fun StockLevel.toStockItem() = StockItem(
+    id = itemId,
+    name = itemName,
+    onHand = onHand,
+    unit = unit,
+    threshold = lowStockThreshold,
+    badge = stockBadge(onHand, isNegative, isLow),
 )
 
 private fun OutletsResult.toStockFailure() = when (this) {
@@ -101,8 +121,7 @@ private fun OutletsResult.toStockFailure() = when (this) {
     is OutletsResult.Failed -> StockResult.Failure.NoAnswer(retryAfter)
 }
 
-private fun ApiResult<*>.toStockFailure() = when {
-    this is ApiResult.Success -> null
+private fun ApiResult.Failure.toStockFailure() = when {
     this is ApiResult.NoConnection -> StockResult.Failure.NoConnection
     isRejectedWith(NO_PERMISSION) -> StockResult.Failure.NoAccess
     else -> StockResult.Failure.NoAnswer(askedPause)
@@ -114,3 +133,6 @@ private fun List<StockResult.Failure>.asOne() = when {
     else -> filterIsInstance<StockResult.Failure.NoAnswer>().maxByOrNull { it.retryAfter }
         ?: StockResult.Failure.NoConnection
 }
+
+private const val OUTLET_NOT_FOUND = "E-180001"
+private const val OUTLET_NOT_ALLOWED = "E-180002"

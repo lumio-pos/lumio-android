@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp"
+    android:height="160dp"
+    android:viewportWidth="160"
+    android:viewportHeight="160">
+    <group android:name="backdrop">
+        <path
+            android:fillColor="#FFFEE8D7"
+            android:pathData="M80 144C115.346 144 144 115.346 144 80C144 44.6538 115.346 16 80 16C44.6538 16 16 44.6538 16 80C16 115.346 44.6538 144 80 144Z" />
+    </group>
+    <group android:name="shadow">
+        <path
+            android:fillColor="#FFFED1AB"
+            android:pathData="M80 134C104.301 134 124 131.314 124 128C124 124.686 104.301 122 80 122C55.6995 122 36 124.686 36 128C36 131.314 55.6995 134 80 134Z" />
+    </group>
+    <group android:name="box">
+        <path
+            android:fillColor="#FFFEA755"
+            android:pathData="M48 72L36 58C35.2 57 35.9 55.6 37.2 55.6H58L66 72H48Z" />
+        <path
+            android:fillColor="#FFFEA755"
+            android:pathData="M112 72L124 58C124.8 57 124.1 55.6 122.8 55.6H102L94 72H112Z" />
+        <path
+            android:fillColor="#FF7A3D02"
+            android:pathData="M110 64H50C48.8954 64 48 64.8954 48 66V78C48 79.1046 48.8954 80 50 80H110C111.105 80 112 79.1046 112 78V66C112 64.8954 111.105 64 110 64Z" />
+        <path
+            android:fillColor="#FFFF9305"
+            android:pathData="M44 78C44 75.8 45.8 74 48 74H112C114.2 74 116 75.8 116 78V120C116 122.2 114.2 124 112 124H48C45.8 124 44 122.2 44 120V78Z" />
+        <path
+            android:fillColor="#FFC96800"
+            android:pathData="M44 74H116V82H44V74Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M93 94H67C65.3431 94 64 95.3431 64 97V105C64 106.657 65.3431 108 67 108H93C94.6569 108 96 106.657 96 105V97C96 95.3431 94.6569 94 93 94Z" />
+        <path
+            android:fillColor="#FFD7D3D0"
+            android:pathData="M81 99H71C69.8954 99 69 99.8954 69 101C69 102.105 69.8954 103 71 103H81C82.1046 103 83 102.105 83 101C83 99.8954 82.1046 99 81 99Z" />
+    </group>
+    <group android:name="accent">
+        <path
+            android:strokeColor="#FFFEB575"
+            android:strokeWidth="4"
+            android:strokeLineCap="round"
+            android:pathData="M80 30V44M73 37H87" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M120 45C122.761 45 125 42.7614 125 40C125 37.2386 122.761 35 120 35C117.239 35 115 37.2386 115 40C115 42.7614 117.239 45 120 45Z" />
+        <path
+            android:fillColor="#FFFEB575"
+            android:pathData="M38 93C39.6569 93 41 91.6569 41 90C41 88.3431 39.6569 87 38 87C36.3431 87 35 88.3431 35 90C35 91.6569 36.3431 93 38 93Z" />
+    </group>
+</vector>

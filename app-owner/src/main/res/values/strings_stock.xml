@@ -12,4 +12,17 @@
     <string name="stock_all_good_body">Belum ada barang yang sampai batas stok di outlet mana pun.</string>
     <string name="stock_no_access_title">Stok tidak bisa dibuka</string>
     <string name="stock_no_access_body">Stok butuh akses ke stok dan outlet. Minta pemilik usaha untuk mengaturnya.</string>
+    <string name="stock_tab_all">Semua</string>
+    <string name="stock_tab_count">%1$s %2$s</string>
+    <string name="stock_order_attention">Yang perlu dicek di atas</string>
+    <string name="stock_order_name">Urut nama</string>
+    <string name="stock_back_office_note">Batas stok, barang masuk, dan koreksi diatur di back office.</string>
+    <string name="stock_none_minus_title">Tidak ada stok minus</string>
+    <string name="stock_none_minus_body">Tidak ada barang yang stoknya di bawah nol di outlet ini.</string>
+    <string name="stock_none_empty_title">Tidak ada stok habis</string>
+    <string name="stock_none_empty_body">Tidak ada barang yang stoknya nol di outlet ini.</string>
+    <string name="stock_none_low_title">Tidak ada stok menipis</string>
+    <string name="stock_none_low_body">Tidak ada barang yang stoknya menipis di outlet ini.</string>
+    <string name="stock_outlet_empty_title">Belum ada stok di outlet ini</string>
+    <string name="stock_outlet_empty_body">Stok muncul setelah barang masuk dicatat di back office.</string>
 </resources>

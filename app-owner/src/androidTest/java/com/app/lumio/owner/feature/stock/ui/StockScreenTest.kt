@@ -18,6 +18,7 @@ import com.app.lumio.designsystem.LumioTheme
 import com.app.lumio.owner.ScreenRule
 import com.app.lumio.owner.feature.stock.domain.OutletAlerts
 import com.app.lumio.owner.feature.stock.domain.StockBadge
+import com.app.lumio.owner.feature.stock.domain.StockFilter
 import com.app.lumio.owner.feature.stock.domain.StockItem
 import com.app.lumio.owner.shared.stale.StaleReason
 import com.app.lumio.owner.texts
@@ -73,7 +74,8 @@ class StockScreenTest {
     @Test
     fun theLongestQuantityStandsBelowTheName() = runBlocking(Dispatchers.Main) {
         val item = StockItem("i1", LONG_NAME, "-999999999999.999", "karung besar 5kg", "5", StockBadge.Minus)
-        state = LOW.copy(outlets = listOf(OutletAlerts("o1", "Kopi Senja · Bintaro", listOf(item))))
+        val outlet = OutletAlerts("o1", "Kopi Senja · Bintaro", listOf(item))
+        state = LOW.copy(content = StockContent.EveryOutlet(listOf(outlet)))
         show()
         waitForText(LONG_NAME)
 
@@ -105,7 +107,7 @@ class StockScreenTest {
 
     @Test
     fun withoutLowItemsItSaysThatAllIsGood() = runBlocking(Dispatchers.Main) {
-        state = LOW.copy(outlets = emptyList())
+        state = LOW.copy(content = StockContent.EveryOutlet(emptyList()))
         show()
 
         waitForText("Stok aman semua")
@@ -160,7 +162,13 @@ class StockScreenTest {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
             LumioTheme {
                 Box(Modifier.widthIn(max = 360.dp)) {
-                    StockScreen(state, PaddingValues(), onRetry = { retries++ })
+                    StockScreen(
+                        state = StockUiState(emptyList(), picked = null, filter = StockFilter.All, stock = state),
+                        contentPadding = PaddingValues(),
+                        onOutlet = {},
+                        onFilter = {},
+                        onRetry = { retries++ },
+                    )
                 }
             }
         }
@@ -187,20 +195,22 @@ class StockScreenTest {
             "Barang yang sudah sampai batas stok di semua outlet. Pilih outlet untuk lihat semua stoknya."
 
         val LOW = StockState.Loaded(
-            outlets = listOf(
-                OutletAlerts(
-                    outletId = "o1",
-                    outletName = "Kopi Senja · Bintaro",
-                    items = listOf(
-                        StockItem("i1", "Susu UHT Full Cream", "-1200", "ml", "2000", StockBadge.Minus),
-                        StockItem("i2", "Aqua 600 ml", "0", "pcs", null, StockBadge.Empty),
-                        StockItem("i3", "Gula Aren", "2.35", "kg", "5", StockBadge.Low),
+            content = StockContent.EveryOutlet(
+                listOf(
+                    OutletAlerts(
+                        outletId = "o1",
+                        outletName = "Kopi Senja · Bintaro",
+                        items = listOf(
+                            StockItem("i1", "Susu UHT Full Cream", "-1200", "ml", "2000", StockBadge.Minus),
+                            StockItem("i2", "Aqua 600 ml", "0", "pcs", null, StockBadge.Empty),
+                            StockItem("i3", "Gula Aren", "2.35", "kg", "5", StockBadge.Low),
+                        ),
                     ),
-                ),
-                OutletAlerts(
-                    outletId = "o2",
-                    outletName = "Kopi Senja · Kemang",
-                    items = listOf(StockItem("i3", "Gula Aren", "1", null, "5", StockBadge.Low)),
+                    OutletAlerts(
+                        outletId = "o2",
+                        outletName = "Kopi Senja · Kemang",
+                        items = listOf(StockItem("i3", "Gula Aren", "1", null, "5", StockBadge.Low)),
+                    ),
                 ),
             ),
             readAt = Instant.parse("2026-12-20T06:58:00Z"),
