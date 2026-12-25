@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.filterIsInstance
  * tap as a press and a release at the same time, and the pressed fill would never be seen.
  */
 @Composable
-internal fun InteractionSource.collectIsVisiblyPressedAsState(): State<Boolean> =
+fun InteractionSource.collectIsVisiblyPressedAsState(): State<Boolean> =
     produceState(initialValue = false, this) {
         interactions.filterIsInstance<PressInteraction>().collectLatest { interaction ->
             if (interaction !is PressInteraction.Press) delay(PRESSED_MILLIS)
@@ -31,8 +31,11 @@ internal fun InteractionSource.collectIsVisiblyPressedAsState(): State<Boolean> 
 
 private const val PRESSED_MILLIS = 100L
 
-/** Drawn outside the bounds, so the ring does not move what is around the component. */
-internal fun Modifier.focusRing(visible: Boolean, radius: Dp = LumioRadius.radius16) = drawBehind {
+/**
+ * Drawn outside the bounds, so the ring does not move what is around the component. [radius] is that of the
+ * ring. The default goes around a component with `radius12`.
+ */
+fun Modifier.focusRing(visible: Boolean, radius: Dp = LumioRadius.radius16): Modifier = drawBehind {
     if (!visible) return@drawBehind
     val stroke = LumioSpace.space2.toPx()
     // A stroke is drawn on both sides of its line, so the line runs half a stroke inside the outer edge.

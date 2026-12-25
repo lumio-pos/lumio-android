@@ -1,6 +1,8 @@
 package com.app.lumio.owner.navigation
 
 import android.app.ActivityManager
+import android.app.Instrumentation
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.ParcelFileDescriptor
 import android.view.ViewGroup
@@ -55,6 +57,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.yield
 import kotlinx.serialization.Serializable
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -75,16 +78,21 @@ class OwnerNavigationTest {
     /** One for each sign-in. The n-th sold n thousand rupiah. */
     private var dashboards = 0
     private val home = HomePages({ FakeDashboard(net = ++dashboards * 1_000L) }, { FakeBusiness() }, { FakeOutlets() })
+    private val browser = FakeBrowser()
     private var viewModels = PartViewModels()
     private var pagesBuilt = 0
     private lateinit var saved: SaveableStateRegistry
     private lateinit var activity: MainActivity
+
+    /** The back of the system and the arrow in the form do the same. */
+    private val waysBack = listOf<() -> Unit>({ goBack() }, { tap(BACK) })
 
     @Before
     fun open() {
         val intent = Intent(instrumentation.targetContext, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         activity = instrumentation.startActivitySync(intent) as MainActivity
+        instrumentation.addMonitor(browser)
         instrumentation.runOnMainSync { show(restored = null) }
     }
 
@@ -112,7 +120,10 @@ class OwnerNavigationTest {
     }
 
     @After
-    fun close() = instrumentation.runOnMainSync { activity.finish() }
+    fun close() {
+        instrumentation.removeMonitor(browser)
+        instrumentation.runOnMainSync { activity.finish() }
+    }
 
     @Test
     fun nothingShowsUntilTheStoredSessionIsKnown() = runBlocking(Dispatchers.Main) {
@@ -146,17 +157,17 @@ class OwnerNavigationTest {
         type("Email", "siti@warungsiti.example")
 
         val messages = mapOf(
-            SignInResult.Refused to "Email atau kata sandi salah. Coba lagi.",
+            SignInResult.Refused to listOf("Email atau kata sandi salah. Coba lagi."),
             SignInResult.TooManyAttempts(7.minutes + 1.seconds) to
-                "Terlalu banyak percobaan. Coba lagi dalam 8 menit.",
-            SignInResult.NoConnection to "Sambungkan ke internet untuk masuk.",
-            SignInResult.NoAnswer to NO_ANSWER,
+                listOf("Terlalu banyak percobaan", "Coba lagi dalam 8 menit."),
+            SignInResult.NoConnection to listOf(OFFLINE),
+            SignInResult.NoAnswer to listOf(NO_ANSWER),
         )
         for ((failure, message) in messages) {
             session.answer = failure
             type("Kata sandi", "kopi-tubruk-pagi")
             tap("Masuk")
-            waitUntil(true) { message in texts() }
+            waitUntil(true) { texts().containsAll(message) }
         }
     }
 
@@ -180,17 +191,19 @@ class OwnerNavigationTest {
 
     @Test
     fun aSessionThatTheApiEndsLeadsToTheFormWithWelcomeBehindIt() = runBlocking(Dispatchers.Main) {
-        session.state.value = true
-        waitUntil("signed-in") { shownPart() }
+        for (back in waysBack) {
+            session.state.value = true
+            waitUntil("signed-in") { shownPart() }
 
-        session.endedByApi = true
-        session.state.value = false
+            session.endedByApi = true
+            session.state.value = false
 
-        waitUntil("form") { shownScreen() }
-        assertTrue("Sesi berakhir. Silakan masuk lagi." in texts())
+            waitUntil("form") { shownScreen() }
+            assertTrue("Sesi berakhir. Silakan masuk lagi." in texts())
 
-        goBack()
-        waitUntil("welcome") { shownScreen() }
+            back()
+            waitUntil("welcome") { shownScreen() }
+        }
     }
 
     @Test
@@ -201,6 +214,10 @@ class OwnerNavigationTest {
 
         tap("Masuk dengan email")
         waitUntil(true) { isSecure() }
+        waitUntil("form") { shownScreen() }
+        tap(SHOW_PASSWORD)
+        waitUntil(HIDE_PASSWORD) { eye() }
+        assertTrue(isSecure())
 
         session.state.value = true
         waitUntil("signed-in") { shownPart() }
@@ -222,20 +239,22 @@ class OwnerNavigationTest {
     @Test
     fun theFormOpensEmptyAfterTheUserWentBack() = runBlocking(Dispatchers.Main) {
         openForm()
-        fillForm()
         session.answer = SignInResult.NoAnswer
-        tap("Masuk")
-        waitUntil(true) { NO_ANSWER in texts() }
+        for (back in waysBack) {
+            fillForm()
+            tap("Masuk")
+            waitUntil(true) { NO_ANSWER in texts() }
 
-        goBack()
-        waitUntil("welcome") { shownScreen() }
-        tap("Masuk dengan email")
-        waitUntil("form") { shownScreen() }
+            back()
+            waitUntil("welcome") { shownScreen() }
+            tap("Masuk dengan email")
+            waitUntil("form") { shownScreen() }
 
-        assertFormIsEmpty()
-        assertNull(field("Email").error())
-        assertNull(field("Kata sandi").error())
-        assertFalse(NO_ANSWER in texts())
+            assertFormIsEmpty()
+            assertNull(field("Email").error())
+            assertNull(field("Kata sandi").error())
+            assertFalse(NO_ANSWER in texts())
+        }
     }
 
     @Test
@@ -283,23 +302,178 @@ class OwnerNavigationTest {
 
     @Test
     fun goingBackStopsASignInThatIsStillRunning() = runBlocking(Dispatchers.Main) {
+        for (back in waysBack) {
+            openForm()
+            fillForm()
+            val apiAnswers = CompletableDeferred<Unit>()
+            session.apiAnswers = apiAnswers
+            tap("Masuk")
+            waitUntil(1) { session.running }
+
+            back()
+            waitUntil("welcome") { shownScreen() }
+            waitUntil(0) { session.running }
+            apiAnswers.complete(Unit)
+
+            tap("Masuk dengan email")
+            waitUntil("form") { shownScreen() }
+            fillForm()
+            tap("Masuk")
+            waitUntil("signed-in") { shownPart() }
+        }
+    }
+
+    @Test
+    fun aDoubleTapOnTheArrowOfTheFormLeadsToWelcome() = runBlocking(Dispatchers.Main) {
+        openForm()
+
+        repeat(2) { tap(BACK) }
+
+        waitUntil("welcome") { shownScreen() }
+        tap("Masuk dengan email")
+        waitUntil("form") { shownScreen() }
+    }
+
+    @Test
+    fun theEyeShowsAndHidesThePassword() = runBlocking(Dispatchers.Main) {
+        openForm()
+        fillForm()
+        assertEquals(SHOW_PASSWORD, eye())
+
+        tap(SHOW_PASSWORD)
+        waitUntil(HIDE_PASSWORD) { eye() }
+
+        tap(HIDE_PASSWORD)
+        waitUntil(SHOW_PASSWORD) { eye() }
+    }
+
+    @Test
+    fun thePasswordHidesAgainAfterTheBackground() = runBlocking(Dispatchers.Main) {
+        openForm()
+        fillForm()
+        tap(SHOW_PASSWORD)
+        waitUntil(HIDE_PASSWORD) { eye() }
+
+        activity.moveTaskToBack(true)
+        waitUntil(Lifecycle.State.CREATED) { activity.lifecycle.currentState }
+        shell("am start -n ${activity.componentName.flattenToString()}")
+        waitUntil(Lifecycle.State.RESUMED) { activity.lifecycle.currentState }
+
+        waitUntil(SHOW_PASSWORD) { eye() }
+        assertEquals("siti@warungsiti.example", field("Email").text())
+    }
+
+    @Test
+    fun aForgottenPasswordOpensTheBackOfficeInTheBrowser() = runBlocking(Dispatchers.Main) {
+        openForm()
+        type("Email", "siti@warungsiti.example")
+
+        tap(FORGOT_PASSWORD)
+
+        val intent = browser.opened.single()
+        assertEquals(Intent.ACTION_VIEW, intent.action)
+        assertEquals("https://app.lumiopos.com/forgot-password", intent.dataString)
+        assertNull(intent.extras)
+    }
+
+    @Test
+    fun aPhoneWithoutABrowserSaysSoUntilTheLinkWorks() = runBlocking(Dispatchers.Main) {
+        openForm()
+
+        browser.installed = false
+        tap(FORGOT_PASSWORD)
+        waitUntil(true) { NO_BROWSER in texts() }
+
+        browser.installed = true
+        tap(FORGOT_PASSWORD)
+        waitUntil(false) { NO_BROWSER in texts() }
+        assertEquals(1, browser.opened.size)
+    }
+
+    @Test
+    fun aPhoneWithoutABrowserSaysSoAfterASignInWithoutInternet() = runBlocking(Dispatchers.Main) {
+        openForm()
+        fillForm()
+        session.answer = SignInResult.NoConnection
+        tap("Masuk")
+        waitUntil(true) { OFFLINE in texts() }
+
+        browser.installed = false
+        tap(FORGOT_PASSWORD)
+        waitUntil(true to false) { (NO_BROWSER in texts()) to (OFFLINE in texts()) }
+
+        connection.state.value = false
+        waitUntil(false to true) { (NO_BROWSER in texts()) to (OFFLINE in texts()) }
+        connection.state.value = true
+        waitUntil(false to false) { (NO_BROWSER in texts()) to (OFFLINE in texts()) }
+    }
+
+    @Test
+    fun theFormFollowsTheConnection() = runBlocking(Dispatchers.Main) {
+        openForm()
+        assertEquals(listOf(true, true), listOf(isEnabled("Masuk"), isEnabled(FORGOT_PASSWORD)))
+        assertFalse(OFFLINE in texts())
+
+        connection.state.value = false
+        waitUntil(listOf(false, false)) { listOf(isEnabled("Masuk"), isEnabled(FORGOT_PASSWORD)) }
+        assertEquals(1, texts().count { it == OFFLINE })
+        assertTrue(isEnabled(BACK))
+
+        connection.state.value = true
+        waitUntil(listOf(true, true)) { listOf(isEnabled("Masuk"), isEnabled(FORGOT_PASSWORD)) }
+        assertFalse(OFFLINE in texts())
+
+        fillForm()
+        val apiAnswers = CompletableDeferred<Unit>()
+        session.apiAnswers = apiAnswers
+        session.answer = SignInResult.NoConnection
+        tap("Masuk")
+        waitUntil(1) { session.running }
+        connection.state.value = false
+        waitUntil(true) { OFFLINE in texts() }
+        apiAnswers.complete(Unit)
+        waitUntil(true) { isEnabled(SHOW_PASSWORD) }
+        assertEquals(1, texts().count { it == OFFLINE })
+
+        connection.state.value = true
+        waitUntil(false) { OFFLINE in texts() }
+    }
+
+    @Test
+    fun theKeyboardSendsNothingWithoutAConnection() = runBlocking(Dispatchers.Main) {
+        openForm()
+        fillForm()
+        session.apiAnswers = CompletableDeferred()
+        connection.state.value = false
+        waitUntil(false) { isEnabled("Masuk") }
+
+        pressDone()
+        // Lets a sign-in start, which would then wait for its answer.
+        yield()
+        assertEquals(0, session.running)
+
+        connection.state.value = true
+        waitUntil(true) { isEnabled("Masuk") }
+        pressDone()
+        waitUntil(1) { session.running }
+    }
+
+    @Test
+    fun onlyTheWayBackWorksDuringASignIn() = runBlocking(Dispatchers.Main) {
         openForm()
         fillForm()
         val apiAnswers = CompletableDeferred<Unit>()
         session.apiAnswers = apiAnswers
-        tap("Masuk")
-        waitUntil(1) { session.running }
+        session.answer = SignInResult.NoAnswer
 
-        goBack()
-        waitUntil("welcome") { shownScreen() }
-        waitUntil(0) { session.running }
+        tap("Masuk")
+        waitUntil(false) { isEnabled(FORGOT_PASSWORD) }
+        assertFalse(isEnabled(SHOW_PASSWORD))
+        assertTrue(isEnabled(BACK))
+
         apiAnswers.complete(Unit)
-
-        tap("Masuk dengan email")
-        waitUntil("form") { shownScreen() }
-        fillForm()
-        tap("Masuk")
-        waitUntil("signed-in") { shownPart() }
+        waitUntil(true) { isEnabled(FORGOT_PASSWORD) }
+        assertTrue(isEnabled(SHOW_PASSWORD))
     }
 
     @Test
@@ -401,10 +575,10 @@ class OwnerNavigationTest {
         pages.tabs.open(SecondPage, from = FirstPage)
         waitUntil(SECOND) { title() }
 
-        repeat(2) { tapBackOfTopBar() }
+        repeat(2) { tap(BACK) }
         waitUntil(FIRST) { title() }
 
-        repeat(2) { tapBackOfTopBar() }
+        repeat(2) { tap(BACK) }
         waitUntil("Stok") { title() }
         assertEquals(listOf("Stok"), selectedTabs())
     }
@@ -666,7 +840,7 @@ class OwnerNavigationTest {
         return if (welcome == form) null else if (welcome) "welcome" else "form"
     }
 
-    private fun canOpenForm() = SemanticsProperties.Disabled !in nodes().single { it.opensForm() }.config
+    private fun canOpenForm() = isEnabled("Masuk dengan email")
 
     private fun SemanticsNode.opensForm() = "Masuk dengan email" in label() && SemanticsActions.OnClick in config
 
@@ -682,16 +856,19 @@ class OwnerNavigationTest {
 
     private fun tabNodes() = nodes().filter { SemanticsProperties.Selected in it.config }
 
-    private fun tapBackOfTopBar() {
-        nodes().single { "Kembali" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
-            .config[SemanticsActions.OnClick].action!!.invoke()
-    }
-
     private fun texts() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
 
-    private fun tap(label: String) = nodes()
-        .single { label in it.label() && SemanticsActions.OnClick in it.config && !it.isField() }
-        .config[SemanticsActions.OnClick].action!!.invoke()
+    private fun tap(label: String) = button(label).config[SemanticsActions.OnClick].action!!.invoke()
+
+    private fun isEnabled(label: String) = SemanticsProperties.Disabled !in button(label).config
+
+    private fun button(label: String) =
+        nodes().single { label in it.label() && SemanticsActions.OnClick in it.config && !it.isField() }
+
+    /** What a tap on the eye does, in the words of TalkBack. */
+    private fun eye() = nodes().flatMap { it.label() }.single { it == SHOW_PASSWORD || it == HIDE_PASSWORD }
+
+    private fun pressDone() = field("Kata sandi").config[SemanticsActions.OnImeAction].action!!.invoke()
 
     private fun type(label: String, text: String) =
         field(label).config[SemanticsActions.SetText].action!!.invoke(AnnotatedString(text))
@@ -700,7 +877,9 @@ class OwnerNavigationTest {
 
     private fun SemanticsNode.isField() = SemanticsProperties.EditableText in config
 
-    private fun SemanticsNode.label() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+    /** The text of a node, or the description of an icon. */
+    private fun SemanticsNode.label() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+        config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
 
     private fun SemanticsNode.text() = config[SemanticsProperties.EditableText].text
 
@@ -792,6 +971,19 @@ class OwnerNavigationTest {
         override suspend fun outlets() = OutletsResult.Loaded(emptyList())
     }
 
+    /** Takes every address that the app opens, so that no test reaches the back office. */
+    private class FakeBrowser : Instrumentation.ActivityMonitor() {
+        var installed = true
+        val opened = mutableListOf<Intent>()
+
+        override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
+            if (intent.action != Intent.ACTION_VIEW) return null
+            if (!installed) throw ActivityNotFoundException()
+            opened += intent
+            return Instrumentation.ActivityResult(0, null)
+        }
+    }
+
     /** Two pages that stand in for those of later features. */
     private class TestPages : TabPages {
         lateinit var tabs: OwnerTabs
@@ -830,5 +1022,10 @@ class OwnerNavigationTest {
         const val SECOND = "Halaman kedua"
         const val OFFLINE = "Sambungkan ke internet untuk masuk."
         const val NO_ANSWER = "Lumio belum merespons. Coba lagi."
+        const val NO_BROWSER = "Browser tidak ditemukan. Buka app.lumiopos.com lewat perangkat lain."
+        const val FORGOT_PASSWORD = "Lupa kata sandi?"
+        const val SHOW_PASSWORD = "Tampilkan kata sandi"
+        const val HIDE_PASSWORD = "Sembunyikan kata sandi"
+        const val BACK = "Kembali"
     }
 }

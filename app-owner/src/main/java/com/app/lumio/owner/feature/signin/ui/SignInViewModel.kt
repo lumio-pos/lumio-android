@@ -45,9 +45,17 @@ class SignInViewModel(
             val result = session.signIn(email.text.trim().toString(), password.text.toString())
             // After a sign-in the screen goes away, so it stays as it is until then.
             if (result !is SignInResult.Failure) return@launch
-            if (result is SignInResult.Refused || result is SignInResult.TooManyAttempts) password.clearText()
+            if (result is SignInResult.Refused || result is SignInResult.TooManyAttempts) {
+                password.clearText()
+                // Ctrl+Z on a hardware keyboard would bring the password back, and the eye would show it.
+                password.undoState.clearHistory()
+            }
             state = SignInState(failure = result)
         }
+    }
+
+    fun forgetMissingConnection() {
+        if (state.failure == SignInResult.NoConnection) state = SignInState()
     }
 }
 

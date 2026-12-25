@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class SignInViewModelTest {
@@ -73,9 +74,34 @@ class SignInViewModelTest {
     }
 
     @Test
+    fun `an undo does not bring a refused password back`() {
+        for (failure in listOf(SignInResult.Refused, SignInResult.TooManyAttempts(8.minutes))) {
+            session.answer = CompletableDeferred(failure)
+            val viewModel = viewModel()
+
+            viewModel.signIn()
+
+            assertFalse("$failure", viewModel.password.undoState.canUndo)
+        }
+    }
+
+    @Test
     fun `both fields stay when the API could not decide`() {
         for (failure in listOf(SignInResult.NoConnection, SignInResult.NoAnswer)) {
             assertAfter(failure, password = "kopi-tubruk-pagi")
+        }
+    }
+
+    @Test
+    fun `only a missing connection can be forgotten`() {
+        for (failure in listOf(SignInResult.NoConnection, SignInResult.NoAnswer, SignInResult.Refused)) {
+            session.answer = CompletableDeferred(failure)
+            val viewModel = viewModel()
+            viewModel.signIn()
+
+            viewModel.forgetMissingConnection()
+
+            assertEquals(failure.takeIf { it != SignInResult.NoConnection }, viewModel.state.failure)
         }
     }
 

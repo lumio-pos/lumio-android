@@ -70,28 +70,37 @@ private fun SignedOutPart(session: SessionRepository, connection: Connection, vi
     val backStack = rememberNavBackStack(
         *if (session.endedByApi) arrayOf<NavKey>(Welcome, SignIn) else arrayOf<NavKey>(Welcome),
     )
+    val online by connection.online.collectAsState(initial = remember { connection.isOnline() })
     val focus = LocalFocusManager.current
-    NavDisplay(
-        backStack = backStack,
-        modifier = Modifier.fillMaxSize().testTag("signed-out"),
-        onBack = {
-            backStack.remove(SignIn)
+    val leaveForm = {
+        // False for the second tap of a double tap, which finds the form still fading out.
+        if (backStack.remove(SignIn)) {
             // A focused field that gets a new view model while it fades out would open the keyboard over Welcome.
             focus.clearFocus()
             // At once and not when the form has faded out, because the user can open it again before that.
             // The form has the only view model of this part.
             viewModels.end(signedIn = false)
-        },
+        }
+    }
+    NavDisplay(
+        backStack = backStack,
+        modifier = Modifier.fillMaxSize().testTag("signed-out"),
+        onBack = leaveForm,
         entryProvider = entryProvider {
             entry<Welcome> {
-                val online by connection.online.collectAsState(initial = remember { connection.isOnline() })
                 WelcomeScreen(
                     online = online,
                     // A second tap before the form shows must not open it twice.
                     onSignIn = { if (backStack.last() == Welcome) backStack.add(SignIn) },
                 )
             }
-            entry<SignIn> { SignInScreen(viewModels.get(signedIn = false) { SignInViewModel(session) }) }
+            entry<SignIn> {
+                SignInScreen(
+                    viewModel = viewModels.get(signedIn = false) { SignInViewModel(session) },
+                    online = online,
+                    onBack = leaveForm,
+                )
+            }
         },
     )
 }
