@@ -2,6 +2,7 @@
 
 ## v0.1.0
 
+- 33 feat: show the owner which stock runs low LUM-277
 - 32 fix: tell Android that the owner app is Indonesian LUM-300
 - 31 fix: keep offline away after one failed request LUM-331
 - 30 feat: show a receipt in full to the owner LUM-274

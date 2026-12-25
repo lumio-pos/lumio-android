@@ -151,7 +151,7 @@ class DashboardViewModel(
             }
             OutletsResult.NoAccess -> mayReadZones = false
             // The next chance tries again.
-            OutletsResult.NoConnection, OutletsResult.Failed -> Unit
+            OutletsResult.NoConnection, is OutletsResult.Failed -> Unit
         }
     }
 }

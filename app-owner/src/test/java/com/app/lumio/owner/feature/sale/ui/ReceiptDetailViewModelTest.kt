@@ -61,7 +61,7 @@ class ReceiptDetailViewModelTest {
 
     @Test
     fun `a late answer does not replace the receipt that opened since`() {
-        for (answer in listOf(success("a"), SaleResult.Success(null), SaleResult.NoAccess, SaleResult.Failed)) {
+        for (answer in listOf(success("a"), SaleResult.Success(null), SaleResult.NoAccess, SaleResult.Failed())) {
             val late = sales.hold()
             viewModel.open("a")
             viewModel.open("b")
@@ -90,7 +90,7 @@ class ReceiptDetailViewModelTest {
     fun `a receipt that cannot be read again stays and says why until an answer comes`() {
         val reasons = mapOf(
             SaleResult.NoConnection to StaleReason.Offline,
-            SaleResult.Failed to StaleReason.NoAnswer,
+            SaleResult.Failed() to StaleReason.NoAnswer,
             SaleResult.OutletLost to StaleReason.NoAnswer,
             SaleResult.CursorRefused to StaleReason.NoAnswer,
         )
@@ -111,7 +111,7 @@ class ReceiptDetailViewModelTest {
     @Test
     fun `a receipt that never loaded fails, and a retry loads it`() {
         val failures =
-            listOf(SaleResult.NoConnection, SaleResult.Failed, SaleResult.OutletLost, SaleResult.CursorRefused)
+            listOf(SaleResult.NoConnection, SaleResult.Failed(), SaleResult.OutletLost, SaleResult.CursorRefused)
         for (failure in failures) {
             sales.answer = failure
             viewModel.open("$failure")
@@ -146,7 +146,7 @@ class ReceiptDetailViewModelTest {
 
     @Test
     fun `a second tap on the retry does not read twice`() {
-        sales.answer = SaleResult.Failed
+        sales.answer = SaleResult.Failed()
         viewModel.open("a")
         sales.answer = null
         val answer = sales.hold()
@@ -175,6 +175,16 @@ class ReceiptDetailViewModelTest {
     }
 
     @Test
+    fun `a failed reload waits for as long as the API asks`() {
+        viewModel.onShown("a", online = true)
+        sales.answer = SaleResult.Failed(retryAfter = 90.seconds)
+
+        viewModel.onShown("a", online = true)
+
+        assertEquals(listOf(90.seconds), pauses)
+    }
+
+    @Test
     fun `nothing is read again in the background, without a connection or without a receipt`() {
         val ends = listOf(
             { viewModel.onHidden("a") },
@@ -184,7 +194,7 @@ class ReceiptDetailViewModelTest {
         for ((index, end) in ends.withIndex()) {
             sales.answer = null
             viewModel.onShown("a", online = true)
-            sales.answer = SaleResult.Failed
+            sales.answer = SaleResult.Failed()
             viewModel.onShown("a", online = true)
             end()
             val requests = sales.requests.size
@@ -200,7 +210,7 @@ class ReceiptDetailViewModelTest {
     fun `the end of the last page does not stop the next one`() {
         viewModel.onShown("a", online = true)
         viewModel.onShown("b", online = true)
-        sales.answer = SaleResult.Failed
+        sales.answer = SaleResult.Failed()
         viewModel.onShown("b", online = true)
 
         viewModel.onHidden("a")
@@ -221,7 +231,7 @@ class ReceiptDetailViewModelTest {
         viewModel.onShown("a", online = true)
         assertEquals(loaded("a"), content)
 
-        late.complete(SaleResult.Failed)
+        late.complete(SaleResult.Failed())
         assertEquals(loaded("a"), content)
     }
 

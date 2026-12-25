@@ -5,6 +5,10 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Handler
 import android.os.Looper
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -46,3 +50,6 @@ class DeviceConnection(context: Context) : Connection {
 
     override fun isOnline() = manager.activeNetwork != null
 }
+
+@Composable
+fun Connection.collectIsOnline(): State<Boolean> = online.collectAsState(initial = remember { isOnline() })

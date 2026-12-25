@@ -1,9 +1,6 @@
 package com.app.lumio.owner.navigation
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
@@ -16,6 +13,7 @@ import com.app.lumio.owner.feature.sale.ui.ReceiptDetailViewModel
 import com.app.lumio.owner.feature.sale.ui.ReceiptListScreen
 import com.app.lumio.owner.feature.sale.ui.ReceiptListViewModel
 import com.app.lumio.owner.shared.connection.Connection
+import com.app.lumio.owner.shared.connection.collectIsOnline
 import com.app.lumio.owner.shared.outlet.OutletRepository
 import java.time.ZoneId
 import javax.inject.Inject
@@ -42,11 +40,12 @@ class SalesPages @Inject constructor(
 ) : TabPages {
     override fun EntryProviderScope<NavKey>.add(tabs: OwnerTabs, viewModels: PartViewModels) {
         entry<SalesRoot> {
+            val online by connection.collectIsOnline()
             ReceiptListScreen(
                 viewModel = viewModels.get(signedIn = true) {
                     ReceiptListViewModel(sales.get(), outlets.get(), dashboard.get())
                 },
-                online = isOnline(),
+                online = online,
                 contentPadding = LocalBarPadding.current,
                 onOpen = { receipt, outlet ->
                     val page = OpenReceipt(receipt.id, receipt.receiptNumber, outlet.name, outlet.zone.id)
@@ -57,7 +56,7 @@ class SalesPages @Inject constructor(
         entry<OpenReceipt> { page ->
             val viewModel = viewModels.get(signedIn = true) { ReceiptDetailViewModel(sales.get()) }
             val state by viewModel.state.collectAsStateWithLifecycle()
-            val online = isOnline()
+            val online by connection.collectIsOnline()
             // Not with the resume, which a page reaches only when it has faded in.
             LifecycleStartEffect(viewModel, page.saleId, online) {
                 viewModel.onShown(page.saleId, online)
@@ -74,11 +73,5 @@ class SalesPages @Inject constructor(
                 contentPadding = LocalBarPadding.current,
             )
         }
-    }
-
-    @Composable
-    private fun isOnline(): Boolean {
-        val online by connection.online.collectAsState(initial = remember { connection.isOnline() })
-        return online
     }
 }

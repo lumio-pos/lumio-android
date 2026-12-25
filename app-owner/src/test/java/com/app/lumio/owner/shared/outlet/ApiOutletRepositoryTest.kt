@@ -6,6 +6,7 @@ import com.app.lumio.owner.rejected
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant as ApiInstant
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -46,7 +47,7 @@ class ApiOutletRepositoryTest {
     @Test
     fun `a zone or a time that cannot be read fails and does not crash`() {
         for (outlet in listOf(denpasar.copy(timeZone = "Asia/Bali"), denpasar.copy(businessDayCutoff = "24:30"))) {
-            assertEquals(OutletsResult.Failed, outlets(ApiResult.Success(listOf(archived, outlet))))
+            assertEquals(OutletsResult.Failed(), outlets(ApiResult.Success(listOf(archived, outlet))))
         }
     }
 
@@ -55,10 +56,11 @@ class ApiOutletRepositoryTest {
         val answers = mapOf(
             rejected("E-110011") to OutletsResult.NoAccess,
             ApiResult.NoConnection to OutletsResult.NoConnection,
-            rejected("E-100004") to OutletsResult.Failed,
-            ApiResult.NoAnswer to OutletsResult.Failed,
-            ApiResult.Unreadable(502) to OutletsResult.Failed,
-            ApiResult.SignedOut to OutletsResult.Failed,
+            rejected("E-100004") to OutletsResult.Failed(),
+            rejected("E-100004", 30.seconds) to OutletsResult.Failed(30.seconds),
+            ApiResult.NoAnswer to OutletsResult.Failed(),
+            ApiResult.Unreadable(502) to OutletsResult.Failed(),
+            ApiResult.SignedOut to OutletsResult.Failed(),
         )
 
         for ((answer, result) in answers) assertEquals("$answer", result, outlets(answer))

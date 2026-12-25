@@ -129,6 +129,9 @@ class ReceiptListViewModel(
     private var request: Request? = null
     private var nextCursor: String? = null
 
+    /** How long the API asks to wait after the last load. Zero when it does not say. */
+    private var askedPause = Duration.ZERO
+
     private var shown = false
     private var online = true
     private val connected get() = shown && online
@@ -256,10 +259,12 @@ class ReceiptListViewModel(
         val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             if (request == null) wait(pause)
             request = next
+            askedPause = Duration.ZERO
             val succeeded = read(next)
             ensureActive()
             request = null
-            settle(if (succeeded) Duration.ZERO else (pause * 2).coerceIn(FIRST_PAUSE, LONGEST_PAUSE))
+            val nextPause = maxOf((pause * 2).coerceIn(FIRST_PAUSE, LONGEST_PAUSE), askedPause)
+            settle(if (succeeded) Duration.ZERO else nextPause)
         }
         load = job
         job.start()
@@ -321,11 +326,14 @@ class ReceiptListViewModel(
             SaleResult.NoAccess -> showContent(ReceiptContent.NoAccess)
             // Refused right after a read of the outlets, another read would not help.
             SaleResult.OutletLost -> if (readsOutlets) showContent(ReceiptContent.Failed) else startOver()
-            SaleResult.NoConnection, SaleResult.CursorRefused, SaleResult.Failed -> if (isFirst) {
-                fail(if (result is SaleResult.NoConnection) StaleReason.Offline else StaleReason.NoAnswer)
-            } else {
-                if (result is SaleResult.CursorRefused) nextCursor = null
-                updateRows { it.copy(more = More.Failed) }
+            SaleResult.NoConnection, SaleResult.CursorRefused, is SaleResult.Failed -> {
+                if (result is SaleResult.Failed) askedPause = result.retryAfter
+                if (isFirst) {
+                    fail(if (result is SaleResult.NoConnection) StaleReason.Offline else StaleReason.NoAnswer)
+                } else {
+                    if (result is SaleResult.CursorRefused) nextCursor = null
+                    updateRows { it.copy(more = More.Failed) }
+                }
             }
         }
         return result is SaleResult.Success
@@ -339,7 +347,10 @@ class ReceiptListViewModel(
             is OutletsResult.Loaded -> useOutlets(result.outlets)
             OutletsResult.NoAccess -> showContent(ReceiptContent.NoAccess)
             OutletsResult.NoConnection -> fail(StaleReason.Offline)
-            OutletsResult.Failed -> fail(StaleReason.NoAnswer)
+            is OutletsResult.Failed -> {
+                askedPause = result.retryAfter
+                fail(StaleReason.NoAnswer)
+            }
         }
         outletsRead = result is OutletsResult.Loaded && state.value.outlet != null
         return outletsRead

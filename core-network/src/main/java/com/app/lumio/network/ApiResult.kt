@@ -36,3 +36,7 @@ const val NO_PERMISSION = "E-110011"
 
 fun ApiResult<*>.isRejectedWith(code: String) =
     this is ApiResult.Rejected && errors.any { it.code == code }
+
+/** How long the API asks to wait before the next try. Zero when it does not say. */
+val ApiResult<*>.askedPause: Duration
+    get() = (this as? ApiResult.Rejected)?.retryAfter ?: Duration.ZERO

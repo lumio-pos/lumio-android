@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -43,7 +42,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.app.lumio.designsystem.LumioColors
 import com.app.lumio.designsystem.LumioRadius
-import com.app.lumio.designsystem.LumioSize
 import com.app.lumio.designsystem.LumioSpace
 import com.app.lumio.designsystem.LumioTypography
 import com.app.lumio.designsystem.StatusBanner
@@ -58,16 +56,17 @@ import com.app.lumio.model.weekdayName
 import com.app.lumio.model.zoneAbbreviation
 import com.app.lumio.owner.R
 import com.app.lumio.owner.shared.stale.StaleBanner
+import com.app.lumio.owner.shared.ui.CardRow
+import com.app.lumio.owner.shared.ui.IconChip
 import com.app.lumio.owner.shared.ui.LoadFailed
+import com.app.lumio.owner.shared.ui.NameAndValue
 import com.app.lumio.owner.shared.ui.NoAccess
+import com.app.lumio.owner.shared.ui.SectionHead
 import com.app.lumio.owner.shared.ui.SkeletonBlock
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import com.app.lumio.designsystem.R as DesignR
-
-/** From this font scale on, the amount of an outlet stands below its name. */
-private const val LargeFontScale = 1.5f
 
 /** The widths of the name and the detail in each row while the outlets load. */
 private val SkeletonRows = listOf(136.dp to 104.dp, 152.dp to 120.dp, 128.dp to 96.dp, 144.dp to 112.dp)
@@ -210,7 +209,7 @@ private fun LoadingFigures() {
     }
     OutletSection(count = null) {
         SkeletonRows.forEachIndexed { index, (name, detail) ->
-            CardRow(icon = null, divided = index > 0) {
+            CardRow(divided = index > 0, chip = { IconChip(LumioColors.bgSubtle) }) {
                 Row(Modifier.fillMaxWidth().padding(vertical = LumioSpace.space4), Arrangement.SpaceBetween) {
                     SkeletonBlock(name, LumioSpace.space12)
                     SkeletonBlock(80.dp, LumioSpace.space12)
@@ -312,23 +311,10 @@ private fun NoSales(isReadOnly: Boolean) {
 @Composable
 private fun OutletSection(count: Int?, rows: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(LumioSpace.space8)) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(LumioSpace.space8),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.dashboard_outlets),
-                modifier = Modifier.weight(1f).semantics { heading() },
-                style = LumioTypography.titleS,
-            )
-            if (count != null) {
-                Text(
-                    text = stringResource(R.string.dashboard_outlet_count, formatNumber(count.toLong())),
-                    color = LumioColors.textSecondary,
-                    style = LumioTypography.caption,
-                )
-            }
-        }
+        SectionHead(
+            title = stringResource(R.string.dashboard_outlets),
+            note = count?.let { stringResource(R.string.dashboard_outlet_count, formatNumber(it.toLong())) },
+        )
         Column(
             modifier = Modifier.card(LumioColors.bgSurface).padding(LumioSpace.space4),
             verticalArrangement = Arrangement.spacedBy(LumioSpace.space4),
@@ -339,16 +325,15 @@ private fun OutletSection(count: Int?, rows: @Composable ColumnScope.() -> Unit)
 
 @Composable
 private fun OutletRow(outlet: OutletFigures, divided: Boolean) {
-    CardRow(DesignR.drawable.ic_storefront, divided, Modifier.semantics(mergeDescendants = true) {}) {
-        if (LocalDensity.current.fontScale < LargeFontScale) {
-            Row(horizontalArrangement = Arrangement.spacedBy(LumioSpace.space8)) {
-                Text(outlet.name, Modifier.weight(1f), style = LumioTypography.titleS)
-                Amount(outlet.netSales)
-            }
-        } else {
-            Text(outlet.name, style = LumioTypography.titleS)
-            Amount(outlet.netSales)
-        }
+    CardRow(
+        divided = divided,
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        chip = { IconChip(LumioColors.bgSelected, DesignR.drawable.ic_storefront, LumioColors.textBrand) },
+    ) {
+        NameAndValue(
+            name = { Text(outlet.name, style = LumioTypography.titleS) },
+            value = { Amount(outlet.netSales) },
+        )
         Text(
             text = listOfNotNull(
                 stringResource(R.string.dashboard_outlet_sales, formatNumber(outlet.salesCount.toLong())),
@@ -372,49 +357,6 @@ private fun ShareBar(percent: Long) {
                 .height(LumioSpace.space4)
                 .background(LumioColors.textDisabled, shape),
         )
-    }
-}
-
-/** A row of a card with an icon in front. Without an [icon] the chip is a block that loads. */
-@Composable
-private fun CardRow(
-    icon: Int?,
-    divided: Boolean,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Box(modifier) {
-        Row(
-            modifier = Modifier.padding(
-                start = LumioSpace.space12,
-                top = LumioSpace.space12,
-                end = LumioSpace.space8,
-                bottom = LumioSpace.space12,
-            ),
-            horizontalArrangement = Arrangement.spacedBy(LumioSpace.space12),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(LumioSpace.space40)
-                    .background(
-                        if (icon == null) LumioColors.bgSubtle else LumioColors.bgSelected,
-                        RoundedCornerShape(LumioRadius.radius12),
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (icon != null) {
-                    Icon(
-                        painter = painterResource(icon),
-                        contentDescription = null,
-                        modifier = Modifier.size(LumioSize.icon20),
-                        tint = LumioColors.textBrand,
-                    )
-                }
-            }
-            Column(Modifier.weight(1f), Arrangement.spacedBy(LumioSpace.space4), content = content)
-        }
-        if (divided) HorizontalDivider(color = LumioColors.borderDefault)
     }
 }
 

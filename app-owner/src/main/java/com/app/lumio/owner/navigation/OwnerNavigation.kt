@@ -6,7 +6,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -21,6 +20,7 @@ import com.app.lumio.owner.feature.signin.ui.SignInScreen
 import com.app.lumio.owner.feature.signin.ui.SignInViewModel
 import com.app.lumio.owner.feature.signin.ui.WelcomeScreen
 import com.app.lumio.owner.shared.connection.Connection
+import com.app.lumio.owner.shared.connection.collectIsOnline
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -70,7 +70,7 @@ private fun SignedOutPart(session: SessionRepository, connection: Connection, vi
     val backStack = rememberNavBackStack(
         *if (session.endedByApi) arrayOf<NavKey>(Welcome, SignIn) else arrayOf<NavKey>(Welcome),
     )
-    val online by connection.online.collectAsState(initial = remember { connection.isOnline() })
+    val online by connection.collectIsOnline()
     val focus = LocalFocusManager.current
     val leaveForm = {
         // False for the second tap of a double tap, which finds the form still fading out.

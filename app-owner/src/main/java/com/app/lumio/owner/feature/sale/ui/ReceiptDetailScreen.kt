@@ -21,9 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -43,7 +41,9 @@ import com.app.lumio.owner.feature.sale.domain.ReceiptDetail
 import com.app.lumio.owner.feature.sale.domain.ReceiptStatus
 import com.app.lumio.owner.shared.stale.StaleBanner
 import com.app.lumio.owner.shared.ui.LoadFailed
+import com.app.lumio.owner.shared.ui.NameAndValue
 import com.app.lumio.owner.shared.ui.NoAccess
+import com.app.lumio.owner.shared.ui.SectionHead
 import com.app.lumio.owner.shared.ui.SkeletonBlock
 import java.time.ZoneId
 
@@ -227,7 +227,7 @@ private fun LoadingRow(name: @Composable () -> Unit) {
 @Composable
 private fun Section(title: String, rows: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(LumioSpace.space8)) {
-        Text(title, Modifier.semantics { heading() }, style = LumioTypography.titleS)
+        SectionHead(title, note = null)
         Card(content = rows)
     }
 }
@@ -272,16 +272,10 @@ private fun AmountRow(
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.spacedBy(LumioSpace.space4),
     ) {
-        val value = formatRupiah(amount)
-        if (LocalDensity.current.fontScale < AmountBelowFontScale) {
-            Row(horizontalArrangement = Arrangement.spacedBy(LumioSpace.space8)) {
-                Text(name, Modifier.weight(1f), style = nameStyle)
-                Text(value, style = LumioTypography.titleS)
-            }
-        } else {
-            Text(name, style = nameStyle)
-            Text(value, style = LumioTypography.titleS)
-        }
+        NameAndValue(
+            name = { Text(name, style = nameStyle) },
+            value = { Text(formatRupiah(amount), style = LumioTypography.titleS) },
+        )
         if (details != null) {
             Text(details, color = LumioColors.textSecondary, style = LumioTypography.caption)
         }

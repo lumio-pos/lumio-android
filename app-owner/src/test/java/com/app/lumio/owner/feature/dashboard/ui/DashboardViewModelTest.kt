@@ -135,7 +135,7 @@ class DashboardViewModelTest {
 
     @Test
     fun `zones that could not be read leave the figures alone and are read again when they are live`() {
-        for (failure in listOf(OutletsResult.NoConnection, OutletsResult.Failed)) {
+        for (failure in listOf(OutletsResult.NoConnection, OutletsResult.Failed())) {
             val outlets = FakeOutlets().apply { answer = failure }
             val dashboard = FakeDashboard()
             val viewModel = viewModel(dashboard, FakeBusiness(), outlets)

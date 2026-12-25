@@ -21,7 +21,7 @@ fun NoAccess(title: String, body: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun Message(title: String, body: String, modifier: Modifier = Modifier) {
+internal fun Message(title: String, body: String?, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth(), Arrangement.spacedBy(LumioSpace.space8)) {
         Text(
             text = title,
@@ -29,12 +29,14 @@ internal fun Message(title: String, body: String, modifier: Modifier = Modifier)
             textAlign = TextAlign.Center,
             style = LumioTypography.titleL,
         )
-        Text(
-            text = body,
-            modifier = Modifier.fillMaxWidth(),
-            color = LumioColors.textSecondary,
-            textAlign = TextAlign.Center,
-            style = LumioTypography.bodyM,
-        )
+        if (body != null) {
+            Text(
+                text = body,
+                modifier = Modifier.fillMaxWidth(),
+                color = LumioColors.textSecondary,
+                textAlign = TextAlign.Center,
+                style = LumioTypography.bodyM,
+            )
+        }
     }
 }

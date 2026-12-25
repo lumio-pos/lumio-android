@@ -1,6 +1,5 @@
 package com.app.lumio.owner.feature.sale.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -30,24 +28,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.lumio.designsystem.Button
 import com.app.lumio.designsystem.ButtonVariant
 import com.app.lumio.designsystem.CategoryRow
-import com.app.lumio.designsystem.LumioColors
 import com.app.lumio.designsystem.LumioSpace
-import com.app.lumio.designsystem.LumioTypography
 import com.app.lumio.designsystem.Menu
 import com.app.lumio.designsystem.MenuItem
 import com.app.lumio.designsystem.TextFieldPicker
@@ -60,19 +51,23 @@ import com.app.lumio.owner.feature.sale.domain.Receipt
 import com.app.lumio.owner.feature.sale.domain.ReceiptStatus
 import com.app.lumio.owner.shared.outlet.Outlet
 import com.app.lumio.owner.shared.stale.StaleBanner
+import com.app.lumio.owner.shared.ui.CardRow
+import com.app.lumio.owner.shared.ui.IllustratedNotice
 import com.app.lumio.owner.shared.ui.LoadFailed
+import com.app.lumio.owner.shared.ui.Message
 import com.app.lumio.owner.shared.ui.NoAccess
+import com.app.lumio.owner.shared.ui.SectionHead
 import com.app.lumio.owner.shared.ui.SkeletonBlock
+import com.app.lumio.owner.shared.ui.cardSlice
 import com.app.lumio.designsystem.R as DesignR
 
 /** From this font scale on, the two pickers do not fit beside each other. */
 private const val LargeFontScale = 1.3f
 
-/** Below this window height the illustration of an empty page is smaller. */
-private val TallWindow = 700.dp
-
 /** With fewer receipts than this below the screen, the next page loads. */
 private const val ReceiptsAhead = 15
+
+private val SideMargin = Modifier.padding(horizontal = LumioSpace.space16)
 
 /** The status filters in the order of their tabs. Null shows every receipt. */
 private val statusFilters = listOf(null, ReceiptStatus.Paid, ReceiptStatus.PartiallyRefunded, ReceiptStatus.Refunded)
@@ -145,15 +140,21 @@ internal fun ReceiptListContent(
             }
             when (content) {
                 ReceiptContent.Loading -> item { LoadingReceipts() }
-                ReceiptContent.Failed -> item { LoadFailed(onRetry, Modifier.padding(horizontal = LumioSpace.space16)) }
+                ReceiptContent.Failed -> item { LoadFailed(onRetry, SideMargin) }
                 ReceiptContent.NoAccess -> item {
                     NoAccess(
                         title = stringResource(R.string.sales_no_access_title),
                         body = stringResource(R.string.sales_no_access_body),
-                        modifier = Modifier.padding(horizontal = LumioSpace.space16),
+                        modifier = SideMargin,
                     )
                 }
-                ReceiptContent.NoOutlet -> item { Notice(stringResource(R.string.sales_no_outlet)) }
+                ReceiptContent.NoOutlet -> item {
+                    Message(
+                        title = stringResource(R.string.sales_no_outlet),
+                        body = null,
+                        modifier = SideMargin.padding(top = LumioSpace.space24),
+                    )
+                }
                 is ReceiptContent.Loaded -> when {
                     content.receipts.isEmpty() -> item { NoReceipts(state.filter) }
                     state.outlet != null -> receipts(content, state.outlet, todayCount, onRetry, onOpen)
@@ -179,20 +180,19 @@ private fun LoadMoreNearEnd(content: ReceiptContent, listState: LazyListState, o
 
 @Composable
 private fun BannerAndFilters(state: ReceiptListState, onShow: (SalesFilter) -> Unit) {
-    val margin = Modifier.padding(horizontal = LumioSpace.space16)
     Column(Modifier.padding(bottom = LumioSpace.space16), Arrangement.spacedBy(LumioSpace.space16)) {
         val content = state.content
         if (content is ReceiptContent.Loaded && content.stale != null) {
-            StaleBanner(content.stale, content.readAt, margin)
+            StaleBanner(content.stale, content.readAt, SideMargin)
         }
         if (LocalDensity.current.fontScale < LargeFontScale) {
-            Row(margin, Arrangement.spacedBy(LumioSpace.space8)) {
+            Row(SideMargin, Arrangement.spacedBy(LumioSpace.space8)) {
                 OutletPicker(state, onShow, Modifier.weight(1f))
                 // As wide as its value, so that "7 hari terakhir" is not cut. The outlet takes the rest.
                 PeriodPicker(state, onShow, Modifier.widthIn(min = 128.dp).width(IntrinsicSize.Max))
             }
         } else {
-            Column(margin, Arrangement.spacedBy(LumioSpace.space8)) {
+            Column(SideMargin, Arrangement.spacedBy(LumioSpace.space8)) {
                 OutletPicker(state, onShow, Modifier.fillMaxWidth())
                 PeriodPicker(state, onShow, Modifier.fillMaxWidth())
             }
@@ -276,7 +276,13 @@ private fun LazyListScope.receipts(
         val first = date != receipts.getOrNull(index - 1)?.businessDate
         val next = receipts.getOrNull(index + 1)
         Column(Modifier.padding(top = if (first && index > 0) LumioSpace.space16 else LumioSpace.space0)) {
-            if (first) DayHead(formatDay(date, withYear = date.year != thisYear), todayCount)
+            if (first) {
+                SectionHead(
+                    title = formatDay(date, withYear = date.year != thisYear),
+                    note = todayCount?.let { stringResource(R.string.sales_count, formatNumber(it.toLong())) },
+                    modifier = SideMargin.padding(bottom = LumioSpace.space8),
+                )
+            }
             ReceiptRow(
                 receipt = receipt,
                 zone = outlet.zone,
@@ -293,7 +299,7 @@ private fun LazyListScope.receipts(
             ReceiptSkeleton(title, payments, first = false, last = true)
         }
         More.Failed -> item(key = "more") {
-            CardRow(first = false, last = true) {
+            CardRow(divided = true, modifier = Modifier.cardSlice(first = false, last = true)) {
                 Button(
                     label = stringResource(R.string.try_again),
                     onClick = onRetry,
@@ -301,28 +307,6 @@ private fun LazyListScope.receipts(
                     variant = ButtonVariant.Secondary,
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun DayHead(day: String, count: Int?) {
-    Row(
-        modifier = Modifier.padding(
-            start = LumioSpace.space16,
-            end = LumioSpace.space16,
-            bottom = LumioSpace.space8,
-        ),
-        horizontalArrangement = Arrangement.spacedBy(LumioSpace.space8),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(day, Modifier.weight(1f).semantics { heading() }, style = LumioTypography.titleS)
-        if (count != null) {
-            Text(
-                text = stringResource(R.string.sales_count, formatNumber(count.toLong())),
-                color = LumioColors.textSecondary,
-                style = LumioTypography.caption,
-            )
         }
     }
 }
@@ -354,40 +338,10 @@ private fun NoReceipts(filter: SalesFilter) {
         filter.period == Period.Last7Days -> R.string.sales_empty_last_7_days to null
         else -> R.string.sales_empty_all_dates to null
     }
-    Notice(stringResource(title), body?.let { stringResource(it) }, illustrated = true)
-}
-
-/** Takes the place of the receipts when there are none to show. */
-@Composable
-private fun Notice(title: String, body: String? = null, illustrated: Boolean = false) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = LumioSpace.space16, top = LumioSpace.space24, end = LumioSpace.space16),
-        verticalArrangement = Arrangement.spacedBy(LumioSpace.space8),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        if (illustrated) {
-            val tall = LocalWindowInfo.current.containerDpSize.height >= TallWindow
-            Image(
-                painter = painterResource(DesignR.drawable.illustration_empty_transactions),
-                contentDescription = null,
-                modifier = Modifier.size(if (tall) 160.dp else 112.dp),
-            )
-        }
-        Text(
-            text = title,
-            modifier = Modifier.semantics { heading() },
-            textAlign = TextAlign.Center,
-            style = LumioTypography.titleL,
-        )
-        if (body != null) {
-            Text(
-                text = body,
-                color = LumioColors.textSecondary,
-                textAlign = TextAlign.Center,
-                style = LumioTypography.bodyM,
-            )
-        }
-    }
+    IllustratedNotice(
+        illustration = DesignR.drawable.illustration_empty_transactions,
+        title = stringResource(title),
+        body = body?.let { stringResource(it) },
+        modifier = SideMargin,
+    )
 }

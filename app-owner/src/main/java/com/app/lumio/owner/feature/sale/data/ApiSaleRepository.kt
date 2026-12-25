@@ -8,6 +8,7 @@ import com.app.lumio.network.Refund
 import com.app.lumio.network.Sale
 import com.app.lumio.network.SaleLine
 import com.app.lumio.network.SaleSummary
+import com.app.lumio.network.askedPause
 import com.app.lumio.network.getRefund
 import com.app.lumio.network.getSale
 import com.app.lumio.network.isRejectedWith
@@ -81,7 +82,7 @@ private fun ApiResult.Failure.toResult(): SaleResult<Nothing> = when {
     isRejectedWith(NO_PERMISSION) -> SaleResult.NoAccess
     isRejectedWith(OUTSIDE_OUTLETS) -> SaleResult.OutletLost
     isRejectedWith(MALFORMED_CURSOR) -> SaleResult.CursorRefused
-    else -> SaleResult.Failed
+    else -> SaleResult.Failed(askedPause)
 }
 
 private fun SaleSummary.toReceipt() = Receipt(

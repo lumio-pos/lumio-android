@@ -45,6 +45,9 @@ import com.app.lumio.owner.feature.signin.domain.AccessRepository
 import com.app.lumio.owner.feature.signin.domain.Profile
 import com.app.lumio.owner.feature.signin.domain.SessionRepository
 import com.app.lumio.owner.feature.signin.domain.SignInResult
+import com.app.lumio.owner.feature.stock.domain.OutletAlerts
+import com.app.lumio.owner.feature.stock.domain.StockRepository
+import com.app.lumio.owner.feature.stock.domain.StockResult
 import com.app.lumio.owner.shared.connection.Connection
 import com.app.lumio.owner.shared.outlet.Outlet
 import com.app.lumio.owner.shared.outlet.OutletRepository
@@ -86,6 +89,7 @@ class OwnerNavigationTest {
     private val session = FakeSession()
     private val access = FakeAccess()
     private val connection = FakeConnection()
+    private val stock = FakeStock()
     private val pages = TestPages()
 
     /** One for each sign-in. The n-th sold n thousand rupiah. */
@@ -132,7 +136,7 @@ class OwnerNavigationTest {
                     viewModels = viewModels,
                     pages = {
                         pagesBuilt++
-                        listOf(home, sales, StockPages(), AccountPages(session), pages)
+                        listOf(home, sales, StockPages({ stock }, connection), AccountPages(session), pages)
                     },
                 )
             }
@@ -807,6 +811,28 @@ class OwnerNavigationTest {
     }
 
     @Test
+    fun theStockIsReadAtEachReturnToTheTabAndWhenTheConnectionReturns() = runBlocking(Dispatchers.Main) {
+        stock.answer.complete(StockResult.Success(emptyList()))
+        signIn()
+        assertEquals(0, stock.reads)
+
+        tap("Stok")
+        waitUntil(1) { stock.reads }
+        tap("Beranda")
+        waitUntil(HOME) { title() }
+        tap("Stok")
+        waitUntil(2) { stock.reads }
+
+        connection.state.value = false
+        waitUntil(true) { texts().any { it.startsWith("Offline. Angka dari ") } }
+        assertEquals(2, stock.reads)
+
+        connection.state.value = true
+        waitUntil(3) { stock.reads }
+        waitUntil(false) { texts().any { it.startsWith("Offline. Angka dari ") } }
+    }
+
+    @Test
     fun aRowOpensItsReceiptAndBackReturnsToTheList() = runBlocking(Dispatchers.Main) {
         showReceipts()
 
@@ -1026,6 +1052,17 @@ class OwnerNavigationTest {
         override val online get() = if (updates) state else emptyFlow()
 
         override fun isOnline() = state.value
+    }
+
+    private class FakeStock : StockRepository {
+        /** Open by default, because the page has more headings than its title once it is loaded. */
+        val answer = CompletableDeferred<StockResult<List<OutletAlerts>>>()
+        var reads = 0
+
+        override suspend fun lowStock(): StockResult<List<OutletAlerts>> {
+            reads++
+            return answer.await()
+        }
     }
 
     private class FakeAccess : AccessRepository {

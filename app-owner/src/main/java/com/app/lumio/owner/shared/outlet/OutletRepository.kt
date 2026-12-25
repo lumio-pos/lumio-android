@@ -3,6 +3,7 @@ package com.app.lumio.owner.shared.outlet
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
+import kotlin.time.Duration
 
 /**
  * [zone] and [cutoff] are the values saved last. They apply from [scheduleFrom] on, which can be in
@@ -32,5 +33,6 @@ sealed interface OutletsResult {
 
     data object NoConnection : OutletsResult
 
-    data object Failed : OutletsResult
+    /** The next try may come after [retryAfter] at the earliest. */
+    data class Failed(val retryAfter: Duration = Duration.ZERO) : OutletsResult
 }
