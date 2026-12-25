@@ -74,11 +74,13 @@ class ComponentRule : ExternalResource() {
     /** Sends a real touch, because the click action of the semantics would skip the pressed state. */
     fun tap(find: (List<SemanticsNode>) -> SemanticsNode) = tapAt(nodes { find(it).boundsInRoot.center })
 
-    /** The [position] is in pixels, from the top left of the window that [nodes] reads. */
-    fun tapAt(position: Offset) {
+    /**
+     * The [position] is in pixels, from the top left of the window that [nodes] reads. [down] is when the finger
+     * touches the screen, as the system counts the time.
+     */
+    fun tapAt(position: Offset, down: Long = SystemClock.uptimeMillis()) {
         // A dialog or a menu that was just opened gets its window on the next frame.
         waitForFrame()
-        val down = SystemClock.uptimeMillis()
         for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
             instrumentation.runOnMainSync {
                 val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, position.x, position.y, 0)

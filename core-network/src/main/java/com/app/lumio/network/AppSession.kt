@@ -53,8 +53,8 @@ interface TokenStorage {
 }
 
 /**
- * Knows who is signed in. The lock is never held during a request, so a sign-out takes effect at
- * once, even while a refresh runs.
+ * Knows who is signed in. The lock is never held during a request, so a slow API does not hold up
+ * those who ask.
  */
 internal class AppSession(
     private val storage: TokenStorage,
@@ -86,9 +86,6 @@ internal class AppSession(
         inUse.value = SignIn(tokens)
     }
 
-    /** Returns the sign-in that ended, so that the API can end it too. */
-    suspend fun end(): SignIn? = locked { inUse.value.also { remove() } }
-
     private suspend fun remove() {
         storage.clear()
         inUse.value = null
@@ -107,13 +104,20 @@ internal class AppSession(
 
     /**
      * One sign-in of one user. A request keeps the one it started with, so it never goes out with
-     * the tokens of the next user. After the sign-out, a refresh changes nothing on the device.
+     * the tokens of the next user. After its end, a refresh changes nothing on the device.
      */
     inner class SignIn(private var tokens: AppTokens) {
         private val refreshLock = Mutex()
 
         @Volatile
         private var lastFailure: FailedRefresh? = null
+
+        /** While true, a refused refresh is the end that the user asked for, whichever request finds it. */
+        @Volatile
+        var isSigningOut = false
+
+        /** Forgets the tokens on the device. Does nothing when this sign-in is over already. */
+        suspend fun end() = locked { if (inUse.value === this) remove() }
 
         /** Waits for a running refresh, because that ends the access token in use. */
         suspend fun tokens(): AppTokens = refreshLock.withLock { tokens }
@@ -150,7 +154,7 @@ internal class AppSession(
                 if (isRefused) {
                     locked {
                         if (inUse.value === this) {
-                            endedByApi = true
+                            endedByApi = !isSigningOut
                             remove()
                         }
                     }

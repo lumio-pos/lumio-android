@@ -13,8 +13,16 @@ interface SessionRepository {
 
     suspend fun signIn(email: String, password: String): SignInResult
 
-    /** Works without a connection too. */
-    suspend fun signOut()
+    /** Needs a connection. The user stays signed in unless the result is [SignOutResult.SignedOut]. */
+    suspend fun signOut(): SignOutResult
+}
+
+enum class SignOutResult {
+    SignedOut,
+    NoConnection,
+
+    /** The API did not answer in time or has an outage. It may have ended the session all the same. */
+    NoAnswer,
 }
 
 sealed interface SignInResult {

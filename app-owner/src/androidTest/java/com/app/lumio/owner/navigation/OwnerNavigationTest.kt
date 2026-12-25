@@ -11,6 +11,7 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -49,6 +50,7 @@ import com.app.lumio.owner.feature.signin.domain.AccessRepository
 import com.app.lumio.owner.feature.signin.domain.Profile
 import com.app.lumio.owner.feature.signin.domain.SessionRepository
 import com.app.lumio.owner.feature.signin.domain.SignInResult
+import com.app.lumio.owner.feature.signin.domain.SignOutResult
 import com.app.lumio.owner.feature.stock.domain.OutletAlerts
 import com.app.lumio.owner.feature.stock.domain.StockRepository
 import com.app.lumio.owner.feature.stock.domain.StockResult
@@ -116,8 +118,12 @@ class OwnerNavigationTest {
     /** The back of the system and the arrow in the form do the same. */
     private val waysBack = listOf<() -> Unit>({ goBack() }, { tap(BACK) })
 
+    /** A dialog has a window of its own, which [nodes] does not read. */
+    private val roots = mutableListOf<ViewRootForTest>()
+
     @Before
     fun open() {
+        ViewRootForTest.onViewCreatedCallback = { roots += it }
         val intent = Intent(instrumentation.targetContext, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         activity = instrumentation.startActivitySync(intent) as MainActivity
@@ -157,6 +163,7 @@ class OwnerNavigationTest {
     @After
     fun close() {
         instrumentation.removeMonitor(browser)
+        ViewRootForTest.onViewCreatedCallback = null
         instrumentation.runOnMainSync { activity.finish() }
     }
 
@@ -179,8 +186,10 @@ class OwnerNavigationTest {
 
         waitUntil(listOf("Beranda", "Transaksi", "Stok", "Akun")) { tabLabels() }
         openTab("Akun")
-        tap("Keluar")
+        signOut()
         waitUntil("welcome") { shownScreen() }
+        waitUntil(null) { dialog() }
+        assertFalse("back leaves the app", activity.onBackPressedDispatcher.hasEnabledCallbacks())
         tap("Masuk dengan email")
         waitUntil("form") { shownScreen() }
         assertFormIsEmpty()
@@ -721,7 +730,7 @@ class OwnerNavigationTest {
     }
 
     @Test
-    fun aTapOnKeluarWhileAkunFadesOutDoesNotSignOut() = runBlocking(Dispatchers.Main) {
+    fun aTapOnKeluarWhileAkunFadesOutOpensNoDialog() = runBlocking(Dispatchers.Main) {
         signIn()
         openTab("Akun")
 
@@ -733,18 +742,100 @@ class OwnerNavigationTest {
                 tap("Keluar")
                 taps++
                 delay(20.milliseconds)
+                assertNull(dialog())
             }
         }
 
         assertTrue("Akun was gone before the first tap", taps > 0)
         waitUntil(HOME) { title() }
-        assertEquals(true, session.state.value)
+        assertNull(dialog())
+    }
+
+    @Test
+    fun cancelAndBackCloseTheQuestionAndSendNothing() = runBlocking(Dispatchers.Main) {
+        signIn()
+        openTab("Akun")
+
+        for (close in listOf<suspend () -> Unit>({ tapInDialog("Batal") }, { goBackInDialog() })) {
+            askToSignOut()
+            close()
+            waitUntil(null) { dialog() }
+            assertEquals("Akun", title())
+        }
+
+        assertEquals("signed-in", shownPart())
+        assertEquals(0, session.signOuts)
+    }
+
+    @Test
+    fun aSignOutThatFailsSaysWhyAndCanBeTriedAgain() = runBlocking(Dispatchers.Main) {
+        signIn()
+        openTab("Akun")
+
+        connection.state.value = false
+        session.signOutAnswer = CompletableDeferred(SignOutResult.NoConnection)
+        signOut()
+        waitUntil(true) { SIGN_OUT_OFFLINE in dialogTexts() }
+        assertEquals("signed-in", shownPart())
+
+        connection.state.value = true
+        session.signOutAnswer = CompletableDeferred(SignOutResult.NoAnswer)
+        tapInDialog("Coba lagi")
+        waitUntil(true) { NO_ANSWER in dialogTexts() }
+        assertEquals("signed-in", shownPart())
+
+        session.signOutAnswer = CompletableDeferred(SignOutResult.SignedOut)
+        tapInDialog("Coba lagi")
+        waitUntil("welcome") { shownScreen() }
+        waitUntil(null) { dialog() }
+        assertEquals(3, session.signOuts)
+    }
+
+    @Test
+    fun aRunningSignOutIsSentOnceAndCannotBeLeft() = runBlocking(Dispatchers.Main) {
+        session.signOutAnswer = CompletableDeferred()
+        signIn()
+        openTab("Akun")
+        askToSignOut()
+
+        val confirm = inDialog("Keluar").config[SemanticsActions.OnClick].action!!
+        repeat(2) { confirm() }
+        waitUntil(true) { isOffInDialog("Batal") }
+        goBackInDialog()
+        // Longer than a dialog needs to close.
+        delay(500.milliseconds)
+
+        assertTrue(SIGN_OUT in dialogTexts())
+        assertEquals("Akun", title())
+        assertEquals(1, session.signOuts)
+
+        session.signOutAnswer.complete(SignOutResult.SignedOut)
+        waitUntil("welcome") { shownScreen() }
+        waitUntil(null) { dialog() }
+    }
+
+    @Test
+    fun aRecreatedActivityStillShowsTheRunningSignOut() = runBlocking(Dispatchers.Main) {
+        session.signOutAnswer = CompletableDeferred()
+        signIn()
+        openTab("Akun")
+        signOut()
+        waitUntil(true) { isOffInDialog("Batal") }
+        val before = dialog()
+
+        show(restored = saved.performSave())
+
+        waitUntil(true) { dialog() != before && SIGN_OUT in dialogTexts() }
+        assertTrue(isOffInDialog("Batal"))
+        session.signOutAnswer.complete(SignOutResult.SignedOut)
+        waitUntil("welcome") { shownScreen() }
+        assertEquals(1, session.signOuts)
     }
 
     @Test
     fun theNextUserStartsOnBerandaWithNoPageOfTheLastOne() = runBlocking(Dispatchers.Main) {
-        val waysOut = listOf<() -> Unit>(
-            { tap("Keluar") },
+        val waysOut = listOf<suspend () -> Unit>(
+            { signOut() },
             {
                 session.endedByApi = true
                 session.state.value = false
@@ -757,6 +848,7 @@ class OwnerNavigationTest {
             waitUntil(FIRST) { title() }
             openPageInStock()
             openTab("Akun")
+            assertNull("the dialog of the last user", dialog())
 
             val built = pagesBuilt
             val viewModel = pages.viewModel
@@ -777,7 +869,7 @@ class OwnerNavigationTest {
         signIn()
         waitUntil(true) { "Rp\u00A01.000" in texts() }
         openTab("Akun")
-        tap("Keluar")
+        signOut()
         waitUntil("signed-out") { shownPart() }
         assertEquals(1, dashboards)
 
@@ -955,6 +1047,17 @@ class OwnerNavigationTest {
         waitUntil(tabs) { tabLabels() }
     }
 
+    /** From the page of Akun. */
+    private suspend fun signOut() {
+        askToSignOut()
+        tapInDialog("Keluar")
+    }
+
+    private suspend fun askToSignOut() {
+        tap("Keluar")
+        waitUntil(true) { SIGN_OUT in dialogTexts() }
+    }
+
     private suspend fun openTab(name: String) {
         tap(name)
         waitUntil(if (name == "Beranda") HOME else name) { title() }
@@ -984,6 +1087,13 @@ class OwnerNavigationTest {
     }
 
     private fun goBack() = activity.onBackPressedDispatcher.onBackPressed()
+
+    /** A real key, because the dispatcher of the activity does not reach a dialog. */
+    private suspend fun goBackInDialog() {
+        waitUntil(true) { dialog()?.view?.hasWindowFocus() }
+        // Not on the main thread, because `input` waits until the app has handled the event.
+        withContext(Dispatchers.IO) { shell("input keyevent BACK") }
+    }
 
     private fun isKeyboardVisible() = ViewCompat.getRootWindowInsets(activity.window.decorView)
         ?.isVisible(WindowInsetsCompat.Type.ime())
@@ -1047,6 +1157,23 @@ class OwnerNavigationTest {
     private fun SemanticsNode.isFocused() = config.getOrNull(SemanticsProperties.Focused)
 
     private fun SemanticsNode.error() = config.getOrNull(SemanticsProperties.Error)
+
+    /** Null while no dialog shows. */
+    private fun dialog() = roots.lastOrNull {
+        it.view.isAttachedToWindow && it.view.height > 0 && it.view.rootView !== activity.window.decorView
+    }
+
+    private fun dialogNodes() =
+        dialog()?.semanticsOwner?.getAllSemanticsNodes(mergingEnabled = true).orEmpty()
+
+    private fun dialogTexts() = dialogNodes().flatMap { it.label() }
+
+    private fun inDialog(button: String) =
+        dialogNodes().single { button in it.label() && SemanticsActions.OnClick in it.config }
+
+    private fun isOffInDialog(button: String) = SemanticsProperties.Disabled in inDialog(button).config
+
+    private fun tapInDialog(button: String) = inDialog(button).config[SemanticsActions.OnClick].action!!.invoke()
 
     /** The nodes as TalkBack gets them, so a button carries its label. */
     private fun nodes(): List<SemanticsNode> {
@@ -1123,6 +1250,8 @@ class OwnerNavigationTest {
         var answer: SignInResult = SignInResult.SignedIn
         var apiAnswers = CompletableDeferred(Unit)
         var running = 0
+        var signOutAnswer = CompletableDeferred(SignOutResult.SignedOut)
+        var signOuts = 0
 
         override val signedIn = state.filterNotNull()
         override var endedByApi = false
@@ -1138,8 +1267,11 @@ class OwnerNavigationTest {
             return answer
         }
 
-        override suspend fun signOut() {
-            state.value = false
+        override suspend fun signOut(): SignOutResult {
+            signOuts++
+            val answer = signOutAnswer.await()
+            if (answer == SignOutResult.SignedOut) state.value = false
+            return answer
         }
     }
 
@@ -1283,5 +1415,8 @@ class OwnerNavigationTest {
         const val SHOW_PASSWORD = "Tampilkan kata sandi"
         const val HIDE_PASSWORD = "Sembunyikan kata sandi"
         const val BACK = "Kembali"
+        const val SIGN_OUT = "Keluar dari Lumio Owner?"
+        const val SIGN_OUT_OFFLINE =
+            "Kamu sedang offline. Sambungkan ke internet, supaya notifikasi di HP ini ikut berhenti."
     }
 }

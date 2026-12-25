@@ -4,8 +4,6 @@ import com.app.lumio.owner.feature.account.domain.Account
 import com.app.lumio.owner.feature.account.domain.AccountRepository
 import com.app.lumio.owner.feature.account.domain.AccountResult
 import com.app.lumio.owner.feature.account.domain.Role
-import com.app.lumio.owner.feature.signin.domain.SessionRepository
-import com.app.lumio.owner.feature.signin.domain.SignInResult
 import com.app.lumio.owner.shared.connection.Connection
 import com.app.lumio.owner.shared.stale.StaleReason
 import java.time.Instant
@@ -17,7 +15,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -28,7 +25,6 @@ class AccountViewModelTest {
     private val scope = CoroutineScope(Dispatchers.Unconfined)
     private val accounts = FakeAccounts()
     private val connection = FakeConnection()
-    private val session = FakeSession()
     private var time = MORNING
     private val pauses = mutableListOf<Duration>()
     private val pauseEnds = Channel<Unit>(Channel.UNLIMITED)
@@ -187,16 +183,7 @@ class AccountViewModelTest {
         assertEquals(2, accounts.requests.size)
     }
 
-    @Test
-    fun `signing out does not wait for the account`() {
-        follow()
-
-        viewModel.signOut()
-
-        assertEquals(1, session.signOuts)
-    }
-
-    private fun viewModel() = AccountViewModel(accounts, connection, session, now = { time }, scope = scope) {
+    private fun viewModel() = AccountViewModel(accounts, connection, now = { time }) {
         pauses += it
         pauseEnds.receive()
     }
@@ -218,19 +205,6 @@ class AccountViewModelTest {
         override val online = MutableStateFlow(true)
 
         override fun isOnline() = online.value
-    }
-
-    private class FakeSession : SessionRepository {
-        var signOuts = 0
-
-        override val signedIn = flowOf(true)
-        override val endedByApi = false
-
-        override suspend fun signIn(email: String, password: String) = SignInResult.SignedIn
-
-        override suspend fun signOut() {
-            signOuts++
-        }
     }
 
     private companion object {

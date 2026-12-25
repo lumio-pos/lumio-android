@@ -35,6 +35,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -47,6 +48,7 @@ class LumioApi internal constructor(
     baseUrl: String = "https://api.lumiopos.com",
     requestTimeout: Duration = 30.seconds,
     private val streamSilence: Duration = 40.seconds,
+    private val signOutPatience: Duration = 20.seconds,
 ) {
     constructor(storage: TokenStorage) : this(OkHttp.create(), storage)
 
@@ -77,12 +79,25 @@ class LumioApi internal constructor(
         post<AppTokens>("/auth/app/sign-in", jsonOf(AppSessionCreate(email, password))).map { session.start(it) }
 
     /**
-     * Signs out of the owner app. The device forgets the tokens first, so [signedIn] turns false at
-     * once. When the API cannot be reached, the session there ends by itself after at most 30 days.
+     * Signs out of the owner app, first at the API and then on the device. After a failure the user
+     * is still signed in and can try again, also when the API ended the session and its answer got lost.
      */
-    suspend fun deleteSession() {
-        withContext(NonCancellable) {
-            session.end()?.authorized { post<Unit?>("/auth/sign-out", sentOnce(byteArrayOf()), it) }
+    suspend fun deleteSession(): ApiResult<Unit> = withContext(NonCancellable) {
+        val signIn = session.current() ?: return@withContext ApiResult.Success(Unit)
+        signIn.isSigningOut = true
+        // A refresh inside it can take minutes. It goes on after this time and stores its tokens for the next try.
+        val result = withTimeoutOrNull(signOutPatience) {
+            signIn.authorized { post<Unit?>("/auth/sign-out", sentOnce(byteArrayOf()), it) }
+        } ?: ApiResult.NoAnswer
+        // The session is over too when the API refuses a new token, or when a refresh found its end meanwhile.
+        val isOver = result !is ApiResult.Failure || result.isRejectedWith(NOT_SIGNED_IN) ||
+            session.current() !== signIn
+        if (isOver) {
+            signIn.end()
+            ApiResult.Success(Unit)
+        } else {
+            signIn.isSigningOut = false
+            result
         }
     }
 

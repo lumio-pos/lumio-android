@@ -25,4 +25,11 @@
     <!-- The time comes from stale_time or stale_time_other_day. -->
     <string name="account_offline">Offline. Data dari %1$s.</string>
     <string name="account_no_answer">Lumio belum merespons. Data dari %1$s.</string>
+
+    <string name="sign_out_title">Keluar dari Lumio Owner?</string>
+    <string name="sign_out_body">Notifikasi berhenti di HP ini. Penjualan, stok, dan perangkat kasir tidak berubah.</string>
+    <string name="sign_out_failed_title">Belum bisa keluar</string>
+    <string name="sign_out_offline_body">Kamu sedang offline. Sambungkan ke internet, supaya notifikasi di HP ini ikut berhenti.</string>
+    <string name="sign_out_no_answer_body">Lumio belum merespons. Coba lagi.</string>
+    <string name="sign_out_cancel">Batal</string>
 </resources>

@@ -2,6 +2,7 @@
 
 ## v0.1.0
 
+- 38 feat: ask before the owner signs out LUM-281
 - 37 feat: show the owner account and subscription on Akun LUM-280
 - 36 feat: show the whole stock of one outlet LUM-278
 - 35 fix: tell TalkBack when a button is loading LUM-301
