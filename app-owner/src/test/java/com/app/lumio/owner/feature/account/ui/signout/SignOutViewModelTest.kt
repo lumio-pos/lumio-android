@@ -1,13 +1,12 @@
 package com.app.lumio.owner.feature.account.ui.signout
 
+import com.app.lumio.owner.FakeConnection
 import com.app.lumio.owner.feature.signin.domain.SessionRepository
 import com.app.lumio.owner.feature.signin.domain.SignInResult
 import com.app.lumio.owner.feature.signin.domain.SignOutResult
-import com.app.lumio.owner.shared.connection.Connection
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -118,11 +117,5 @@ class SignOutViewModelTest {
 
         override suspend fun signOut(): SignOutResult =
             CompletableDeferred<SignOutResult>().also { requests += it }.await()
-    }
-
-    private class FakeConnection : Connection {
-        override val online = MutableStateFlow(true)
-
-        override fun isOnline() = online.value
     }
 }

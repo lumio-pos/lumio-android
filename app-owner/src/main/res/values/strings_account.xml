@@ -27,6 +27,32 @@
     <string name="account_offline">Offline. Data dari %1$s.</string>
     <string name="account_no_answer">Lumio belum merespons. Data dari %1$s.</string>
 
+    <string name="outlet_title">Outlet</string>
+    <string name="outlet_active">Aktif</string>
+    <string name="outlet_archived">Diarsipkan</string>
+    <!-- Active outlets, archived outlets. -->
+    <string name="outlet_count_both">%1$s aktif · %2$s diarsipkan</string>
+    <string name="outlet_count_active">%1$s aktif</string>
+    <string name="outlet_list_note">Outlet ditambah, diubah, dan diarsipkan di back office.</string>
+    <string name="outlet_empty_title">Belum ada outlet</string>
+    <string name="outlet_empty_body">Tambahkan outlet di back office.</string>
+    <string name="outlet_no_access">Peranmu tidak bisa melihat outlet.</string>
+    <string name="outlet_gone">Outlet ini tidak bisa dilihat lagi.</string>
+    <string name="outlet_status">Status</string>
+    <string name="outlet_address">Alamat</string>
+    <string name="outlet_phone">Telepon</string>
+    <string name="outlet_missing_value">Belum diisi</string>
+    <string name="outlet_zone">Zona waktu</string>
+    <!-- WIB, WITA or WIT, then the hours with their sign. -->
+    <string name="outlet_zone_value">%1$s (UTC%2$s)</string>
+    <string name="outlet_day_start">Hari bisnis mulai</string>
+    <string name="outlet_day_before">Penjualan sebelum %1$s masuk ke hari sebelumnya.</string>
+    <string name="outlet_day_calendar">Hari bisnis sama dengan tanggal kalender.</string>
+    <string name="outlet_day_change">Zona waktu dan jam ini berlaku mulai %1$s.</string>
+    <string name="outlet_sales">Lihat penjualan outlet</string>
+    <string name="outlet_active_note">Data outlet diubah di back office.</string>
+    <string name="outlet_archived_note">Outlet ini sudah tidak dipakai. Penjualan lamanya tetap bisa dilihat.</string>
+
     <string name="about_title">Tentang aplikasi</string>
     <string name="about_app_name">Lumio Owner</string>
     <string name="about_row_detail">Lumio Owner %1$s</string>

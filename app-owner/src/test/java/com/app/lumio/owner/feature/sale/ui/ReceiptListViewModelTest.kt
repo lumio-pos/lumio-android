@@ -170,6 +170,22 @@ class ReceiptListViewModelTest {
     }
 
     @Test
+    fun `an outlet that was archived after the last read still opens with all dates`() {
+        open()
+        outlets.answer = OutletsResult.Loaded(listOf(BINTARO, DENPASAR.copy(isActive = false)))
+        val gate = CompletableDeferred<Unit>()
+        outlets.gate = gate
+
+        viewModel.show(SalesFilter("denpasar", Period.All))
+        assertEquals("the name stays while the outlets are read", "Denpasar", viewModel.state.value.outlet?.name)
+        gate.complete(Unit)
+
+        assertEquals(SalesFilter("denpasar", Period.All), viewModel.state.value.filter)
+        assertEquals(listOf(Request("denpasar", days = null)), sales.requests.drop(1))
+        assertEquals(2, outlets.reads)
+    }
+
+    @Test
     fun `an outlet that the phone does not know yet is looked up`() {
         open()
         outlets.answer = OutletsResult.Loaded(ACTIVE + BINTARO.copy(id = "new"))

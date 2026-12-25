@@ -19,12 +19,15 @@ import com.app.lumio.designsystem.LumioTheme
 import com.app.lumio.owner.ScreenRule
 import com.app.lumio.owner.feature.account.domain.Account
 import com.app.lumio.owner.feature.account.domain.Role
+import com.app.lumio.owner.feature.account.ui.outlet.OutletsState
+import com.app.lumio.owner.shared.outlet.Outlet
 import com.app.lumio.owner.shared.stale.StaleReason
 import com.app.lumio.owner.shared.subscription.Subscription
 import com.app.lumio.owner.texts
 import com.app.lumio.owner.waitUntil
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.util.TimeZone
 import kotlin.time.Duration.Companion.milliseconds
@@ -55,6 +58,7 @@ class AccountContentTest {
     private var retries = 0
     private var signOuts = 0
     private var abouts = 0
+    private var outletTaps = 0
 
     @Test
     fun eachStateSaysWhatItMeansAndWhoCanChangeIt() = runBlocking(Dispatchers.Main) {
@@ -164,6 +168,42 @@ class AccountContentTest {
     }
 
     @Test
+    fun theRowOfTheOutletsCountsThem() = runBlocking(Dispatchers.Main) {
+        val counts = mapOf(
+            outlets(active = 4, archived = 1) to "4 aktif · 1 diarsipkan",
+            outlets(active = 4, archived = 0) to "4 aktif",
+            outlets(active = 0, archived = 1) to "0 aktif · 1 diarsipkan",
+            outlets(active = 0, archived = 0) to "Belum ada outlet",
+        )
+        for ((outlets, count) in counts) {
+            show(loaded(OWNER), outlets = outlets)
+            waitUntil(listOf("Outlet", count)) { outletRow() }
+        }
+    }
+
+    @Test
+    fun theOutletsCanBeOpenedBeforeTheyAreCounted() = runBlocking(Dispatchers.Main) {
+        val states = listOf(OutletsState.Loading, OutletsState.Failed, OutletsState.NoAccess)
+        for ((index, outlets) in states.withIndex()) {
+            show(AccountState.Failed, outlets = outlets)
+            waitUntil(listOf("Outlet")) { outletRow() }
+            screen.tap("Outlet")
+            waitUntil(index + 1) { outletTaps }
+        }
+    }
+
+    @Test
+    fun aRoleThatMayNotSeeOutletsGetsNoRow() = runBlocking(Dispatchers.Main) {
+        show(loaded(MANAGER), outlets = outlets(active = 2, archived = 0))
+        waitForTexts("Outlet")
+
+        show(loaded(MANAGER), outlets = null)
+
+        waitForTexts("Tentang aplikasi")
+        assertFalse("Outlet" in texts())
+    }
+
+    @Test
     fun aFailedPageCanBeLoadedAgain() = runBlocking(Dispatchers.Main) {
         show(AccountState.Failed)
         waitForTexts("Gagal memuat", "Coba lagi")
@@ -238,21 +278,36 @@ class AccountContentTest {
         stale: StaleReason? = null,
     ) = AccountState.Loaded(account, readAt, now, stale)
 
-    private fun show(state: AccountState, fontScale: Float = 1f) = screen.show {
+    private fun outlets(active: Int, archived: Int) = OutletsState.Loaded(
+        active = List(active) { OUTLET },
+        archived = List(archived) { OUTLET.copy(isActive = false) },
+        readAt = NOW,
+        stale = null,
+    )
+
+    private fun outletRow() = screen.nodes().map { it.texts() }.find { "Outlet" in it }
+
+    private fun show(
+        state: AccountState,
+        fontScale: Float = 1f,
+        outlets: OutletsState? = outlets(active = 4, archived = 1),
+    ) = screen.show {
         LumioTheme {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-                Content(state)
+                Content(state, outlets)
             }
         }
     }
 
     @Composable
-    private fun Content(state: AccountState) = AccountContent(
+    private fun Content(state: AccountState, outlets: OutletsState? = null) = AccountContent(
         state = state,
         onRetry = { retries++ },
         onSignOut = { signOuts++ },
         version = "1.2.3",
         onAbout = { abouts++ },
+        outlets = outlets,
+        onOutlets = { outletTaps++ },
         contentPadding = PaddingValues(),
     )
 
@@ -285,6 +340,16 @@ class AccountContentTest {
         const val WIT = "Asia/Jayapura"
         val NOW: Instant = Instant.parse("2026-12-20T07:32:00Z")
         val ANOTHER_DAY: Instant = Instant.parse("2026-12-19T04:58:00Z")
+        val OUTLET = Outlet(
+            id = "bintaro",
+            name = "Bintaro",
+            address = null,
+            phone = null,
+            zone = ZoneId.of("Asia/Jakarta"),
+            cutoff = LocalTime.of(4, 0),
+            scheduleFrom = null,
+            isActive = true,
+        )
         val OWNER = Account(
             businessName = "Kedai Kopi Senja",
             email = "dewi@kedaikopisenja.example",

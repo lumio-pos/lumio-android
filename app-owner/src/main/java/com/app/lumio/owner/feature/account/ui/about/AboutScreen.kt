@@ -29,7 +29,7 @@ import com.app.lumio.designsystem.TopBar
 import com.app.lumio.owner.R
 import com.app.lumio.owner.feature.account.ui.CardWithChip
 import com.app.lumio.owner.feature.account.ui.SettingsRow
-import com.app.lumio.owner.feature.account.ui.SettingsRows
+import com.app.lumio.owner.shared.ui.CardOfRows
 import kotlinx.coroutines.launch
 import com.app.lumio.designsystem.R as DesignR
 
@@ -76,7 +76,7 @@ fun AboutScreen(
                     style = LumioTypography.caption,
                 )
             }
-            SettingsRows {
+            CardOfRows {
                 val opensBrowser = stringResource(R.string.about_opens_browser)
                 SettingsRow(null, stringResource(R.string.about_terms), opensBrowser, onClick = { open(TERMS) })
                 SettingsRow(null, stringResource(R.string.about_privacy), opensBrowser, onClick = { open(PRIVACY) })

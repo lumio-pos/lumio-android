@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
@@ -71,8 +72,15 @@ internal fun SignedInPart(
     // Also those of tabs that do not show, or a restored tab would be lost before the permissions are read.
     val stacks = OwnerTab.entries.associateWith { tab -> key(tab) { rememberNavBackStack(tab.root) } }
     val tabs = remember { OwnerTabs(stacks, chosen, permissions) }
-    val provider = remember {
-        entryProvider<NavKey> { for (part in pages()) with(part) { add(tabs, viewModels) } }
+    val providers = remember {
+        val pageOf = entryProvider<NavKey> { for (part in pages()) with(part) { add(tabs, viewModels) } }
+        OwnerTab.entries.associateWith { tab ->
+            { key: NavKey ->
+                val entry = pageOf(key)
+                // Beranda and the selected tab are in one NavDisplay, and both can hold the same page.
+                NavEntry(key, "$tab/${entry.contentKey}", entry.metadata) { entry.Content() }
+            }
+        }
     }
     // One list per tab. In a joined list, leaving a tab would count as closing its pages.
     val entries = OwnerTab.entries.associateWith { tab ->
@@ -80,7 +88,7 @@ internal fun SignedInPart(
             rememberDecoratedNavEntries(
                 stacks.getValue(tab),
                 listOf(rememberSaveableStateHolderNavEntryDecorator()),
-                provider,
+                providers.getValue(tab),
             )
         }
     }
