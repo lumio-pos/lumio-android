@@ -1,10 +1,10 @@
 package com.app.lumio.owner.feature.account.ui
 
+import com.app.lumio.owner.FakeConnection
 import com.app.lumio.owner.feature.account.domain.Account
 import com.app.lumio.owner.feature.account.domain.AccountRepository
 import com.app.lumio.owner.feature.account.domain.AccountResult
 import com.app.lumio.owner.feature.account.domain.Role
-import com.app.lumio.owner.shared.connection.Connection
 import com.app.lumio.owner.shared.stale.StaleReason
 import java.time.Instant
 import kotlin.time.Duration
@@ -14,7 +14,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -199,12 +198,6 @@ class AccountViewModelTest {
 
         override suspend fun load(): AccountResult =
             CompletableDeferred<AccountResult>().also { requests += it }.await()
-    }
-
-    private class FakeConnection : Connection {
-        override val online = MutableStateFlow(true)
-
-        override fun isOnline() = online.value
     }
 
     private companion object {

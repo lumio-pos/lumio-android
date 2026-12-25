@@ -56,11 +56,11 @@ import com.app.lumio.model.zoneAbbreviation
 import com.app.lumio.owner.R
 import com.app.lumio.owner.shared.stale.StaleBanner
 import com.app.lumio.owner.shared.ui.CardRow
+import com.app.lumio.owner.shared.ui.CardSection
 import com.app.lumio.owner.shared.ui.IconChip
 import com.app.lumio.owner.shared.ui.LoadFailed
 import com.app.lumio.owner.shared.ui.NameAndValue
 import com.app.lumio.owner.shared.ui.NoAccess
-import com.app.lumio.owner.shared.ui.SectionHead
 import com.app.lumio.owner.shared.ui.SkeletonBlock
 import com.app.lumio.owner.shared.ui.Tappable
 import com.app.lumio.owner.shared.ui.card
@@ -350,17 +350,11 @@ private fun NoSales(isReadOnly: Boolean) {
 /** [count] is null while the outlets load. */
 @Composable
 private fun OutletSection(count: Int?, rows: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(LumioSpace.space8)) {
-        SectionHead(
-            title = stringResource(R.string.dashboard_outlets),
-            note = count?.let { stringResource(R.string.dashboard_outlet_count, formatNumber(it.toLong())) },
-        )
-        Column(
-            modifier = Modifier.card().padding(LumioSpace.space4),
-            verticalArrangement = Arrangement.spacedBy(LumioSpace.space4),
-            content = rows,
-        )
-    }
+    CardSection(
+        title = stringResource(R.string.dashboard_outlets),
+        note = count?.let { stringResource(R.string.dashboard_outlet_count, formatNumber(it.toLong())) },
+        rows = rows,
+    )
 }
 
 @Composable

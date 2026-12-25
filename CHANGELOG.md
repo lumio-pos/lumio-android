@@ -2,6 +2,7 @@
 
 ## v0.1.0
 
+- 41 feat: list the outlets of the business under Akun LUM-282
 - 40 feat: open the sales of one outlet from Beranda LUM-275
 - 39 feat: show the version, the terms and the licences LUM-284
 - 38 feat: ask before the owner signs out LUM-281

@@ -51,25 +51,29 @@ import com.app.lumio.owner.R
 import com.app.lumio.owner.feature.account.domain.Account
 import com.app.lumio.owner.feature.account.domain.Role
 import com.app.lumio.owner.feature.account.domain.daysLeft
-import com.app.lumio.owner.shared.stale.StaleReason
-import com.app.lumio.owner.shared.stale.staleTime
+import com.app.lumio.owner.feature.account.ui.outlet.OutletsState
 import com.app.lumio.owner.shared.subscription.Subscription
 import com.app.lumio.owner.shared.subscription.billingZone
 import com.app.lumio.owner.shared.ui.LoadFailed
 import com.app.lumio.owner.shared.ui.SectionHead
 import com.app.lumio.owner.shared.ui.SkeletonBlock
 import com.app.lumio.owner.shared.ui.card
-import java.time.Instant
 import java.time.LocalDate
 import com.app.lumio.designsystem.R as DesignR
 
-/** [contentPadding] is the room that the bar with the tabs and the sides of the phone take. */
+/**
+ * [contentPadding] is the room that the bar with the tabs and the sides of the phone take. [outlets] is null
+ * when the user may not see them.
+ */
 @Composable
 fun AccountScreen(
     viewModel: AccountViewModel,
+    onRetry: () -> Unit,
     onSignOut: () -> Unit,
     version: String,
     onAbout: () -> Unit,
+    outlets: OutletsState?,
+    onOutlets: () -> Unit,
     contentPadding: PaddingValues,
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -78,10 +82,12 @@ fun AccountScreen(
     }
     AccountContent(
         state = viewModel.state,
-        onRetry = viewModel::retry,
+        onRetry = onRetry,
         onSignOut = onSignOut,
         version = version,
         onAbout = onAbout,
+        outlets = outlets,
+        onOutlets = onOutlets,
         contentPadding = contentPadding,
     )
 }
@@ -93,6 +99,8 @@ internal fun AccountContent(
     onSignOut: () -> Unit,
     version: String,
     onAbout: () -> Unit,
+    outlets: OutletsState?,
+    onOutlets: () -> Unit,
     contentPadding: PaddingValues,
 ) {
     Column(Modifier.fillMaxSize()) {
@@ -116,8 +124,16 @@ internal fun AccountContent(
                     AccountState.Failed -> LoadFailed(onRetry)
                     is AccountState.Loaded -> LoadedAccount(state)
                 }
-                // Everything in it is on the phone, so it does not wait for the account.
+                // No row needs the account, so the card does not wait for it.
                 SettingsCard(Modifier.ignoreTapsRightAfter(state::class)) {
+                    if (outlets != null) {
+                        SettingsRow(
+                            icon = DesignR.drawable.ic_storefront,
+                            title = stringResource(R.string.outlet_title),
+                            detail = outletCounts(outlets),
+                            onClick = onOutlets,
+                        )
+                    }
                     SettingsRow(
                         icon = DesignR.drawable.ic_info,
                         title = stringResource(R.string.about_title),
@@ -169,6 +185,19 @@ private fun LoadedAccount(state: AccountState.Loaded) {
     }
 }
 
+/** Null until the outlets are read. */
+@Composable
+private fun outletCounts(outlets: OutletsState): String? {
+    if (outlets !is OutletsState.Loaded) return null
+    val active = formatNumber(outlets.active.size.toLong())
+    return when {
+        outlets.archived.isNotEmpty() ->
+            stringResource(R.string.outlet_count_both, active, formatNumber(outlets.archived.size.toLong()))
+        outlets.active.isNotEmpty() -> stringResource(R.string.outlet_count_active, active)
+        else -> stringResource(R.string.outlet_empty_title)
+    }
+}
+
 @Composable
 private fun BackOfficeNote(managesBilling: Boolean) {
     Text(
@@ -176,18 +205,6 @@ private fun BackOfficeNote(managesBilling: Boolean) {
         color = LumioColors.textSecondary,
         style = LumioTypography.caption,
     )
-}
-
-@Composable
-private fun StaleData(reason: StaleReason, readAt: Instant) {
-    val time = staleTime(readAt)
-    when (reason) {
-        StaleReason.Offline -> StatusBanner(
-            message = stringResource(R.string.account_offline, time),
-            icon = painterResource(DesignR.drawable.ic_wifi_slash),
-        )
-        StaleReason.NoAnswer -> StatusBanner(stringResource(R.string.account_no_answer, time))
-    }
 }
 
 @Composable

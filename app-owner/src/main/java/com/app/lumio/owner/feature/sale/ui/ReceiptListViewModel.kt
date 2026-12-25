@@ -150,9 +150,9 @@ class ReceiptListViewModel(
     /** Starts a new list at its top, also when [filter] is the one that shows. */
     fun show(filter: SalesFilter) {
         val outlets = state.value.outlets
-        val known = outlets.any { it.id == filter.outletId }
-        outletsRead = outletsRead && known
-        if (known) startList(filter.allowedIn(outlets), outlets) else startList(filter, emptyList())
+        // An outlet can be archived since they were read, and only then allows all dates.
+        outletsRead = outletsRead && filter.allowedIn(outlets) == filter
+        startList(filter, if (outlets.any { it.id == filter.outletId }) outlets else emptyList())
         load(Request.FirstPage)
     }
 

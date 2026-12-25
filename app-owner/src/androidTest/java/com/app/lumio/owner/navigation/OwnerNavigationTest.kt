@@ -105,6 +105,8 @@ class OwnerNavigationTest {
     private val browser = FakeBrowser()
     private val receipts = FakeSales()
     private val outlets = SalesOutlets()
+    private val accounts = FakeAccounts()
+    private val accountOutlets = SalesOutlets()
     private val sales = SalesPages({ receipts }, { outlets }, { FakeDashboard(net = 0) }, connection)
 
     /** One for each sign-in. The n-th sold n thousand rupiah. */
@@ -159,7 +161,7 @@ class OwnerNavigationTest {
                             home,
                             sales,
                             StockPages({ stock }, { FakeOutlets() }, connection),
-                            AccountPages(FakeAccounts, connection, session),
+                            AccountPages(accounts, connection, session, access, accountOutlets, sales),
                             pages,
                         )
                     },
@@ -1193,11 +1195,207 @@ class OwnerNavigationTest {
         waitUntil(true) { GRACE in texts() }
     }
 
+    @Test
+    fun anOutletOnAkunLeadsToItsSalesAndBackReturnsStepByStep() = runBlocking(Dispatchers.Main) {
+        showOutletsOnAkun()
+        waitUntil(true) { "2 aktif · 1 diarsipkan" in texts() }
+
+        repeat(2) { tap("Outlet") }
+        waitUntil("Outlet") { title() }
+        repeat(2) { tap("Denpasar") }
+        tap("Bintaro")
+        waitUntil("Denpasar") { title() }
+        repeat(2) { tap(SALES_OF_OUTLET) }
+        waitUntil(true) { showsSalesOfDenpasar() }
+        assertEquals(listOf("Akun"), selectedTabs())
+
+        goBack()
+        waitUntil(true) { showsFactsOfDenpasar() }
+        repeat(2) { tap(BACK) }
+        waitUntil("Outlet") { title() }
+        repeat(2) { tap(BACK) }
+        waitUntil("Akun") { title() }
+    }
+
+    @Test
+    fun anotherOutletShowsItsOwnFacts() = runBlocking(Dispatchers.Main) {
+        openOutlet("Denpasar")
+        waitUntil(true) { showsFactsOfDenpasar() }
+        goBack()
+        waitUntil("Outlet") { title() }
+
+        tap("Bintaro")
+
+        waitUntil("Bintaro") { title() }
+        assertTrue("WIB (UTC+7)" in texts())
+        assertFalse("WITA (UTC+8)" in texts())
+    }
+
+    @Test
+    fun theSalesOfOneOutletCanBeOpenOnBerandaAndOnAkun() = runBlocking(Dispatchers.Main) {
+        accountOutlets.answer = ALL_OUTLETS
+        access.stored = WITH_OUTLETS
+        showOutletsOnHome()
+        tap("Denpasar")
+        waitUntil(true) { showsSalesOfDenpasar() }
+
+        openTab("Akun")
+        tap("Outlet")
+        waitUntil("Outlet") { title() }
+        tap("Denpasar")
+        waitUntil(true) { showsFactsOfDenpasar() }
+        tap(SALES_OF_OUTLET)
+        waitUntil(true) { showsSalesOfDenpasar() }
+        assertEquals(listOf("Akun"), selectedTabs())
+
+        goBack()
+        waitUntil(true) { showsFactsOfDenpasar() }
+        tap("Beranda")
+        waitUntil(true) { showsSalesOfDenpasar() }
+        assertEquals(listOf("Beranda"), selectedTabs())
+        goBack()
+        waitUntil(listOf(HOME, "Per outlet")) { headings() }
+    }
+
+    @Test
+    fun anArchivedOutletLeadsToAllItsReceiptsAndBackToBeranda() = runBlocking(Dispatchers.Main) {
+        openOutlet("Depok")
+
+        repeat(2) { tap(SALES_OF_OUTLET) }
+
+        waitUntil(listOf("Transaksi")) { pageTitles() }
+        waitUntil(true) { rows(1).isNotEmpty() }
+        assertEquals(listOf("Transaksi"), selectedTabs())
+        assertEquals(SalesFilter("depok", Period.All, status = null), receiptList().state.value.filter)
+        assertEquals(1, receiptList().state.value.listId)
+        assertEquals(setOf("depok" to null), receipts.listed.toSet())
+
+        goBack()
+        waitUntil(listOf("Beranda")) { selectedTabs() }
+        waitUntil(true) { HOME in headings() }
+    }
+
+    @Test
+    fun aRoleWithoutThePermissionSeesAndReadsNoOutlets() = runBlocking(Dispatchers.Main) {
+        accountOutlets.answer = ALL_OUTLETS
+        signIn()
+        openTab("Akun")
+        waitUntil(true) { ABOUT in texts() }
+        assertFalse("Outlet" in texts())
+        assertEquals(0, accountOutlets.reads)
+
+        access.permissions.value = WITH_OUTLETS
+        waitUntil(true) { "Outlet" in texts() }
+        tap("Outlet")
+        waitUntil("Outlet") { title() }
+        tap("Denpasar")
+        waitUntil(true) { showsFactsOfDenpasar() }
+
+        access.permissions.value = BOTH
+        waitUntil(true) { "Peranmu tidak bisa melihat outlet." in texts() }
+        assertFalse(showsFactsOfDenpasar())
+    }
+
+    @Test
+    fun theOutletsAreReadOnEachPageAndWhenTheConnectionReturns() = runBlocking(Dispatchers.Main) {
+        showOutletsOnAkun()
+        waitUntil(1) { accountOutlets.reads }
+        tap("Outlet")
+        waitUntil(2) { accountOutlets.reads }
+        tap("Denpasar")
+        waitUntil(3) { accountOutlets.reads }
+        waitUntil(true) { showsFactsOfDenpasar() }
+
+        connection.state.value = false
+        waitUntil(true) { texts().any { it.startsWith("Offline. Data dari ") } }
+        assertTrue(showsFactsOfDenpasar())
+        assertEquals(3, accountOutlets.reads)
+
+        connection.state.value = true
+        waitUntil(4) { accountOutlets.reads }
+        waitUntil(false) { texts().any { it.startsWith("Offline. Data dari ") } }
+        goBack()
+        waitUntil(5) { accountOutlets.reads }
+    }
+
+    @Test
+    fun aDoubleTapOnTheRetryOfTheOutletsReadsThemOnce() = runBlocking(Dispatchers.Main) {
+        accountOutlets.answer = OutletsResult.Failed()
+        access.stored = WITH_OUTLETS
+        signIn()
+        openTab("Akun")
+        waitUntil(1) { accountOutlets.reads }
+        tap("Outlet")
+        waitUntil(2) { accountOutlets.reads }
+        waitUntil(true) { "Gagal memuat" in texts() }
+
+        accountOutlets.answer = ALL_OUTLETS
+        repeat(2) { tap("Coba lagi") }
+
+        waitUntil(true) { "Denpasar" in texts() }
+        assertEquals(3, accountOutlets.reads)
+    }
+
+    @Test
+    fun theRetryOnAkunBringsTheCountOfTheOutletsBackToo() = runBlocking(Dispatchers.Main) {
+        accounts.fails = true
+        accountOutlets.answer = OutletsResult.Failed()
+        access.stored = WITH_OUTLETS
+        signIn()
+        tap("Akun")
+        waitUntil(1) { accountOutlets.reads }
+        waitUntil(true) { "Gagal memuat" in texts() }
+
+        accounts.fails = false
+        accountOutlets.answer = ALL_OUTLETS
+        tap("Coba lagi")
+
+        waitUntil(true) { "Warung Siti" in texts() && "2 aktif · 1 diarsipkan" in texts() }
+        assertEquals(2, accountOutlets.reads)
+    }
+
+    @Test
+    fun aNewProcessShowsTheSameOutletOfAkun() = runBlocking(Dispatchers.Main) {
+        openOutlet("Denpasar")
+
+        viewModels = PartViewModels()
+        show(restored = saved.performSave())
+
+        waitUntil(true) { showsFactsOfDenpasar() }
+        assertEquals(listOf("Akun"), selectedTabs())
+        goBack()
+        waitUntil("Outlet") { title() }
+    }
+
+    /** Akun with the active outlets Bintaro and Denpasar and the archived Depok. */
+    private suspend fun showOutletsOnAkun() {
+        accountOutlets.answer = ALL_OUTLETS
+        outlets.answer = ALL_OUTLETS
+        access.stored = WITH_OUTLETS
+        outletsToday = listOf(SALES_OF_DENPASAR)
+        signIn()
+        openTab("Akun")
+    }
+
+    private suspend fun openOutlet(name: String) {
+        showOutletsOnAkun()
+        tap("Outlet")
+        waitUntil("Outlet") { title() }
+        tap(name)
+        waitUntil(name) { title() }
+    }
+
+    /** False while the page fades in, because the one below has the same title. */
+    private fun showsSalesOfDenpasar() =
+        title() == "Denpasar" && "Rp\u00A0865.000" in texts() && SALES_OF_OUTLET !in texts()
+
+    private fun showsFactsOfDenpasar() = title() == "Denpasar" && "WITA (UTC+8)" in texts()
+
     /** Beranda and Transaksi with the outlets Bintaro and Denpasar. */
     private suspend fun showOutletsOnHome() {
         outletsToday = listOf(
             OutletSales("bintaro", "Bintaro", TODAY, Sales(count = 44, netAmount = 1_120_000, refundAmount = 28_000)),
-            OutletSales("denpasar", "Denpasar", TODAY, Sales(count = 31, netAmount = 865_000, refundAmount = 0)),
+            SALES_OF_DENPASAR,
         )
         outlets.answer = OutletsResult.Loaded(listOf(BINTARO, DENPASAR))
         signIn()
@@ -1315,7 +1513,9 @@ class OwnerNavigationTest {
     /** Null while one page makes way for the next, because both are there then. */
     private fun title() = headings().singleOrNull { it !in SECTIONS }
 
-    private fun headings() = nodes().filter { SemanticsProperties.Heading in it.config }.flatMap { it.label() }
+    /** Without the count that a head can hold too. */
+    private fun headings() =
+        nodes().filter { SemanticsProperties.Heading in it.config }.mapNotNull { it.label().firstOrNull() }
 
     private fun tabLabels() = tabNodes().flatMap { it.label() }
 
@@ -1431,8 +1631,10 @@ class OwnerNavigationTest {
         }
     }
 
-    private object FakeAccounts : AccountRepository {
-        override suspend fun load() = AccountResult.Loaded(
+    private class FakeAccounts : AccountRepository {
+        var fails = false
+
+        override suspend fun load() = if (fails) AccountResult.Failed() else AccountResult.Loaded(
             Account(
                 businessName = "Warung Siti",
                 email = "siti@warungsiti.example",
@@ -1502,11 +1704,15 @@ class OwnerNavigationTest {
         }
     }
 
-    /** Loads for ever without an [answer], so that the title is the only heading on Transaksi. */
+    /** Loads for ever without an [answer], so that the title is the only heading of its page. */
     private class SalesOutlets : OutletRepository {
         var answer: OutletsResult? = null
+        var reads = 0
 
-        override suspend fun outlets(): OutletsResult = answer ?: awaitCancellation()
+        override suspend fun outlets(): OutletsResult {
+            reads++
+            return answer ?: awaitCancellation()
+        }
     }
 
     /** Two receipts, `s1` and `s2`. The item of each one names it. */
@@ -1594,8 +1800,9 @@ class OwnerNavigationTest {
 
     private companion object {
         val BOTH = setOf("sales.view", "stock.view")
+        val WITH_OUTLETS = BOTH + "outlets.view"
         /** Headings inside a page, which are not its title. */
-        val SECTIONS = setOf("Pengaturan", "Komponen", "Teks lisensi")
+        val SECTIONS = setOf("Pengaturan", "Komponen", "Teks lisensi", "Aktif", "Diarsipkan")
         val TABS = setOf("Beranda", "Transaksi", "Stok", "Akun")
 
         /** Longer than the first pause before a failed read is tried again. */
@@ -1613,7 +1820,12 @@ class OwnerNavigationTest {
             isActive = true,
         )
         val DENPASAR = BINTARO.copy(id = "denpasar", name = "Denpasar", zone = ZoneId.of("Asia/Makassar"))
+        val DEPOK = BINTARO.copy(id = "depok", name = "Depok", isActive = false)
+        const val SALES_OF_OUTLET = "Lihat penjualan outlet"
         val TODAY: LocalDate = LocalDate.of(2026, 12, 20)
+        val SALES_OF_DENPASAR =
+            OutletSales("denpasar", "Denpasar", TODAY, Sales(count = 31, netAmount = 865_000, refundAmount = 0))
+        val ALL_OUTLETS = OutletsResult.Loaded(listOf(BINTARO, DENPASAR, DEPOK))
         const val RECEIPTS_OF_TODAY = "Lihat transaksi hari ini"
         const val FIRST = "Halaman pertama"
         const val SECOND = "Halaman kedua"
