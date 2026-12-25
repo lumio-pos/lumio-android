@@ -39,6 +39,10 @@
     <string name="stale_time">pukul\u00A0%1$s</string>
     <string name="stale_time_other_day">%1$s pukul\u00A0%2$s</string>
 
+    <string name="notification_title">Notifikasi</string>
+    <string name="notification_on">Aktif di HP ini</string>
+    <string name="notification_off">Mati di HP ini</string>
+
     <string name="sign_out">Keluar</string>
 
     <string name="load_failed_title">Gagal memuat</string>

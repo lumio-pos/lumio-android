@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
@@ -73,6 +74,11 @@ class ScreenRule : ExternalResource() {
 }
 
 internal fun SemanticsNode.texts() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+
+/** `hasVisualOverflow` is also true for a whole text whose width is not fixed. */
+internal fun TextLayoutResult.isCut() = didOverflowHeight || (0 until lineCount).any {
+    isLineEllipsized(it) || getLineRight(it) - getLineLeft(it) > size.width + 1
+}
 
 /** Fails with both values when [actual] does not become [expected] within 30 seconds. */
 internal suspend fun <T> waitUntil(expected: T, actual: () -> T) {

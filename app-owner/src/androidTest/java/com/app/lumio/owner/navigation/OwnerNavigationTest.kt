@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.app.Instrumentation
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.provider.Settings
 import android.view.ViewGroup
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import androidx.compose.runtime.CompositionLocalProvider
@@ -32,6 +33,8 @@ import com.app.lumio.owner.feature.account.domain.Account
 import com.app.lumio.owner.feature.account.domain.AccountRepository
 import com.app.lumio.owner.feature.account.domain.AccountResult
 import com.app.lumio.owner.feature.account.domain.Role
+import com.app.lumio.owner.feature.alert.domain.NotificationAccess
+import com.app.lumio.owner.feature.alert.domain.NotificationState
 import com.app.lumio.owner.feature.dashboard.domain.BusinessRepository
 import com.app.lumio.owner.feature.dashboard.domain.DashboardRepository
 import com.app.lumio.owner.feature.dashboard.domain.LiveStatus
@@ -104,6 +107,7 @@ class OwnerNavigationTest {
     private val connection = FakeConnection()
     private val stock = FakeStock()
     private val pages = TestPages()
+    private val notifications = FakeNotifications()
 
     private val browser = FakeBrowser()
     private val receipts = FakeSales()
@@ -168,7 +172,7 @@ class OwnerNavigationTest {
                             home,
                             sales,
                             stockPages,
-                            AccountPages(accounts, connection, session, access, accountOutlets, sales),
+                            AccountPages(accounts, connection, session, access, accountOutlets, sales, notifications),
                             pages,
                         )
                     },
@@ -886,6 +890,75 @@ class OwnerNavigationTest {
     }
 
     @Test
+    fun theNotificationsOpenOnceAndLeadBackToAkun() = runBlocking(Dispatchers.Main) {
+        signIn()
+        openTab("Akun")
+
+        for (back in waysBack) {
+            repeat(2) { tap(NOTIFICATIONS) }
+            waitUntil(NOTIFICATIONS) { title() }
+            assertEquals(listOf("Akun"), selectedTabs())
+
+            back()
+            waitUntil("Akun") { title() }
+        }
+    }
+
+    @Test
+    fun aNewProcessShowsTheNotificationsWithAkunBelow() = runBlocking(Dispatchers.Main) {
+        openNotifications()
+
+        viewModels = PartViewModels()
+        show(restored = saved.performSave())
+
+        waitUntil(NOTIFICATIONS) { title() }
+        waitUntil(true) { NOTIFICATIONS_ON in texts() }
+        goBack()
+        waitUntil("Akun") { title() }
+    }
+
+    @Test
+    fun thePageAndTheRowFollowTheSettingsOnTheWayBack() = runBlocking(Dispatchers.Main) {
+        openNotifications()
+        waitUntil(true) { NOTIFICATIONS_ON in texts() }
+
+        activity.moveTaskToBack(true)
+        waitUntil(Lifecycle.State.CREATED) { activity.lifecycle.currentState }
+        notifications.answer = NotificationState.Blocked
+        activity.getSystemService(ActivityManager::class.java).appTasks
+            .single { it.taskInfo?.taskId == activity.taskId }.moveToFront()
+
+        waitUntil(true) { NOTIFICATIONS_OFF in texts() }
+        goBack()
+        waitUntil("Akun") { title() }
+        waitUntil(true) { NOTIFICATIONS_OFF in texts() }
+    }
+
+    @Test
+    fun theButtonOpensTheNotificationSettingsOfTheApp() = runBlocking(Dispatchers.Main) {
+        openNotifications()
+        waitUntil(true) { OPEN_SETTINGS in texts() }
+
+        tap(OPEN_SETTINGS)
+
+        val intent = browser.opened.single()
+        assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, intent.action)
+        assertEquals(activity.packageName, intent.getStringExtra(Settings.EXTRA_APP_PACKAGE))
+    }
+
+    @Test
+    fun aPhoneWithoutThatSettingsPageSaysWhereToGo() = runBlocking(Dispatchers.Main) {
+        notifications.answer = NotificationState.Blocked
+        browser.installed = false
+        openNotifications()
+        waitUntil(true) { OPEN_SETTINGS in texts() }
+
+        tap(OPEN_SETTINGS)
+
+        waitUntil(true) { NO_SETTINGS in texts() }
+    }
+
+    @Test
     fun theAppShowsItsOwnVersion() = runBlocking(Dispatchers.Main) {
         val app = activity.packageManager.getPackageInfo(activity.packageName, 0)
         openAbout()
@@ -1561,6 +1634,13 @@ class OwnerNavigationTest {
         waitUntil(ABOUT) { title() }
     }
 
+    private suspend fun openNotifications() {
+        signIn()
+        openTab("Akun")
+        tap(NOTIFICATIONS)
+        waitUntil(NOTIFICATIONS) { title() }
+    }
+
     private suspend fun openForm() {
         session.state.value = false
         waitUntil("welcome") { shownScreen() }
@@ -1735,6 +1815,12 @@ class OwnerNavigationTest {
         }
     }
 
+    private class FakeNotifications : NotificationAccess {
+        var answer = NotificationState.On
+
+        override suspend fun state(rationale: Boolean) = answer
+    }
+
     private class FakeAccounts : AccountRepository {
         var fails = false
 
@@ -1795,13 +1881,13 @@ class OwnerNavigationTest {
         override suspend fun outlets() = OutletsResult.Loaded(emptyList())
     }
 
-    /** Takes every address that the app opens, so that no test reaches the back office. */
+    /** Takes every address and settings page that the app opens, so that no test leaves the app. */
     private class FakeBrowser : Instrumentation.ActivityMonitor() {
         var installed = true
         val opened = mutableListOf<Intent>()
 
         override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
-            if (intent.action != Intent.ACTION_VIEW) return null
+            if (intent.action !in setOf(Intent.ACTION_VIEW, Settings.ACTION_APP_NOTIFICATION_SETTINGS)) return null
             if (!installed) throw ActivityNotFoundException()
             opened += intent
             return Instrumentation.ActivityResult(0, null)
@@ -1906,7 +1992,7 @@ class OwnerNavigationTest {
         val BOTH = setOf("sales.view", "stock.view")
         val WITH_OUTLETS = BOTH + "outlets.view"
         /** Headings inside a page, which are not its title. */
-        val SECTIONS = setOf("Pengaturan", "Komponen", "Teks lisensi", "Aktif", "Diarsipkan", LOW_STOCK)
+        val SECTIONS = setOf("Pengaturan", "Komponen", "Teks lisensi", "Aktif", "Diarsipkan", LOW_STOCK, "Yang dikirim")
         val TABS = setOf("Beranda", "Transaksi", "Stok", "Akun")
 
         /** Longer than the first pause before a failed read is tried again. */
@@ -1942,6 +2028,12 @@ class OwnerNavigationTest {
         const val FORGOT_PASSWORD = "Lupa kata sandi?"
         const val SHOW_PASSWORD = "Tampilkan kata sandi"
         const val HIDE_PASSWORD = "Sembunyikan kata sandi"
+        const val NOTIFICATIONS = "Notifikasi"
+        const val NOTIFICATIONS_ON = "Aktif di HP ini"
+        const val NOTIFICATIONS_OFF = "Mati di HP ini"
+        const val OPEN_SETTINGS = "Buka pengaturan Android"
+        const val NO_SETTINGS =
+            "Pengaturan tidak bisa dibuka dari sini. Buka Pengaturan Android, lalu pilih Lumio."
         const val ABOUT = "Tentang aplikasi"
         const val LICENSES = "Lisensi pihak ketiga"
         const val TERMS = "Syarat layanan"

@@ -30,6 +30,11 @@ import com.app.lumio.owner.feature.account.ui.outlet.OutletsState
 import com.app.lumio.owner.feature.account.ui.outlet.OutletsViewModel
 import com.app.lumio.owner.feature.account.ui.signout.SignOutDialog
 import com.app.lumio.owner.feature.account.ui.signout.SignOutViewModel
+import com.app.lumio.owner.feature.alert.domain.NotificationAccess
+import com.app.lumio.owner.feature.alert.domain.NotificationState
+import com.app.lumio.owner.feature.alert.ui.NotificationsPage
+import com.app.lumio.owner.feature.alert.ui.NotificationsViewModel
+import com.app.lumio.owner.feature.alert.ui.rememberNotificationState
 import com.app.lumio.owner.feature.sale.ui.Period
 import com.app.lumio.owner.feature.sale.ui.SalesFilter
 import com.app.lumio.owner.feature.signin.domain.AccessRepository
@@ -41,6 +46,9 @@ import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+
+@Serializable
+data object Notifications : NavKey
 
 @Serializable
 data object About : NavKey
@@ -62,12 +70,14 @@ class AccountPages @Inject constructor(
     private val access: AccessRepository,
     private val outlets: OutletRepository,
     private val sales: SalesPages,
+    private val notifications: NotificationAccess,
 ) : TabPages {
     override fun EntryProviderScope<NavKey>.add(tabs: OwnerTabs, viewModels: PartViewModels) {
         entry<AccountRoot> {
             val signOut = viewModels.get(signedIn = true) { SignOutViewModel(session, connection) }
             val account = viewModels.get(signedIn = true) { AccountViewModel(accounts, connection) }
             val outlets = outletsOf(viewModels)
+            val notificationState = rememberNotificationState(notificationsOf(viewModels))
             AccountScreen(
                 viewModel = account,
                 // The page has one button for both.
@@ -77,6 +87,8 @@ class AccountPages @Inject constructor(
                 },
                 // A page still takes taps while it fades out, and the dialog would open over the next tab.
                 onSignOut = { if (tabs.selected == OwnerTab.AccountTab) signOut.ask() },
+                notificationsOn = notificationState?.let { it == NotificationState.On },
+                onNotifications = { tabs.open(Notifications, from = AccountRoot) },
                 version = packageInfo().versionName.orEmpty(),
                 onAbout = { tabs.open(About, from = AccountRoot) },
                 outlets = outletsState(outlets),
@@ -123,6 +135,13 @@ class AccountPages @Inject constructor(
                 contentPadding = LocalBarPadding.current,
             )
         }
+        entry<Notifications> {
+            NotificationsPage(
+                viewModel = notificationsOf(viewModels),
+                onBack = { tabs.close(Notifications) },
+                contentPadding = LocalBarPadding.current,
+            )
+        }
         entry<About> {
             val app = packageInfo()
             val uriHandler = LocalUriHandler.current
@@ -161,6 +180,10 @@ class AccountPages @Inject constructor(
     /** The same one for Akun, the list and each outlet, so that a page opens with what is there already. */
     private fun outletsOf(viewModels: PartViewModels) =
         viewModels.get(signedIn = true) { OutletsViewModel(outlets, connection) }
+
+    /** The same one for the row on Akun and the page, so that both say the same. */
+    private fun notificationsOf(viewModels: PartViewModels) =
+        viewModels.get(signedIn = true) { NotificationsViewModel(notifications) }
 
     /** Follows the outlets while the page is in front. Null, and nothing is read, when the role may not see them. */
     @Composable

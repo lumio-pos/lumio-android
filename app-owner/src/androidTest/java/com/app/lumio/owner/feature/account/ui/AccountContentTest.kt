@@ -23,6 +23,7 @@ import com.app.lumio.owner.feature.account.ui.outlet.OutletsState
 import com.app.lumio.owner.shared.outlet.Outlet
 import com.app.lumio.owner.shared.stale.StaleReason
 import com.app.lumio.owner.shared.subscription.Subscription
+import com.app.lumio.owner.isCut
 import com.app.lumio.owner.texts
 import com.app.lumio.owner.waitUntil
 import java.time.Instant
@@ -59,6 +60,7 @@ class AccountContentTest {
     private var signOuts = 0
     private var abouts = 0
     private var outletTaps = 0
+    private var notificationPages = 0
 
     @Test
     fun eachStateSaysWhatItMeansAndWhoCanChangeIt() = runBlocking(Dispatchers.Main) {
@@ -167,6 +169,25 @@ class AccountContentTest {
         }
     }
 
+    /** The state is on the phone, so the row does not wait for the account either. */
+    @Test
+    fun theRowSaysWhetherNotificationsReachThePhoneAndOpensThePage() = runBlocking(Dispatchers.Main) {
+        val rows = mapOf(
+            null to listOf(NOTIFICATIONS),
+            true to listOf(NOTIFICATIONS, "Aktif di HP ini"),
+            false to listOf(NOTIFICATIONS, "Mati di HP ini"),
+        )
+        var opened = 0
+        for (state in listOf(AccountState.Loading, AccountState.Failed, loaded(OWNER))) {
+            for ((on, row) in rows) {
+                show(state, notificationsOn = on)
+                waitUntil(row) { screen.nodes().map { it.texts() }.firstOrNull { NOTIFICATIONS in it } }
+                screen.tap(NOTIFICATIONS)
+                waitUntil(++opened) { notificationPages }
+            }
+        }
+    }
+
     @Test
     fun theRowOfTheOutletsCountsThem() = runBlocking(Dispatchers.Main) {
         val counts = mapOf(
@@ -263,11 +284,7 @@ class AccountContentTest {
             val layoutOf = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: continue
             val layouts = mutableListOf<TextLayoutResult>()
             layoutOf(layouts)
-            for (layout in layouts) {
-                val text = layout.layoutInput.text.text
-                assertFalse(text, layout.didOverflowHeight)
-                assertFalse(text, (0 until layout.lineCount).any(layout::isLineEllipsized))
-            }
+            for (layout in layouts) assertFalse(layout.layoutInput.text.text, layout.isCut())
         }
     }
 
@@ -291,19 +308,26 @@ class AccountContentTest {
         state: AccountState,
         fontScale: Float = 1f,
         outlets: OutletsState? = outlets(active = 4, archived = 1),
+        notificationsOn: Boolean? = false,
     ) = screen.show {
         LumioTheme {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-                Content(state, outlets)
+                Content(state, outlets, notificationsOn)
             }
         }
     }
 
     @Composable
-    private fun Content(state: AccountState, outlets: OutletsState? = null) = AccountContent(
+    private fun Content(
+        state: AccountState,
+        outlets: OutletsState? = null,
+        notificationsOn: Boolean? = null,
+    ) = AccountContent(
         state = state,
         onRetry = { retries++ },
         onSignOut = { signOuts++ },
+        notificationsOn = notificationsOn,
+        onNotifications = { notificationPages++ },
         version = "1.2.3",
         onAbout = { abouts++ },
         outlets = outlets,
@@ -338,6 +362,7 @@ class AccountContentTest {
 
     private companion object {
         const val WIT = "Asia/Jayapura"
+        const val NOTIFICATIONS = "Notifikasi"
         val NOW: Instant = Instant.parse("2026-12-20T07:32:00Z")
         val ANOTHER_DAY: Instant = Instant.parse("2026-12-19T04:58:00Z")
         val OUTLET = Outlet(

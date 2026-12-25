@@ -63,13 +63,15 @@ import com.app.lumio.designsystem.R as DesignR
 
 /**
  * [contentPadding] is the room that the bar with the tabs and the sides of the phone take. [outlets] is null
- * when the user may not see them.
+ * when the user may not see them, and [notificationsOn] until the phone has answered.
  */
 @Composable
 fun AccountScreen(
     viewModel: AccountViewModel,
     onRetry: () -> Unit,
     onSignOut: () -> Unit,
+    notificationsOn: Boolean?,
+    onNotifications: () -> Unit,
     version: String,
     onAbout: () -> Unit,
     outlets: OutletsState?,
@@ -84,6 +86,8 @@ fun AccountScreen(
         state = viewModel.state,
         onRetry = onRetry,
         onSignOut = onSignOut,
+        notificationsOn = notificationsOn,
+        onNotifications = onNotifications,
         version = version,
         onAbout = onAbout,
         outlets = outlets,
@@ -97,6 +101,8 @@ internal fun AccountContent(
     state: AccountState,
     onRetry: () -> Unit,
     onSignOut: () -> Unit,
+    notificationsOn: Boolean?,
+    onNotifications: () -> Unit,
     version: String,
     onAbout: () -> Unit,
     outlets: OutletsState?,
@@ -134,6 +140,20 @@ internal fun AccountContent(
                             onClick = onOutlets,
                         )
                     }
+                    SettingsRow(
+                        icon = when (notificationsOn) {
+                            false -> DesignR.drawable.ic_bell_slash
+                            else -> DesignR.drawable.ic_bell
+                        },
+                        title = stringResource(R.string.notification_title),
+                        detail = when (notificationsOn) {
+                            true -> stringResource(R.string.notification_on)
+                            false -> stringResource(R.string.notification_off)
+                            null -> null
+                        },
+                        onClick = onNotifications,
+                        warning = notificationsOn == false,
+                    )
                     SettingsRow(
                         icon = DesignR.drawable.ic_info,
                         title = stringResource(R.string.about_title),
