@@ -1,5 +1,9 @@
 package com.app.lumio.owner.feature.dashboard.ui
 
+import com.app.lumio.network.ApiResult
+import com.app.lumio.network.OwnerDashboard
+import com.app.lumio.network.SalesTotals
+import com.app.lumio.owner.feature.dashboard.data.LiveDashboardRepository
 import com.app.lumio.owner.feature.dashboard.domain.BusinessRepository
 import com.app.lumio.owner.feature.dashboard.domain.DashboardRepository
 import com.app.lumio.owner.feature.dashboard.domain.LiveStatus
@@ -21,9 +25,11 @@ import java.time.LocalTime
 import java.time.ZoneId
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant as ApiInstant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -381,6 +387,38 @@ class DashboardViewModelTest {
 
         assertEquals(1 to 2, dashboard.running to dashboard.opened)
         assertEquals(listOf<HomeBanner?>(OFFLINE), shown)
+    }
+
+    @Test
+    fun `one failed request after a return shows no banner`() = runBlocking {
+        val totals = SalesTotals(salesCount = 1, totalAmount = 1_000, refundAmount = 0)
+        val pause = CompletableDeferred<Unit>()
+        var requests = 0
+        val repository = LiveDashboardRepository(
+            stream = { show ->
+                if (++requests == 2) {
+                    ApiResult.NoConnection
+                } else {
+                    show(OwnerDashboard(emptyList(), totals, ApiInstant.fromEpochSeconds(0)))
+                    awaitCancellation()
+                }
+            },
+            read = { ApiResult.NoAnswer },
+            online = MutableStateFlow(true),
+            wait = { pause.await() },
+        )
+        val viewModel = viewModel(repository)
+        val firstScreen = openBanner(viewModel)
+        assertEquals(LiveStatus.Live, viewModel.today.value.status)
+
+        firstScreen.cancel()
+        delay(5.5.seconds)
+        val shown = shownBanners(viewModel)
+        assertEquals(2, requests)
+        pause.complete(Unit)
+
+        assertEquals(listOf<HomeBanner?>(null), shown)
+        assertEquals(LiveStatus.Live, viewModel.today.value.status)
     }
 
     @Test
