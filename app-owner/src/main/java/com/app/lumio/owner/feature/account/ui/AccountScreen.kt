@@ -57,12 +57,9 @@ import java.time.Instant
 import java.time.LocalDate
 import com.app.lumio.designsystem.R as DesignR
 
-/**
- * [contentPadding] is the room that the bar with the tabs and the sides of the phone take. [isShown] tells whether the
- * tab of this page is the open one.
- */
+/** [contentPadding] is the room that the bar with the tabs and the sides of the phone take. */
 @Composable
-fun AccountScreen(viewModel: AccountViewModel, contentPadding: PaddingValues, isShown: () -> Boolean) {
+fun AccountScreen(viewModel: AccountViewModel, onSignOut: () -> Unit, contentPadding: PaddingValues) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(viewModel, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.follow() }
@@ -70,8 +67,7 @@ fun AccountScreen(viewModel: AccountViewModel, contentPadding: PaddingValues, is
     AccountContent(
         state = viewModel.state,
         onRetry = viewModel::retry,
-        // A page still takes taps while it fades out, and this button would sign out from the next tab.
-        onSignOut = { if (isShown()) viewModel.signOut() },
+        onSignOut = onSignOut,
         contentPadding = contentPadding,
     )
 }

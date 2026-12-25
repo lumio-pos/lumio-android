@@ -4,23 +4,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.app.lumio.owner.feature.account.domain.Account
 import com.app.lumio.owner.feature.account.domain.AccountRepository
 import com.app.lumio.owner.feature.account.domain.AccountResult
-import com.app.lumio.owner.feature.signin.domain.SessionRepository
 import com.app.lumio.owner.shared.connection.Connection
 import com.app.lumio.owner.shared.connection.retryWithPauses
 import com.app.lumio.owner.shared.stale.StaleReason
 import java.time.Instant
 import kotlin.time.Duration
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.launch
 
 sealed interface AccountState {
     data object Loading : AccountState
@@ -39,11 +34,9 @@ sealed interface AccountState {
 class AccountViewModel(
     private val accounts: AccountRepository,
     private val connection: Connection,
-    private val session: SessionRepository,
     private val now: () -> Instant = { Instant.now() },
-    scope: CoroutineScope = MainScope(),
     private val wait: suspend (Duration) -> Unit = { delay(it) },
-) : ViewModel(scope) {
+) : ViewModel() {
     var state by mutableStateOf<AccountState>(AccountState.Loading)
         private set
 
@@ -69,10 +62,6 @@ class AccountViewModel(
         if (state != AccountState.Failed) return
         state = AccountState.Loading
         retries.value++
-    }
-
-    fun signOut() {
-        viewModelScope.launch { session.signOut() }
     }
 
     /** Returns null after a success, else how long the API asks to wait. */

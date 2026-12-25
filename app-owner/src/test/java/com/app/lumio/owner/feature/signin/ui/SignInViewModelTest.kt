@@ -3,6 +3,7 @@ package com.app.lumio.owner.feature.signin.ui
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.app.lumio.owner.feature.signin.domain.SessionRepository
 import com.app.lumio.owner.feature.signin.domain.SignInResult
+import com.app.lumio.owner.feature.signin.domain.SignOutResult
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -147,6 +148,6 @@ class SignInViewModelTest {
             return answer.await()
         }
 
-        override suspend fun signOut() = Unit
+        override suspend fun signOut() = SignOutResult.SignedOut
     }
 }

@@ -1,7 +1,10 @@
 package com.app.lumio.designsystem
 
+import android.os.SystemClock
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -39,7 +43,8 @@ enum class DialogType(internal val confirmVariant: ButtonVariant) {
  * The caller shows it while its own state says so.
  *
  * [onDismiss] runs on the cancel button, on back and on a tap outside. Without a [cancelLabel] there is no
- * cancel button, and the other two still work.
+ * cancel button, and the other two still work. A tap outside counts only when the dialog has been open for the
+ * time of a double tap, because the second tap on the button that opened it would close it at once.
  *
  * While [loading], nothing confirms or cancels, because the action has started and closing would hide its
  * result. The caller ends the loading when the action succeeds and when it fails.
@@ -67,13 +72,21 @@ fun Dialog(
             scrimAlpha = 0f,
         ),
     ) {
+        val openedAt = remember { SystemClock.uptimeMillis() }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Box(
                 Modifier
                     .fillMaxSize()
                     .background(LumioColors.overlayScrim)
                     // Not `clickable`, which TalkBack would read as a button without a name.
-                    .pointerInput(loading, onDismiss) { detectTapGestures { if (!loading) onDismiss() } },
+                    .pointerInput(loading, onDismiss) {
+                        awaitEachGesture {
+                            // The time of the touch itself, because a busy phone handles it later.
+                            val openFor = awaitFirstDown().uptimeMillis - openedAt
+                            val isTap = waitForUpOrCancellation() != null
+                            if (isTap && !loading && openFor >= viewConfiguration.doubleTapTimeoutMillis) onDismiss()
+                        }
+                    },
             )
             DialogCard(
                 title = title,

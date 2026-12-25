@@ -1,5 +1,7 @@
 package com.app.lumio.designsystem
 
+import android.os.SystemClock
+import android.view.ViewConfiguration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -58,7 +60,7 @@ class DialogTest {
         showDialog(cancelLabel = null)
 
         assertEquals(listOf(CONFIRM), component.nodes { nodes -> nodes.buttons().map { it.text() } })
-        component.tapAt(outside)
+        tapOutside()
 
         assertEquals(1, dismissed)
     }
@@ -74,11 +76,14 @@ class DialogTest {
     }
 
     @Test
-    fun aTapOutsideCancels() {
+    fun aTapOutsideCancelsUnlessItIsTheSecondTapOnTheButtonThatOpenedTheDialog() {
+        val opening = SystemClock.uptimeMillis()
         showDialog()
 
-        component.tapAt(outside)
+        component.tapAt(outside, down = opening)
+        assertEquals(0, dismissed)
 
+        tapOutside()
         assertEquals(1, dismissed)
         assertEquals(0, confirmed)
     }
@@ -100,7 +105,7 @@ class DialogTest {
             assertTrue(label, component.nodes { SemanticsProperties.Disabled in it.button(label).config })
             component.tap { it.button(label) }
         }
-        component.tapAt(outside)
+        tapOutside()
         component.back()
 
         assertEquals(0, confirmed)
@@ -173,6 +178,12 @@ class DialogTest {
         loading: Boolean = false,
     ) = component.show {
         Dialog(TITLE, BODY, CONFIRM, { confirmed++ }, { dismissed++ }, type, cancelLabel, loading)
+    }
+
+    /** Later than the second tap of a double tap, which does not count. */
+    private fun tapOutside() {
+        SystemClock.sleep(ViewConfiguration.getDoubleTapTimeout().toLong())
+        component.tapAt(outside)
     }
 
     /** The scroll action is animated, so the end is reached some frames later. */
