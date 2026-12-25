@@ -2,6 +2,7 @@
 
 ## v0.1.0
 
+- 44 feat: shorten the sign-up hint to one line LUM-314
 - 43 feat: let owners see and switch on notifications LUM-283
 - 42 feat: show low stock on Beranda LUM-276
 - 41 feat: list the outlets of the business under Akun LUM-282
