@@ -4,15 +4,22 @@ import android.app.ActivityManager
 import android.app.Instrumentation
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.os.SystemClock
 import android.provider.Settings
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.ViewGroup
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
+import androidx.activity.BackEventCompat
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -133,6 +140,9 @@ class OwnerNavigationTest {
         stockPages,
     )
     private var viewModels = PartViewModels()
+    private val motion = object : MotionDurationScale {
+        override var scaleFactor = 1f
+    }
     private var pagesBuilt = 0
     private lateinit var saved: SaveableStateRegistry
     private lateinit var activity: MainActivity
@@ -159,6 +169,7 @@ class OwnerNavigationTest {
         // A view of its own. The content of the activity would stay for one more frame, and a test
         // that is faster than that would talk to the real API.
         val view = ComposeView(activity)
+        view.setParentCompositionContext(view.createLifecycleAwareWindowRecomposer(motion, activity.lifecycle))
         view.setContent {
             CompositionLocalProvider(LocalSaveableStateRegistry provides saved) {
                 OwnerNavigation(
@@ -1208,6 +1219,75 @@ class OwnerNavigationTest {
     }
 
     @Test
+    fun aTouchRightAfterBackOpensTheNextOutlet() = runBlocking(Dispatchers.Main) {
+        showOutletsOnHome()
+
+        for (pause in listOf(0, 200, 400)) {
+            tap("Denpasar")
+            waitUntil("Denpasar") { title() }
+            withSlowFade {
+                goBack()
+                waitUntil(true) { HOME in headings() }
+                delay(pause.milliseconds)
+                assertTrue("The page was gone before the touch", BACK in labels())
+                touch(centerOf("Bintaro"))
+            }
+
+            waitUntil("Bintaro") { title() }
+            goBack()
+            waitUntil(listOf(HOME, "Per outlet")) { headings() }
+        }
+    }
+
+    @Test
+    fun aDoubleTouchOnTheArrowClosesOnePage() = runBlocking(Dispatchers.Main) {
+        openOutlet("Denpasar")
+
+        val arrow = centerOf(BACK)
+        val firstAt = SystemClock.uptimeMillis()
+        withSlowFade {
+            touch(arrow, firstAt)
+            waitUntil(true) { "Outlet" in headings() }
+            assertTrue("The page was gone before the second touch", "Denpasar" in headings())
+            // The arrow of the page below lies at the same place.
+            touch(arrow, firstAt + 150)
+        }
+        waitUntil("Outlet") { title() }
+
+        touch(arrow)
+        waitUntil("Akun") { title() }
+    }
+
+    @Test
+    fun aPageTakesTouchesAfterACancelledBackGestureAndTheOneBelowAfterAFinishedOne() =
+        runBlocking(Dispatchers.Main) {
+            showOutletsOnHome()
+            tap("Denpasar")
+            waitUntil("Denpasar") { title() }
+            val dispatcher = activity.onBackPressedDispatcher
+
+            withSlowFade {
+                swipeBack()
+                dispatcher.dispatchOnBackCancelled()
+                delay(50.milliseconds)
+                assertTrue("The gesture was over before the touch", HOME in headings())
+                touch(centerOf(RECEIPTS_OF_TODAY))
+            }
+            waitUntil(listOf("Transaksi")) { selectedTabs() }
+
+            goBack()
+            waitUntil("Denpasar") { title() }
+            withSlowFade {
+                swipeBack()
+                dispatcher.onBackPressed()
+                delay(50.milliseconds)
+                assertTrue("The page was gone before the touch", BACK in labels())
+                touch(centerOf("Bintaro"))
+            }
+            waitUntil("Bintaro") { title() }
+        }
+
+    @Test
     fun theReceiptsOfAnOutletReplaceWhatTransaksiShowed() = runBlocking(Dispatchers.Main) {
         showOutletsOnHome()
         tap("Transaksi")
@@ -1703,7 +1783,42 @@ class OwnerNavigationTest {
 
     private fun texts() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
 
+    private fun labels() = nodes().flatMap { it.label() }
+
     private fun tap(label: String) = button(label).config[SemanticsActions.OnClick].action!!.invoke()
+
+    private fun centerOf(label: String) = button(label).boundsInRoot.center
+
+    /**
+     * A real touch. It lands on what lies on top, and [tap] does not. The times in its events do not depend
+     * on how fast the emulator is.
+     */
+    private suspend fun touch(at: Offset, downAt: Long = SystemClock.uptimeMillis()) {
+        val view = composeView().getChildAt(0)
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val time = if (action == MotionEvent.ACTION_DOWN) downAt else downAt + 30
+            val event = MotionEvent.obtain(downAt, time, action, at.x, at.y, 0)
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            view.dispatchTouchEvent(event)
+            event.recycle()
+            if (action == MotionEvent.ACTION_DOWN) delay(30.milliseconds)
+        }
+    }
+
+    /** Gives a slow emulator the time to touch the screen while a page still fades out. */
+    private inline fun withSlowFade(block: () -> Unit) {
+        motion.scaleFactor = 5f
+        block()
+        motion.scaleFactor = 1f
+    }
+
+    /** Halfway through the back gesture, with both pages on the screen. */
+    private suspend fun swipeBack() {
+        val dispatcher = activity.onBackPressedDispatcher
+        dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT))
+        dispatcher.dispatchOnBackProgressed(BackEventCompat(0f, 0f, 0.5f, BackEventCompat.EDGE_LEFT))
+        waitUntil(true) { HOME in headings() }
+    }
 
     private fun isEnabled(label: String) = SemanticsProperties.Disabled !in button(label).config
 
@@ -1751,10 +1866,12 @@ class OwnerNavigationTest {
 
     /** The nodes as TalkBack gets them, so a button carries its label. */
     private fun nodes(): List<SemanticsNode> {
-        val composeView = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ViewGroup
-        val root = composeView.getChildAt(0) as RootForTest
+        val root = composeView().getChildAt(0) as RootForTest
         return root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
     }
+
+    private fun composeView() =
+        activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ViewGroup
 
     private class FakeConnection : Connection {
         val state = MutableStateFlow(true)

@@ -78,7 +78,9 @@ internal fun SignedInPart(
             { key: NavKey ->
                 val entry = pageOf(key)
                 // Beranda and the selected tab are in one NavDisplay, and both can hold the same page.
-                NavEntry(key, "$tab/${entry.contentKey}", entry.metadata) { entry.Content() }
+                NavEntry(key, "$tab/${entry.contentKey}", entry.metadata) {
+                    TouchableWhile({ tabs.shown == tab to key }) { entry.Content() }
+                }
             }
         }
     }
@@ -107,7 +109,7 @@ internal fun SignedInPart(
                 NavDisplay(
                     // Beranda lies below every other tab, so back leads there before it leaves the app.
                     entries = setOf(OwnerTab.HomeTab, tabs.selected).flatMap(entries::getValue),
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().keepDoubleTapsOnOnePage { tabs.shown },
                     onBack = tabs::back,
                 )
             }

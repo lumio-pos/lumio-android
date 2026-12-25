@@ -33,6 +33,10 @@ class OwnerTabs(
 
     private val stack get() = stacks.getValue(selected)
 
+    /** The page that shows and its tab. A page that fades out is not it, from the moment it is left. */
+    val shown: Pair<OwnerTab, NavKey>
+        get() = selected to stack.last()
+
     fun select(tab: OwnerTab) {
         chosen = tab
     }
@@ -52,13 +56,13 @@ class OwnerTabs(
 
     /**
      * Opens [page] on top of [from]. Does nothing when [from] is no longer the page that shows, because
-     * a page takes taps until it has faded out.
+     * a second finger can still be down on a page that was just left.
      */
     fun open(page: NavKey, from: NavKey) {
         if (stack.last() == from) stack.add(page)
     }
 
-    /** Closes [page] when it is the one that shows. A second tap on its back button does nothing. */
+    /** Closes [page] when it is the one that shows, so that two taps never close two pages. */
     fun close(page: NavKey) {
         if (stack.size > 1 && stack.last() == page) stack.removeLastOrNull()
     }

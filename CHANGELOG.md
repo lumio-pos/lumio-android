@@ -2,6 +2,7 @@
 
 ## v0.1.0
 
+- 46 fix: take the first tap on a page right after back LUM-379
 - 45 docs: describe the owner app as it is LUM-380
 - 44 feat: shorten the sign-up hint to one line LUM-314
 - 43 feat: let owners see and switch on notifications LUM-283
