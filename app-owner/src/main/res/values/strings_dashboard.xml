@@ -20,6 +20,13 @@
     <string name="dashboard_banner_read_only_title">Langganan berhenti sejak %1$s</string>
     <string name="dashboard_banner_read_only">Laporan tetap bisa dibuka.</string>
 
+    <string name="dashboard_attention">Perlu dicek</string>
+    <!-- What TalkBack says for the number beside "Perlu dicek". -->
+    <string name="dashboard_attention_count">%1$s pemberitahuan</string>
+    <string name="dashboard_low_stock">Stok menipis</string>
+    <!-- An item that is low in two outlets counts twice. -->
+    <string name="dashboard_low_stock_detail">%1$s barang di %2$s outlet</string>
+
     <string name="dashboard_outlets">Per outlet</string>
     <string name="dashboard_outlet_count">%1$s outlet</string>
     <string name="dashboard_outlet_sales">%1$s transaksi</string>

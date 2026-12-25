@@ -41,9 +41,11 @@ class DashboardContentTest {
 
     private var state by mutableStateOf<DashboardUiState>(DRAWN)
     private var banner by mutableStateOf<HomeBanner?>(null)
+    private var lowStock by mutableStateOf<LowStockState>(LowStockState.Hidden)
     private var isReadOnly by mutableStateOf(false)
     private var retries = 0
     private var closes = 0
+    private var stockOpens = 0
     private val opened = mutableListOf<String>()
 
     @Test
@@ -137,6 +139,64 @@ class DashboardContentTest {
     }
 
     @Test
+    fun lowStockIsOneButtonBetweenTheSalesAndTheOutlets() = runBlocking(Dispatchers.Main) {
+        lowStock = LowStockState.Shown(items = 1_006, outlets = 2)
+        show()
+
+        waitUntil(true) { ATTENTION in screen.texts() }
+        val row = row(LOW_STOCK)
+        assertEquals(listOf(LOW_STOCK, "1.006 barang di 2 outlet"), row.texts())
+        assertEquals(Role.Button, row.config[SemanticsProperties.Role])
+        row.config[SemanticsActions.OnClick].action!!.invoke()
+        assertEquals(1, stockOpens)
+        assertEquals(emptyList<String>(), opened)
+        assertEquals(1, attentionCounts())
+        // The texts are there one frame before they have a place.
+        waitUntil(true) { top("Refund") < top(ATTENTION) && top(LOW_STOCK) < top("Per outlet") }
+    }
+
+    @Test
+    fun withoutLowStockTheSectionIsLeftOut() = runBlocking(Dispatchers.Main) {
+        lowStock = LowStockState.Shown(items = 6, outlets = 2)
+        show()
+        waitUntil(true) { ATTENTION in screen.texts() }
+
+        lowStock = LowStockState.Hidden
+
+        waitUntil(false) { ATTENTION in screen.texts() }
+        assertEquals(0, attentionCounts())
+        assertTrue(screen.texts().containsAll(listOf("Rp\u00A04.865.000", BINTARO.name, DENPASAR.name)))
+    }
+
+    @Test
+    fun whileLowStockLoadsThereIsOnlyTheTitle() = runBlocking(Dispatchers.Main) {
+        lowStock = LowStockState.Loading
+        show()
+
+        for (figures in listOf(DRAWN, DashboardUiState.Loading)) {
+            state = figures
+            waitUntil(figures == DRAWN) { hasAmount() }
+            waitUntil(true) { ATTENTION in screen.texts() }
+            assertFalse(LOW_STOCK in screen.texts())
+            assertEquals(0, attentionCounts())
+        }
+        assertFalse(screen.nodes().any { SemanticsActions.OnClick in it.config })
+    }
+
+    @Test
+    fun lowStockIsNotShownWithoutTheFigures() = runBlocking(Dispatchers.Main) {
+        lowStock = LowStockState.Shown(items = 6, outlets = 2)
+        show()
+
+        for (other in listOf(DashboardUiState.Failed, DashboardUiState.NoPermission)) {
+            state = DRAWN
+            waitUntil(true) { ATTENTION in screen.texts() }
+            state = other
+            waitUntil(false) { ATTENTION in screen.texts() }
+        }
+    }
+
+    @Test
     fun aNewSaleChangesTheRowInPlaceAndSaysNothing() = runBlocking(Dispatchers.Main) {
         show()
         waitUntil(true) { hasAmount() }
@@ -173,6 +233,7 @@ class DashboardContentTest {
                 DENPASAR.copy(id = "2", name = oneWord, netSales = most, share = 100),
             ),
         )
+        lowStock = LowStockState.Shown(items = Int.MAX_VALUE, outlets = Int.MAX_VALUE)
         val problems = mutableListOf<String>()
         for (fontScale in listOf(1f, 1.3f, 1.5f, 2f)) {
             show(businessName = oneWord, fontScale)
@@ -289,10 +350,12 @@ class DashboardContentTest {
                             businessName = businessName,
                             now = LocalDateTime.of(2026, 12, 20, 14, 32),
                             banner = banner,
+                            lowStock = lowStock,
                             isReadOnly = isReadOnly,
                             onRetry = { retries++ },
                             onCloseBanner = { closes++ },
                             onOutlet = { opened += it.id },
+                            onOpenStock = { stockOpens++ },
                             contentPadding = PaddingValues(),
                         )
                     }
@@ -305,6 +368,9 @@ class DashboardContentTest {
 
     private fun closeButtons() = screen.nodes()
         .filter { "Tutup" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+
+    private fun attentionCounts() = screen.nodes()
+        .count { "1 pemberitahuan" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
 
     private fun top(start: String) = screen.nodes(merged = false)
         .first { node -> node.texts().any { it.startsWith(start) } }.positionInRoot.y
@@ -327,6 +393,8 @@ class DashboardContentTest {
         /** The narrowest phone in Figma. */
         const val WIDTH = 360
 
+        const val ATTENTION = "Perlu dicek"
+        const val LOW_STOCK = "Stok menipis"
         const val NO_SALES = "Angka muncul setelah transaksi pertama dari kasir masuk."
         const val NO_SALES_READ_ONLY = "Kasir tidak bisa jualan selama langganan berhenti."
 

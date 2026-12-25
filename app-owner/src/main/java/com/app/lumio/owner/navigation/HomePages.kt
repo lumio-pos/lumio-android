@@ -1,6 +1,7 @@
 package com.app.lumio.owner.navigation
 
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -13,6 +14,9 @@ import com.app.lumio.owner.feature.dashboard.ui.OutletSalesScreen
 import com.app.lumio.owner.feature.dashboard.ui.outletSalesState
 import com.app.lumio.owner.feature.sale.ui.SalesFilter
 import com.app.lumio.owner.feature.signin.domain.AccessRepository
+import com.app.lumio.owner.feature.stock.domain.StockRepository
+import com.app.lumio.owner.shared.connection.Connection
+import com.app.lumio.owner.shared.connection.collectIsOnline
 import com.app.lumio.owner.shared.outlet.OutletRepository
 import com.app.lumio.owner.shared.subscription.Subscription
 import javax.inject.Inject
@@ -28,14 +32,26 @@ class HomePages @Inject constructor(
     private val business: Provider<BusinessRepository>,
     private val outlets: Provider<OutletRepository>,
     private val access: Provider<AccessRepository>,
+    private val stock: Provider<StockRepository>,
+    private val connection: Connection,
     private val sales: SalesPages,
+    private val stockPages: StockPages,
 ) : TabPages {
     override fun EntryProviderScope<NavKey>.add(tabs: OwnerTabs, viewModels: PartViewModels) {
         entry<HomeRoot> {
+            val viewModel = figures(viewModels)
+            val online by connection.collectIsOnline()
+            // Not known yet counts as no, so the row never leads to a tab that does not show.
+            val canViewStock = OwnerTab.StockTab in tabs.visible
+            LifecycleResumeEffect(viewModel, online, canViewStock) {
+                viewModel.refreshLowStock(canViewStock, online)
+                onPauseOrDispose { viewModel.stopLowStock() }
+            }
             DashboardScreen(
-                viewModel = figures(viewModels),
+                viewModel = viewModel,
                 contentPadding = LocalBarPadding.current,
                 onOutlet = { tabs.open(OutletSalesPage(it.id, it.name), from = HomeRoot) },
+                onOpenStock = { stockPages.openAllOutlets(tabs, viewModels, from = HomeRoot) },
             )
         }
         entry<OutletSalesPage> { page ->
@@ -62,6 +78,6 @@ class HomePages @Inject constructor(
 
     /** The same one for Beranda and for each outlet, so that they share one stream. */
     private fun figures(viewModels: PartViewModels) = viewModels.get(signedIn = true) {
-        DashboardViewModel(dashboard.get(), business.get(), outlets.get(), access.get())
+        DashboardViewModel(dashboard.get(), business.get(), outlets.get(), access.get(), stock.get())
     }
 }

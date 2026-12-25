@@ -17,11 +17,13 @@ fun DashboardScreen(
     viewModel: DashboardViewModel,
     contentPadding: PaddingValues,
     onOutlet: (OutletFigures) -> Unit,
+    onOpenStock: () -> Unit,
 ) {
     // Without the lifecycle the stream would stay open in the background.
     val state by viewModel.state.collectAsStateWithLifecycle()
     val businessName by viewModel.businessName.collectAsStateWithLifecycle()
     val banner by viewModel.banner.collectAsStateWithLifecycle()
+    val lowStock by viewModel.lowStock.collectAsStateWithLifecycle()
     val subscription by viewModel.subscription.collectAsStateWithLifecycle()
     var now by remember { mutableStateOf(currentHour()) }
     // The greeting and the date follow the clock when the app comes back and with each new answer.
@@ -34,10 +36,12 @@ fun DashboardScreen(
         businessName = businessName,
         now = now,
         banner = banner,
+        lowStock = lowStock,
         isReadOnly = subscription is Subscription.ReadOnly,
         onRetry = viewModel::retry,
         onCloseBanner = viewModel::closeBanner,
         onOutlet = onOutlet,
+        onOpenStock = onOpenStock,
         contentPadding = contentPadding,
     )
 }

@@ -12,6 +12,7 @@ import com.app.lumio.owner.feature.dashboard.domain.TodayState
 import com.app.lumio.owner.feature.signin.domain.AccessRefresh
 import com.app.lumio.owner.feature.signin.domain.AccessRepository
 import com.app.lumio.owner.feature.signin.domain.Profile
+import com.app.lumio.owner.feature.stock.domain.StockRepository
 import com.app.lumio.owner.shared.outlet.OutletRepository
 import com.app.lumio.owner.shared.outlet.OutletsResult
 import com.app.lumio.owner.shared.subscription.Subscription
@@ -48,6 +49,7 @@ class DashboardScreenTest {
             override suspend fun outlets() = OutletsResult.NoAccess
         },
         access = FakeAccess(),
+        stock = NoStock,
         scope = scope,
     )
 
@@ -83,7 +85,7 @@ class DashboardScreenTest {
     }
 
     private suspend fun show() {
-        screen.show { DashboardScreen(viewModel, PaddingValues(), onOutlet = {}) }
+        screen.show { DashboardScreen(viewModel, PaddingValues(), onOutlet = {}, onOpenStock = {}) }
         waitUntil(true) { SALES in screen.texts() }
     }
 
@@ -104,6 +106,15 @@ class DashboardScreenTest {
                 running--
             }
         }
+    }
+
+    /** The screen itself asks for no stock. The page around it does. */
+    private object NoStock : StockRepository {
+        override suspend fun lowStock() = error("not read here")
+
+        override suspend fun lowStockCount() = error("not read here")
+
+        override suspend fun stock(outletId: String) = error("not read here")
     }
 
     private class FakeAccess : AccessRepository {

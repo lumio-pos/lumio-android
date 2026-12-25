@@ -535,6 +535,8 @@ class StockViewModelTest {
             return CompletableDeferred<StockResult<List<OutletAlerts>>>().also { all += it }.answer()
         }
 
+        override suspend fun lowStockCount() = error("Only Beranda counts")
+
         override suspend fun stock(outletId: String): StockResult<List<StockItem>> {
             reads += outletId
             return CompletableDeferred<StockResult<List<StockItem>>>().also { ofOutlet[outletId] = it }.answer()

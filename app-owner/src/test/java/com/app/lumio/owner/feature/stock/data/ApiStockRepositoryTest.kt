@@ -3,6 +3,7 @@ package com.app.lumio.owner.feature.stock.data
 import com.app.lumio.network.ApiResult
 import com.app.lumio.network.StockAlert
 import com.app.lumio.network.StockLevel
+import com.app.lumio.owner.feature.stock.domain.LowStockCount
 import com.app.lumio.owner.feature.stock.domain.OutletAlerts
 import com.app.lumio.owner.feature.stock.domain.StockBadge.Empty
 import com.app.lumio.owner.feature.stock.domain.StockBadge.Low
@@ -372,6 +373,51 @@ class ApiStockRepositoryTest {
         )
 
         for ((answer, failure) in failures) assertEquals("$answer", failure, stock("kemang", answer))
+    }
+
+    @Test
+    fun `the count has each low item once for each outlet`() {
+        val sampleShop = listOf(
+            alert("bintaro", "arabika", "2.305", "3"),
+            alert("bintaro", "croissant", "10", "10"),
+            alert("bintaro", "gula", "-0.02", "2.5"),
+            alert("bintaro", "susu", "-1.4", "5"),
+            alert("kemang", "senja", "-2", null),
+            alert("kemang", "susu", "3.5", "5"),
+        )
+        val sameItem = listOf(alert("bintaro", "susu", "1", "5"), alert("kemang", "susu", "1", "5"))
+
+        for ((alerts, count) in listOf(
+            sampleShop to LowStockCount(items = 6, outlets = 2),
+            sameItem to LowStockCount(items = 2, outlets = 2),
+            sampleShop.take(1) to LowStockCount(items = 1, outlets = 1),
+            emptyList<StockAlert>() to LowStockCount(items = 0, outlets = 0),
+        )) {
+            assertEquals(StockResult.Success(count), lowStockCount(ApiResult.Success(alerts)))
+        }
+    }
+
+    @Test
+    fun `a failure of the alerts fails the count`() {
+        val failures = mapOf(
+            rejected("E-110011") to StockResult.Failure.NoAccess,
+            rejected("E-100004", 30.seconds) to StockResult.Failure.NoAnswer(30.seconds),
+            ApiResult.NoConnection to StockResult.Failure.NoConnection,
+            ApiResult.NoAnswer to StockResult.Failure.NoAnswer(),
+            ApiResult.Unreadable(502) to StockResult.Failure.NoAnswer(),
+        )
+
+        for ((answer, failure) in failures) assertEquals("$answer", failure, lowStockCount(answer))
+    }
+
+    private fun lowStockCount(alerts: ApiResult<List<StockAlert>>) = runBlocking {
+        ApiStockRepository(
+            outlets = object : OutletRepository {
+                override suspend fun outlets() = error("The count needs no outlets")
+            },
+            alerts = { alerts },
+            levels = { _, _ -> error("The count needs no units") },
+        ).lowStockCount()
     }
 
     private fun stock(outletId: String, levels: ApiResult<List<StockLevel>>) = runBlocking {
