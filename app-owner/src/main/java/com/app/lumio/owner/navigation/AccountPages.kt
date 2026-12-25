@@ -85,7 +85,7 @@ class AccountPages @Inject constructor(
                     account.retry()
                     outlets.retry()
                 },
-                // A page still takes taps while it fades out, and the dialog would open over the next tab.
+                // A finger can still be down on a page that was just left, and the dialog would open over the next tab.
                 onSignOut = { if (tabs.selected == OwnerTab.AccountTab) signOut.ask() },
                 notificationsOn = notificationState?.let { it == NotificationState.On },
                 onNotifications = { tabs.open(Notifications, from = AccountRoot) },

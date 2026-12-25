@@ -69,6 +69,18 @@ class OwnerTabsTest {
     }
 
     @Test
+    fun `only the top page of the selected tab shows`() {
+        tabs.open(FirstPage, from = HomeRoot)
+        assertEquals(HomeTab to FirstPage, tabs.shown)
+
+        tabs.select(StockTab)
+        assertEquals(StockTab to StockRoot, tabs.shown)
+
+        permissions.value = emptySet()
+        assertEquals(HomeTab to FirstPage, tabs.shown)
+    }
+
+    @Test
     fun `a root never closes`() {
         tabs.close(HomeRoot)
 

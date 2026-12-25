@@ -73,7 +73,7 @@ private fun SignedOutPart(session: SessionRepository, connection: Connection, vi
     val online by connection.collectIsOnline()
     val focus = LocalFocusManager.current
     val leaveForm = {
-        // False for the second tap of a double tap, which finds the form still fading out.
+        // False when the form has been left already, for example by a second finger on its arrow.
         if (backStack.remove(SignIn)) {
             // A focused field that gets a new view model while it fades out would open the keyboard over Welcome.
             focus.clearFocus()
@@ -88,18 +88,22 @@ private fun SignedOutPart(session: SessionRepository, connection: Connection, vi
         onBack = leaveForm,
         entryProvider = entryProvider {
             entry<Welcome> {
-                WelcomeScreen(
-                    online = online,
-                    // A second tap before the form shows must not open it twice.
-                    onSignIn = { if (backStack.last() == Welcome) backStack.add(SignIn) },
-                )
+                TouchableWhile({ backStack.last() == Welcome }) {
+                    WelcomeScreen(
+                        online = online,
+                        // A second tap before the form shows must not open it twice.
+                        onSignIn = { if (backStack.last() == Welcome) backStack.add(SignIn) },
+                    )
+                }
             }
             entry<SignIn> {
-                SignInScreen(
-                    viewModel = viewModels.get(signedIn = false) { SignInViewModel(session) },
-                    online = online,
-                    onBack = leaveForm,
-                )
+                TouchableWhile({ backStack.last() == SignIn }) {
+                    SignInScreen(
+                        viewModel = viewModels.get(signedIn = false) { SignInViewModel(session) },
+                        online = online,
+                        onBack = leaveForm,
+                    )
+                }
             }
         },
     )
