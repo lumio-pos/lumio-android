@@ -2,6 +2,7 @@
 
 ## v0.1.0
 
+- 34 fix: keep other apps out of the task of the owner app LUM-303
 - 33 feat: show the owner which stock runs low LUM-277
 - 32 fix: tell Android that the owner app is Indonesian LUM-300
 - 31 fix: keep offline away after one failed request LUM-331
