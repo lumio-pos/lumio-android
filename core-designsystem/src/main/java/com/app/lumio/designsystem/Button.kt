@@ -33,8 +33,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -88,7 +90,8 @@ enum class ButtonSize(
  * Triggers an action. One [ButtonVariant.Primary] per screen. [ButtonVariant.Danger] is only for actions
  * that cannot be undone, and the screen asks for confirmation first.
  *
- * While [loading], the button ignores taps and shows a spinner in place of the icons.
+ * While [loading], the button ignores taps, shows a spinner in place of the icons and tells TalkBack that it loads.
+ * This is the same whether it is [enabled] or not.
  */
 @Composable
 fun Button(
@@ -106,6 +109,7 @@ fun Button(
     val pressed by interactionSource.collectIsVisiblyPressedAsState()
     val focused by interactionSource.collectIsFocusedAsState()
     val active = enabled && !loading
+    val loadingState = stringResource(R.string.button_loading)
     val fill = when {
         !active -> variant.disabledFill
         pressed -> variant.pressedFill
@@ -124,9 +128,14 @@ fun Button(
             modifier = modifier
                 .focusRing(visible = focused)
                 .sizeIn(minWidth = LumioSpace.space64, minHeight = size.height)
-                .semantics { if (loading) disabled() },
+                .semantics {
+                    if (loading) {
+                        disabled()
+                        stateDescription = loadingState
+                    }
+                },
             // A disabled Material button drops the keyboard focus, so a loading one stays enabled.
-            enabled = enabled,
+            enabled = enabled || loading,
             shape = RoundedCornerShape(LumioRadius.radius12),
             colors = ButtonDefaults.buttonColors(
                 containerColor = fill,

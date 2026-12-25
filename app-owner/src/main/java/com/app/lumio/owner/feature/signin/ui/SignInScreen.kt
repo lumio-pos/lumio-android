@@ -335,8 +335,7 @@ private fun Fields(
                 modifier = Modifier
                     .bringIntoViewRequester(button)
                     .fillMaxWidth(),
-                // A disabled button drops the keyboard focus, so a connection lost during a sign-in waits.
-                enabled = online || loading,
+                enabled = online,
                 loading = loading,
             )
             ForgotPasswordLink(onClick = ::openForgotPassword, enabled = online && !loading)
