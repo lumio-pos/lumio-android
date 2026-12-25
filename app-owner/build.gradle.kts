@@ -12,7 +12,7 @@ android {
     defaultConfig {
         applicationId = "com.app.lumio"
         targetSdk = 37
-        versionCode = 38
+        versionCode = 39
         versionName = "0.1.0"
     }
 
@@ -33,6 +33,8 @@ android {
             enableSplit = false
         }
     }
+    // The texts stay in one place in the repository, and the page of the licences reads them from the app.
+    sourceSets.getByName("main").assets.directories.add("../licenses")
 }
 
 dependencies {
@@ -57,3 +59,33 @@ dependencies {
 
     androidTestImplementation(libs.androidx.test.runner)
 }
+
+tasks.withType<Test>().configureEach {
+    // LicensesTest reads them. Without this a stored result would hide a text that is missing.
+    inputs.files("../licenses", "src/main/assets").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+// Fails when licenses.txt misses a library of the release app or names one that is gone.
+val checkLicenses = tasks.register("checkLicenses")
+androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
+    val used = variant.runtimeConfiguration.incoming
+        .artifactView { componentFilter { it is ModuleComponentIdentifier } }
+        .artifacts.resolvedArtifacts
+        .map { all ->
+            all.map { (it.id.componentIdentifier as ModuleComponentIdentifier).run { "$group:$module" } }.toSortedSet()
+        }
+    val list = layout.projectDirectory.file("src/main/assets/licenses.txt")
+    checkLicenses.configure {
+        inputs.property("used", used)
+        inputs.file(list)
+        doLast {
+            val listed = list.asFile.readLines().map { it.substringBefore(" = ") }.filter { ":" in it }.toSet()
+            val missing = used.get() - listed
+            val gone = listed - used.get()
+            if (missing.isNotEmpty() || gone.isNotEmpty()) {
+                throw GradleException("licenses.txt: add $missing, remove $gone")
+            }
+        }
+    }
+}
+tasks.named("check") { dependsOn(checkLicenses) }

@@ -1,7 +1,9 @@
 package com.app.lumio.owner.feature.account.ui
 
+import android.os.SystemClock
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,8 +22,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -53,13 +58,20 @@ import com.app.lumio.owner.shared.subscription.billingZone
 import com.app.lumio.owner.shared.ui.LoadFailed
 import com.app.lumio.owner.shared.ui.SectionHead
 import com.app.lumio.owner.shared.ui.SkeletonBlock
+import com.app.lumio.owner.shared.ui.card
 import java.time.Instant
 import java.time.LocalDate
 import com.app.lumio.designsystem.R as DesignR
 
 /** [contentPadding] is the room that the bar with the tabs and the sides of the phone take. */
 @Composable
-fun AccountScreen(viewModel: AccountViewModel, onSignOut: () -> Unit, contentPadding: PaddingValues) {
+fun AccountScreen(
+    viewModel: AccountViewModel,
+    onSignOut: () -> Unit,
+    version: String,
+    onAbout: () -> Unit,
+    contentPadding: PaddingValues,
+) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(viewModel, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.follow() }
@@ -68,6 +80,8 @@ fun AccountScreen(viewModel: AccountViewModel, onSignOut: () -> Unit, contentPad
         state = viewModel.state,
         onRetry = viewModel::retry,
         onSignOut = onSignOut,
+        version = version,
+        onAbout = onAbout,
         contentPadding = contentPadding,
     )
 }
@@ -77,6 +91,8 @@ internal fun AccountContent(
     state: AccountState,
     onRetry: () -> Unit,
     onSignOut: () -> Unit,
+    version: String,
+    onAbout: () -> Unit,
     contentPadding: PaddingValues,
 ) {
     Column(Modifier.fillMaxSize()) {
@@ -100,6 +116,16 @@ internal fun AccountContent(
                     AccountState.Failed -> LoadFailed(onRetry)
                     is AccountState.Loaded -> LoadedAccount(state)
                 }
+                // Everything in it is on the phone, so it does not wait for the account.
+                SettingsCard(Modifier.ignoreTapsRightAfter(state::class)) {
+                    SettingsRow(
+                        icon = DesignR.drawable.ic_info,
+                        title = stringResource(R.string.about_title),
+                        detail = stringResource(R.string.about_row_detail, version),
+                        onClick = onAbout,
+                    )
+                }
+                if (state is AccountState.Loaded) BackOfficeNote(state.account.managesBilling)
             }
             Button(
                 label = stringResource(R.string.sign_out),
@@ -108,6 +134,21 @@ internal fun AccountContent(
                 variant = ButtonVariant.Secondary,
                 leadingIcon = painterResource(DesignR.drawable.ic_sign_out),
             )
+        }
+    }
+}
+
+/**
+ * A new [pageKind] moves the card, and the second tap of a double tap on "Coba lagi" would land on one of its
+ * rows. So a finger that comes down within the time of a double tap does nothing.
+ */
+@Composable
+private fun Modifier.ignoreTapsRightAfter(pageKind: Any): Modifier {
+    val changedAt = remember(pageKind) { SystemClock.uptimeMillis() }
+    return pointerInput(changedAt) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (down.uptimeMillis - changedAt < viewConfiguration.doubleTapTimeoutMillis) down.consume()
         }
     }
 }
@@ -126,8 +167,12 @@ private fun LoadedAccount(state: AccountState.Loaded) {
             )
         }
     }
+}
+
+@Composable
+private fun BackOfficeNote(managesBilling: Boolean) {
     Text(
-        text = stringResource(if (account.managesBilling) R.string.account_note_owner else R.string.account_note_staff),
+        text = stringResource(if (managesBilling) R.string.account_note_owner else R.string.account_note_staff),
         color = LumioColors.textSecondary,
         style = LumioTypography.caption,
     )
@@ -265,18 +310,13 @@ private fun SubscriptionSection(banner: @Composable () -> Unit) {
 }
 
 @Composable
-private fun CardWithChip(
+internal fun CardWithChip(
     chip: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     lines: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(LumioRadius.radius16)
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(LumioColors.bgSurface, shape)
-            .border(1.dp, LumioColors.borderDefault, shape)
-            .padding(LumioSpace.space16),
+        modifier = modifier.card().padding(LumioSpace.space16),
         horizontalArrangement = Arrangement.spacedBy(LumioSpace.space12),
         verticalAlignment = Alignment.CenterVertically,
     ) {

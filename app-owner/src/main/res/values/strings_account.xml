@@ -19,12 +19,26 @@
     <string name="account_in_back_office">Diatur di back office.</string>
     <string name="account_ask_owner">Minta pemilik membayar langganan.</string>
 
+    <string name="account_settings">Pengaturan</string>
     <string name="account_note_owner">Kata sandi, staf, dan langganan diubah di back office.</string>
     <string name="account_note_staff">Kata sandi dan staf diubah di back office.</string>
 
     <!-- The time comes from stale_time or stale_time_other_day. -->
     <string name="account_offline">Offline. Data dari %1$s.</string>
     <string name="account_no_answer">Lumio belum merespons. Data dari %1$s.</string>
+
+    <string name="about_title">Tentang aplikasi</string>
+    <string name="about_app_name">Lumio Owner</string>
+    <string name="about_row_detail">Lumio Owner %1$s</string>
+    <!-- Version name, version code. -->
+    <string name="about_version">Versi %1$s (%2$s)</string>
+    <string name="about_terms">Syarat layanan</string>
+    <string name="about_privacy">Kebijakan privasi</string>
+    <string name="about_opens_browser">Dibuka di browser</string>
+    <string name="about_licenses">Lisensi pihak ketiga</string>
+    <string name="about_licenses_detail">Komponen sumber terbuka di aplikasi ini</string>
+    <string name="about_licenses_parts">Komponen</string>
+    <string name="about_licenses_text">Teks lisensi</string>
 
     <string name="sign_out_title">Keluar dari Lumio Owner?</string>
     <string name="sign_out_body">Notifikasi berhenti di HP ini. Penjualan, stok, dan perangkat kasir tidak berubah.</string>

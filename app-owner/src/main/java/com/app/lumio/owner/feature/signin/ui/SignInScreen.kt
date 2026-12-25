@@ -4,9 +4,6 @@ import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,7 +39,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -50,7 +46,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -70,15 +65,16 @@ import com.app.lumio.designsystem.LumioTypography
 import com.app.lumio.designsystem.StatusBanner
 import com.app.lumio.designsystem.StatusBannerTone
 import com.app.lumio.designsystem.TextField
-import com.app.lumio.designsystem.collectIsVisiblyPressedAsState
 import com.app.lumio.designsystem.focusRing
 import com.app.lumio.owner.R
 import com.app.lumio.owner.feature.signin.domain.SignInResult
+import com.app.lumio.owner.shared.ui.Tappable
 import kotlin.math.ceil
 import kotlin.time.DurationUnit
 import com.app.lumio.designsystem.R as DesignR
 
-private const val FORGOT_PASSWORD_URL = "https://app.lumiopos.com/forgot-password"
+private const val BACK_OFFICE = "app.lumiopos.com"
+private const val FORGOT_PASSWORD_URL = "https://$BACK_OFFICE/forgot-password"
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -205,7 +201,10 @@ private fun Form(viewModel: SignInViewModel, online: Boolean, typing: Boolean, o
                 icon = painterResource(DesignR.drawable.ic_wifi_slash),
             )
         } else if (noBrowser) {
-            StatusBanner(stringResource(R.string.sign_in_no_browser), Modifier.bringIntoViewRequester(noticeView))
+            StatusBanner(
+                message = stringResource(R.string.sign_in_no_browser, BACK_OFFICE),
+                modifier = Modifier.bringIntoViewRequester(noticeView),
+            )
         }
     }
 }
@@ -345,33 +344,21 @@ private fun Fields(
 
 @Composable
 private fun ForgotPasswordLink(onClick: () -> Unit, enabled: Boolean) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsVisiblyPressedAsState()
-    val focused by interactionSource.collectIsFocusedAsState()
-    Box(
-        modifier = Modifier
-            .focusRing(visible = focused)
-            .background(
-                color = if (enabled && pressed) LumioColors.actionNeutralPressed else Color.Transparent,
-                shape = RoundedCornerShape(LumioRadius.radius12),
+    Tappable(onClick, enabled = enabled) { focused ->
+        Box(
+            modifier = Modifier
+                .focusRing(visible = focused)
+                .heightIn(min = LumioSize.control48)
+                .padding(horizontal = LumioSpace.space20),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(R.string.sign_in_forgot_password),
+                color = if (enabled) LumioColors.textBrand else LumioColors.textDisabled,
+                textAlign = TextAlign.Center,
+                style = LumioTypography.label,
             )
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .heightIn(min = LumioSize.control48)
-            .padding(horizontal = LumioSpace.space20),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = stringResource(R.string.sign_in_forgot_password),
-            color = if (enabled) LumioColors.textBrand else LumioColors.textDisabled,
-            textAlign = TextAlign.Center,
-            style = LumioTypography.label,
-        )
+        }
     }
 }
 
