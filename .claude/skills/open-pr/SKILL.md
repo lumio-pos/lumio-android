@@ -15,7 +15,8 @@ The format and the gates are in `CONTRIBUTING.md`, "Pull requests" and "Before a
 5. **Title.** The commit format, ending with the id in the branch name. One commit: its subject. Several: one subject for the whole change.
 6. **Body.** Copy `.github/pull_request_template.md` to a file outside the repository and fill every section. Delete Notes when empty. Tick a checklist item only when it is true.
 7. **Push and open.** `git push --force-with-lease --force-if-includes -u origin HEAD`. When it is rejected, go back to step 2. Then `gh pr create --base <base> --title '<title>' --body-file <file>`.
-8. **Report** the pull request URL. Do not merge it. The owner merges.
+8. **Record library changes.** For each library change in the pull request that has no row yet in the YouTrack article LUM-A-52, add one with the pull request URL. Keep the rows that are there. When you cannot write to the article, say so in the report.
+9. **Report** the pull request URL. Do not merge it. The owner merges.
 
 ## Epic branches
 

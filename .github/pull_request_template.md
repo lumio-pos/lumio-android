@@ -14,6 +14,17 @@
 
 - 
 
+## Add/Update/Remove Library
+
+<!-- Name each library with its version, old and new for an update. When the first pull request with the change is open, add its row to LUM-A-52. -->
+
+- [ ] No library change
+- [ ] Added:
+- [ ] Updated:
+- [ ] Removed:
+
+All library changes: [LUM-A-52](https://kerkom.youtrack.cloud/articles/LUM-A-52/Add-Update-Remove-Library)
+
 ## Notes
 
 <!-- Breaking changes, new dependencies with the reason, review findings left open, follow-up work. Delete this section when empty. -->
