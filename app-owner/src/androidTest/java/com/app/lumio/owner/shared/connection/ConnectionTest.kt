@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -31,7 +30,8 @@ class ConnectionTest {
 
         airplaneMode(true)
 
-        assertEquals(false, withTimeoutOrNull(30.seconds) { connection.online.first() })
+        // Each round listens anew. A phone can go from Wi-Fi to the mobile network before it is offline.
+        waitUntil(false) { runBlocking { connection.online.first() } }
     }
 
     @Test

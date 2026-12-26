@@ -80,6 +80,8 @@ class DialogTest {
         val opening = SystemClock.uptimeMillis()
         showDialog()
 
+        // A busy phone handles the touch later than it was made.
+        SystemClock.sleep(ViewConfiguration.getDoubleTapTimeout().toLong())
         component.tapAt(outside, down = opening)
         assertEquals(0, dismissed)
 

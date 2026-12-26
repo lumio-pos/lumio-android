@@ -76,14 +76,16 @@ class ComponentRule : ExternalResource() {
 
     /**
      * The [position] is in pixels, from the top left of the window that [nodes] reads. [down] is when the finger
-     * touches the screen, as the system counts the time.
+     * touches the screen, as the system counts the time, and now when it is null.
      */
-    fun tapAt(position: Offset, down: Long = SystemClock.uptimeMillis()) {
+    fun tapAt(position: Offset, down: Long? = null) {
         // A dialog or a menu that was just opened gets its window on the next frame.
         waitForFrame()
+        val downAt = down ?: SystemClock.uptimeMillis()
         for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
             instrumentation.runOnMainSync {
-                val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, position.x, position.y, 0)
+                val at = if (action == MotionEvent.ACTION_DOWN) downAt else SystemClock.uptimeMillis()
+                val event = MotionEvent.obtain(downAt, at, action, position.x, position.y, 0)
                 root().view.dispatchTouchEvent(event)
                 event.recycle()
             }
